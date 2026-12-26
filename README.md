@@ -1,0 +1,26 @@
+# Registro de campaña
+
+El registro de tus campañas de *Arkham Horror: El juego de cartas*, en el móvil. Hecho por **Castelló Tenebrós**.
+
+**Abrirlo:** https://eloiaa-hub.github.io/registro-arkham/
+
+- Notas dictadas con el micrófono o escritas, de toda la campaña o de un solo escenario.
+- Investigadores con su clase, sus traumas y un historial de la experiencia ganada y gastada.
+- Bolsa del caos y un resumen «Antes de empezar» para cada escenario.
+- Hoja A4 para imprimir o guardar en PDF, rellena o en blanco.
+- Se instala en el móvil y funciona sin internet.
+
+Todo se guarda en tu navegador y no se envía a ningún sitio. Guarda una copia de vez en cuando: la aplicación te lo propone al terminar cada escenario.
+
+> Proyecto de aficionados, gratuito y sin ánimo de lucro. No tiene relación con Fantasy Flight Games ni con Asmodee, ni está aprobado por ellos. *Arkham Horror: El juego de cartas* y sus marcas son de Fantasy Flight Games.
+
+## Archivos
+
+Es una página sin dependencias ni pasos de construcción: `index.html` (página y estilos), `app.js` (el programa), `campanas.js` (campañas y escenarios) y `sw.js` (uso sin conexión). Para probarla en tu ordenador, abre un servidor en la carpeta: `python -m http.server`.
+
+## Licencias
+
+- Código, icono de la aplicación y dibujo de las fichas: [MIT](LICENSE).
+- El logotipo de Castelló Tenebrós (`castello-tenebros.webp`) es de Castelló Tenebrós y no entra en la licencia MIT.
+- Símbolos del juego, también los que llevan las fichas: son de Fantasy Flight Games y no entran en ninguna de estas licencias. `fuentes/SimbolosArkham.ttf` lleva los de la tipografía de fans «AH LCG icon font», de i.a.m (2018), que no indica licencia.
+- Crimson Pro (con una [modificación](fuentes/CAMBIOS-CrimsonPro.txt)) y Teutonic: [SIL Open Font License 1.1](fuentes/).
