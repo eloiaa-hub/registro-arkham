@@ -2,6 +2,23 @@
 // Todo se guarda en este navegador (localStorage, clave arkham.registro) y no se envía a ningún sitio.
 const CLAVE = 'arkham.registro', $ = s => document.querySelector(s), app = $('#app');
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// ---------- idioma ----------
+// L`Quedan ${n}` da el texto en el idioma elegido (ver idiomas.js). Al cambiar de idioma se recarga la página.
+const VOZ = { es: 'es-ES', en: 'en-GB', ca: 'ca-ES' }, IDIOMA = (() => {
+  let g = ''; try { g = localStorage.getItem(CLAVE + '.idioma') || ''; } catch { /* sin almacén: el del navegador */ }
+  const pide = location.search.slice(1); return VOZ[g] ? g : VOZ[pide] ? pide : (navigator.languages || []).map(l => l.slice(0, 2)).find(l => VOZ[l]) || (navigator.languages?.length ? 'en' : 'es');
+})();
+const TEXTOS = window.IDIOMAS?.[IDIOMA] || {};
+function L(s, ...v) { const k = Array.isArray(s) ? s.join('{}') : s; let i = 0; return (TEXTOS[k] ?? k).replace(/\{\}/g, () => v[i++]); }
+document.documentElement.lang = IDIOMA;
+// Nombres oficiales: se guardan en el idioma en que se creó la campaña y se cambian con él
+const EN = new Map(), ES = new Map();
+if (window.NOMBRES_EN) {
+  const pon = (es, en) => { es = es.replace(/^~/, ''); en = en.replace(/^~/, ''); EN.set(es, en); ES.set(en, es); }, regreso = (x, t) => x[0] === '~' ? x : x.replace(/^([^:]+: )?/, `$1${t} `);
+  NOMBRES_EN.campanas.forEach((c, i) => { const es = CAMPANAS[i], a = es.e.split('|'), b = c.e.split('|'); pon(es.n, c.n); pon(`Regreso a ${es.n}`, `Return to ${c.n}`); a.forEach((x, k) => { pon(x, b[k]); pon(regreso(x, 'Regreso a'), regreso(b[k], 'Return to')); }); });
+  const b = NOMBRES_EN.sueltos.split('|'); SUELTOS.forEach((x, i) => pon(x, b[i]));
+}
+const aIngles = n => EN.get(n) || n, aEspanol = n => ES.get(n) || n, aIdioma = n => IDIOMA === 'en' ? aIngles(n) : n;
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const lee = (k, si) => { try { return JSON.parse(localStorage.getItem(k)) || si; } catch { return si; } };
 let D = lee(CLAVE, null) || { v: 1, campanas: [] };
@@ -10,7 +27,7 @@ const V = { para: 'camp', edita: '', busca: null, borrador: '' };
 
 function guarda() {
   const c = actual(); if (c) c.tocada = Date.now();
-  try { localStorage.setItem(CLAVE, JSON.stringify(D)); return true; } catch { aviso('No se ha podido guardar: el móvil no deja más sitio. Guarda una copia.'); return false; }
+  try { localStorage.setItem(CLAVE, JSON.stringify(D)); return true; } catch { aviso(L`No se ha podido guardar: el móvil no deja más sitio. Guarda una copia.`); return false; }
 }
 window.addEventListener('storage', e => { if (e.key === CLAVE && e.newValue) { D = JSON.parse(e.newValue); ponAlDia(); pinta(); } });
 
@@ -24,18 +41,18 @@ const TRAZO = {
 const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${TRAZO[n]}</svg>`;
 const boton = (a, n, t, x = '') => `<button class="ico" data-a="${a}" aria-label="${t}" title="${t}" ${x}>${ico(n)}</button>`;
 const FICHAS = [['+1', 'mas1'], ['0', '0'], ['−1', 'menos1'], ['−2', 'menos2'], ['−3', 'menos3'], ['−4', 'menos4'], ['−5', 'menos5'], ['−6', 'menos6'], ['−7', 'menos7'], ['−8', 'menos8'], ['Cráneo', 'craneo'], ['Sectario', 'sectario'], ['Tablilla', 'tablilla'], ['Primigenio', 'primigenio'], ['Fallo automático', 'fallo'], ['Símbolo arcano', 'arcano'], ['Bendición', 'bendicion'], ['Maldición', 'maldicion'], ['Escarcha', 'escarcha'], ['Sangre', 'sangre']]; // nombre y dibujo, en fichas/
-const CLASES = { guardian: ['Guardián', 'q', '#485870'], buscador: ['Buscador', 'e', '#a3682e'], rebelde: ['Rebelde', 't', '#3e6648'], mistico: ['Místico', 'w', '#7a405a'], superviviente: ['Superviviente', 'r', '#9e3c36'], neutral: ['Neutral', 'h', '#6d6460'] }; // nombre, letra de SimbolosArkham.ttf y color
-const ESTADOS = ['En juego', 'Muerto', 'Loco', 'Retirado'], DIFICULTAD = ['Fácil', 'Normal', 'Difícil', 'Experto'];
+const CLASES = { guardian: [L`Guardián`, 'q', '#485870'], buscador: [L`Buscador`, 'e', '#a3682e'], rebelde: [L`Rebelde`, 't', '#3e6648'], mistico: [L`Místico`, 'w', '#7a405a'], superviviente: [L`Superviviente`, 'r', '#9e3c36'], neutral: [L`Neutral`, 'h', '#6d6460'] }; // nombre, letra de SimbolosArkham.ttf y color
+const ESTADOS = [L`En juego`, L`Muerto`, L`Loco`, L`Retirado`], DIFICULTAD = [L`Fácil`, L`Normal`, L`Difícil`, L`Experto`];
 
 const ruta = () => location.hash.replace(/^#\/?/, '').split('/');
 const actual = () => D.campanas.find(c => c.id === ruta()[0]);
 const escActual = c => c.escenarios.find(e => e.id === c.ahora) || c.escenarios.find(e => !e.hecho && !e.int) || null;
-const nombreCorto = e => e.nombre.replace(/^((Interludio )?[IVX\d]+(-[AB])?): /, '');
+const nombreCorto = e => e.nombre.replace(/^((Interlud(?:io|e) )?[IVX\d]+(-[AB])?): /, '');
 const clave = t => nombreCorto({ nombre: t }).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const icono = e => { const u = ICONOS[clave(e.nombre)]; return u ? `<img class="simbolo" src="${esc(u)}" alt="">` : ''; };
+const icono = e => { const k = clave(aEspanol(e.nombre)), u = ICONOS[k] || ICONOS[k.replace(/^regreso a /, '')]; return u ? `<img class="simbolo" src="${esc(u)}" alt="">` : ''; };
 const deLinea = l => ({ id: nuevoId(), nombre: l.replace(/^~/, ''), int: l[0] === '~' });
 const notasDe = (c, id) => c.notas.filter(n => (n.esc || '') === id);
-const investigador = nombre => ({ id: nuevoId(), nombre, clase: '', jugador: '', xp: 0, mov: [], fisico: 0, mental: 0, estado: 0, mazo: '', historia: '' });
+const investigador = nombre => ({ id: nuevoId(), nombre, clase: '', jugador: '', xp: 0, mov: [], fisico: 0, mental: 0, estado: 0, mazo: '', historia: '', cartas: [], estadoEsc: '' });
 
 // ---------- experiencia ----------
 // Cada investigador lleva sus movimientos: mov = [{id, tipo, esc, n, txt}], con n en negativo si se gasta o se pierde. xp es siempre su suma.
@@ -44,18 +61,27 @@ const suma = l => l.reduce((a, m) => a + m.n, 0), signo = n => n < 0 ? `−${-n}
 const cuentas = l => { const g = -suma(l.filter(m => m.tipo === 'gasto')); return { gastada: g, ganada: suma(l) + g }; };
 const cuadra = i => { i.xp = suma(i.mov); };
 function conMov(i) { i.mov ||= []; const d = (i.xp || 0) - suma(i.mov); if (d) i.mov.push({ id: nuevoId(), tipo: 'previa', esc: '', n: d, txt: '' }); return i; } // campañas y copias de antes del historial
-function ponAlDia() { D.campanas.forEach(c => c.investigadores.forEach(conMov)); }
+function ponAlDia() { D.campanas.forEach(c => c.investigadores.forEach(i => { conMov(i); i.cartas ||= []; })); }
 ponAlDia();
-const queEs = m => m.txt || { esc: 'Experiencia del escenario', gasto: 'Gasto', extra: m.n < 0 ? 'Perdida' : 'Extra', previa: 'Apuntada antes del historial' }[m.tipo];
+const queEs = m => m.txt || { esc: L`Experiencia del escenario`, gasto: L`Gasto`, extra: m.n < 0 ? L`Perdida` : L`Extra`, previa: L`Apuntada antes del historial` }[m.tipo];
 function historial(c, i) { // por escenarios, en su orden, con lo que queda después de cada uno
-  let queda = 0; return [{ id: '', nombre: 'Sin escenario' }, ...c.escenarios].map(e => ({ e, l: i.mov.filter(m => m.esc === e.id) })).filter(g => g.l.length).map(g => ({ ...g, ...cuentas(g.l), queda: queda += suma(g.l) }));
+  let queda = 0; return [{ id: '', nombre: L`Sin escenario` }, ...c.escenarios].map(e => ({ e, l: i.mov.filter(m => m.esc === e.id) })).filter(g => g.l.length).map(g => ({ ...g, ...cuentas(g.l), queda: queda += suma(g.l) }));
+}
+// Cartas de historia: [{id, tipo, nombre, esc}], con esc = escenario en que se ganó o se perdió. Las dos primeras están en el mazo.
+const CARTAS = { apoyo: L`Apoyo`, debilidad: L`Debilidad`, eliminada: L`Eliminada del mazo`, exiliada: L`Exiliada` };
+const enMazo = i => i.cartas.filter(x => x.tipo === 'apoyo' || x.tipo === 'debilidad'), fueraMazo = i => i.cartas.filter(x => !enMazo(i).includes(x));
+const nombreEsc = (c, id) => { const e = c.escenarios.find(x => x.id === id); return e ? nombreCorto(e) : ''; };
+// Quién jugó un escenario: lo que se marcó o, si no se ha marcado, quien no hubiera caído antes
+function jugaron(c, e) {
+  if (e.jug) return c.investigadores.filter(i => e.jug.includes(i.id)); const n = c.escenarios.indexOf(e);
+  return c.investigadores.filter(i => !i.estado || (i.estadoEsc && c.escenarios.findIndex(x => x.id === i.estadoEsc) >= n));
 }
 const ultimoJugado = c => c.escenarios.findLast(e => e.hecho || e.sumada)?.id || '';
 
 let relojAviso;
 function aviso(t, deshacer) {
   const a = $('#aviso'); clearTimeout(relojAviso); (dlg.open ? dlg : document.body).append(a); /* con una ventana abierta, encima de ella */ a.textContent = t; a.hidden = false;
-  if (deshacer) { const b = document.createElement('button'); b.textContent = 'Deshacer'; b.onclick = () => { a.hidden = true; deshacer(); }; a.append(b); }
+  if (deshacer) { const b = document.createElement('button'); b.textContent = L`Deshacer`; b.onclick = () => { a.hidden = true; deshacer(); }; a.append(b); }
   relojAviso = setTimeout(() => a.hidden = true, deshacer ? 8000 : 4500);
 }
 function quita(t, f) { const antes = JSON.stringify(D); f(); guarda(); pinta(); aviso(t, () => { D = JSON.parse(antes); guarda(); pinta(); }); } // lo que se borra se puede recuperar
@@ -65,92 +91,101 @@ function pinta() {
   const [id, tab = 'notas', sub, mas] = ruta(), c = actual(); if (id && !c) { location.replace('#/'); return; }
   const m = $('main'), y = m?.dataset.r === location.hash ? m.scrollTop : 0;
   const p = !c ? inicio() : sub && tab === 'esc' ? (mas === 'antes' ? antes : escenario)(c, sub) : { notas, esc: escenarios, inv: investigadores, bolsa }[tab]?.(c) || notas(c);
-  const nav = c ? `<nav>${[['notas', 'Notas'], ['esc', 'Escenarios'], ['inv', 'Investigadores'], ['bolsa', 'Bolsa']].map(([k, t]) => `<a href="#/${c.id}/${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''}>${ico(k)}${t}</a>`).join('')}</nav>` : '';
-  app.innerHTML = `<header>${c ? `<a class="ico" href="${mas ? `#/${c.id}/esc/${sub}` : sub ? `#/${c.id}/esc` : '#/'}" aria-label="Volver" style="color:inherit">${ico('atras')}</a>` : ''}<h1>${esc(c ? c.nombre : 'Registro de campaña')}</h1>${c && tab === 'notas' ? boton('busca', 'lupa', 'Buscar en las notas') : ''}${boton(c ? 'menu' : 'menuInicio', 'mas', 'Más opciones')}</header>
+  const nav = c ? `<nav>${[['notas', L`Notas`], ['esc', L`Escenarios`], ['inv', L`Investigadores`], ['bolsa', L`Bolsa`]].map(([k, t]) => `<a href="#/${c.id}/${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''}>${ico(k)}${t}</a>`).join('')}</nav>` : '';
+  app.innerHTML = `<header>${c ? `<a class="ico" href="${mas ? `#/${c.id}/esc/${sub}` : sub ? `#/${c.id}/esc` : '#/'}" aria-label="${L`Volver`}" style="color:inherit">${ico('atras')}</a>` : ''}<h1>${esc(c ? c.nombre : L`Registro de campaña`)}</h1>${c && tab === 'notas' ? boton('busca', 'lupa', L`Buscar en las notas`) : ''}${boton(c ? 'menu' : 'menuInicio', 'mas', L`Más opciones`)}</header>
     <main class="${c ? 'papel' : ''}" data-r="${esc(location.hash)}">${p}</main>${c && tab === 'notas' && V.busca == null ? redactor(c) : ''}${nav}`;
-  $('main').scrollTop = y; document.title = c ? c.nombre : 'Registro de campaña';
+  $('main').scrollTop = y; document.title = c ? c.nombre : L`Registro de campaña`;
 }
 function inicio() {
   const l = [...D.campanas].sort((a, b) => b.tocada - a.tocada);
-  return `<img class="sello" src="icono-192.png" alt="">${l.map(c => { const e = escActual(c), n = c.escenarios.filter(x => !x.int); return `<a class="camp" href="#/${c.id}"><h2>${esc(c.nombre)}</h2><span>${n.filter(x => x.hecho).length} de ${n.length} escenarios${e ? ` · ahora: ${esc(nombreCorto(e))}` : ''}${c.sinCopia ? '<br>Falta guardar una copia' : ''}</span></a>`; }).join('') || '<h2 style="font-size:2.2rem;margin:12px 0 10px;color:#f3e8cb">Lo que pasó, dicho en voz alta</h2><p>Elige tu campaña y dicta las notas durante la partida. Se guardan en este móvil y también funciona sin internet.</p>'}
-    <button class="prim" data-a="nueva" style="width:100%;min-height:56px;margin-top:6px">Nueva campaña</button>
-    <div class="fila pie">${instalar ? '<button data-a="instala">Instalar en el móvil</button>' : ''}<button data-a="abre">Abrir una copia</button></div>
-    <div class="autor"><img src="castello-tenebros.webp" alt="" width="480" height="518"><p>Programa hecho por <b>Castelló Tenebrós</b></p></div>
-    <p class="suave" style="margin-top:18px">Proyecto de aficionados, gratuito, sin relación con Fantasy Flight Games ni Asmodee.</p>`;
+  return `<img class="sello" src="icono-192.png" alt="">${l.map(c => { const e = escActual(c), n = c.escenarios.filter(x => !x.int); return `<a class="camp" href="#/${c.id}"><h2>${esc(c.nombre)}</h2><span>${L`${n.filter(x => x.hecho).length} de ${n.length} escenarios`}${e ? ` · ${L`ahora: ${esc(nombreCorto(e))}`}` : ''}${c.sinCopia ? `<br>${L`Falta guardar una copia`}` : ''}</span></a>`; }).join('') || `<h2 style="font-size:2.2rem;margin:12px 0 10px;color:#f3e8cb">${L`Lo que pasó, dicho en voz alta`}</h2><p>${L`Elige tu campaña y dicta las notas durante la partida. Se guardan en este móvil y también funciona sin internet.`}</p>`}
+    <button class="prim" data-a="nueva" style="width:100%;min-height:56px;margin-top:6px">${L`Nueva campaña`}</button>
+    <div class="fila pie">${instalar ? `<button data-a="instala">${L`Instalar en el móvil`}</button>` : ''}<button data-a="abre">${L`Abrir una copia`}</button></div>
+    <div class="autor"><img src="castello-tenebros.webp" alt="" width="480" height="518"><p>${L`Programa hecho por ${'<b>Castelló Tenebrós</b>'}`}</p></div>
+    <p class="suave" style="margin-top:18px">${L`Proyecto de aficionados, gratuito, sin relación con Fantasy Flight Games ni Asmodee.`}</p>
+    <div class="idiomas">${Object.entries({ es: 'Español', ca: 'Valencià', en: 'English' }).map(([k, n]) => `<button data-a="idioma" data-k="${k}" lang="${k}" aria-pressed="${k === IDIOMA}">${n}</button>`).join('')}</div>`;
 }
 const filaNota = n => V.edita === n.id
-  ? `<li><textarea class="edita" id="edita" data-n="${n.id}" rows="1" enterkeyhint="done" aria-label="Corregir la nota">${esc(n.texto)}</textarea>${boton('mueveNota', n.esc ? 'notas' : 'esc', n.esc ? 'Pasar a toda la campaña' : 'Pasar a este escenario', `data-n="${n.id}"`)}${boton('borraNota', 'borra', 'Borrar la nota', `data-n="${n.id}"`)}${boton('finEdita', 'ok', 'Listo')}</li>`
-  : `<li class="${n.tachada ? 'tach' : ''}"><button class="txt" data-a="edita" data-n="${n.id}">${esc(n.texto)}</button>${boton('tacha', 'tacha', n.tachada ? 'Quitar el tachado' : 'Tachar', `data-n="${n.id}" aria-pressed="${!!n.tachada}"`)}</li>`;
+  ? `<li><textarea class="edita" id="edita" data-n="${n.id}" rows="1" enterkeyhint="done" aria-label="${L`Corregir la nota`}">${esc(n.texto)}</textarea>${boton('mueveNota', n.esc ? 'notas' : 'esc', n.esc ? L`Pasar a toda la campaña` : L`Pasar a este escenario`, `data-n="${n.id}"`)}${boton('borraNota', 'borra', L`Borrar la nota`, `data-n="${n.id}"`)}${boton('finEdita', 'ok', L`Listo`)}</li>`
+  : `<li class="${n.tachada ? 'tach' : ''}"><button class="txt" data-a="edita" data-n="${n.id}">${esc(n.texto)}</button>${boton('tacha', 'tacha', n.tachada ? L`Quitar el tachado` : L`Tachar`, `data-n="${n.id}" aria-pressed="${!!n.tachada}"`)}</li>`;
 const listaNotas = l => `<ul class="notas">${l.map(filaNota).join('')}</ul>`;
 function notas(c) {
-  if (V.busca != null) return `<label>Buscar en las notas<input id="busca" type="search" value="${esc(V.busca)}" enterkeyhint="search"></label><div id="hallado">${hallado(c)}</div>`;
+  if (V.busca != null) return `<label>${L`Buscar en las notas`}<input id="busca" type="search" value="${esc(V.busca)}" enterkeyhint="search"></label><div id="hallado">${hallado(c)}</div>`;
   const a = escActual(c), grupos = c.escenarios.filter(e => notasDe(c, e.id).length || e === a), camp = notasDe(c, '');
-  return `<h3>Toda la campaña</h3>${camp.length ? listaNotas(camp) : '<p class="suave">Aquí queda lo que hay que recordar hasta el final, como «Los investigadores quemaron la casa».</p>'}
-    ${grupos.reverse().map(e => `<details data-e="${e.id}"${e === a || V['ab' + e.id] || notasDe(c, e.id).some(n => n.id === V.edita) ? ' open' : ''}><summary><h3>${esc(nombreCorto(e))}</h3></summary>${notasDe(c, e.id).length ? listaNotas(notasDe(c, e.id)) : '<p class="suave">Sin notas de este escenario.</p>'}</details>`).join('')}`;
+  return `<h3>${L`Toda la campaña`}</h3>${camp.length ? listaNotas(camp) : `<p class="suave">${L`Aquí queda lo que hay que recordar hasta el final, como «Los investigadores quemaron la casa».`}</p>`}
+    ${grupos.reverse().map(e => `<details data-e="${e.id}"${e === a || V['ab' + e.id] || notasDe(c, e.id).some(n => n.id === V.edita) ? ' open' : ''}><summary><h3>${esc(nombreCorto(e))}</h3></summary>${notasDe(c, e.id).length ? listaNotas(notasDe(c, e.id)) : `<p class="suave">${L`Sin notas de este escenario.`}</p>`}</details>`).join('')}`;
 }
 function hallado(c) {
   const q = clave(V.busca || ''), l = c.notas.filter(n => clave(n.texto).includes(q)); if (!q) return '';
-  return l.length ? `<ul class="notas">${l.map(n => { const e = c.escenarios.find(x => x.id === n.esc); return `<li class="${n.tachada ? 'tach' : ''}"><div class="txt">${esc(n.texto)}<br><span class="suave">${esc(e ? nombreCorto(e) : 'Toda la campaña')}</span></div></li>`; }).join('')}</ul>` : '<p>Ninguna nota lo dice.</p>';
+  return l.length ? `<ul class="notas">${l.map(n => { const e = c.escenarios.find(x => x.id === n.esc); return `<li class="${n.tachada ? 'tach' : ''}"><div class="txt">${esc(n.texto)}<br><span class="suave">${esc(e ? nombreCorto(e) : L`Toda la campaña`)}</span></div></li>`; }).join('')}</ul>` : `<p>${L`Ninguna nota lo dice.`}</p>`;
 }
 const todosNombres = c => [...new Set([...c.investigadores.map(i => i.nombre), ...c.nombres].filter(Boolean))];
 function redactor(c) {
   const a = escActual(c); if (!a) V.para = 'camp';
-  return `<div class="comp"><div class="para" role="group" aria-label="Para qué es la nota"><button data-a="para" data-p="camp" class="${V.para === 'camp' ? 'on' : ''}" aria-pressed="${V.para === 'camp'}">Toda la campaña</button>${a ? `<button data-a="para" data-p="esc" class="${V.para === 'esc' ? 'on' : ''}" aria-pressed="${V.para === 'esc'}">Solo ${esc(nombreCorto(a))}</button>` : ''}</div>
-    <div class="chips" aria-label="Nombres para poner con un toque">${todosNombres(c).map(n => `<button data-nombre="${esc(n)}">${esc(n)}</button>`).join('')}<button data-a="nombres">+ Nombre</button></div>
-    <div class="escribe"><textarea id="nota" rows="1" enterkeyhint="done" autocapitalize="sentences" placeholder="Nueva nota" aria-label="Nueva nota">${esc(V.borrador)}</textarea>${boton('mic', 'mic', 'Dictar').replace('class="ico"', `class="ico mic${oye ? ' on' : ''}${permiso === 'denied' ? ' no' : ''}"`)}${boton('anota', 'ok', 'Guardar la nota').replace('class="ico"', 'class="ico prim mic"')}</div></div>`;
+  return `<div class="comp"><div class="para" role="group" aria-label="${L`Para qué es la nota`}"><button data-a="para" data-p="camp" class="${V.para === 'camp' ? 'on' : ''}" aria-pressed="${V.para === 'camp'}">${L`Toda la campaña`}</button>${a ? `<button data-a="para" data-p="esc" class="${V.para === 'esc' ? 'on' : ''}" aria-pressed="${V.para === 'esc'}">${L`Solo ${esc(nombreCorto(a))}`}</button>` : ''}</div>
+    <div class="chips" aria-label="${L`Nombres para poner con un toque`}">${todosNombres(c).map(n => `<button data-nombre="${esc(n)}">${esc(n)}</button>`).join('')}<button data-a="nombres">${L`+ Nombre`}</button></div>
+    <div class="escribe"><textarea id="nota" rows="1" enterkeyhint="done" autocapitalize="sentences" placeholder="${L`Nueva nota`}" aria-label="${L`Nueva nota`}">${esc(V.borrador)}</textarea>${boton('mic', 'mic', L`Dictar`).replace('class="ico"', `class="ico mic${oye ? ' on' : ''}${permiso === 'denied' ? ' no' : ''}"`)}${boton('anota', 'ok', L`Guardar la nota`).replace('class="ico"', 'class="ico prim mic"')}</div></div>`;
 }
 function escenarios(c) {
   const a = escActual(c), of = CAMPANAS.find(x => x.n === c.oficial);
-  return `${of?.libre ? '<p class="suave">En esta campaña el orden lo elegís vosotros: abre el que vayáis a jugar y pulsa «Jugar ahora».</p>' : ''}<ul class="esc">${c.escenarios.map(e => `<li class="${e.int ? 'int ' : ''}${e.hecho ? 'hecho ' : ''}${e === a ? 'ahora' : ''}"><button class="marca" data-a="hecho" data-e="${e.id}" aria-pressed="${!!e.hecho}" aria-label="Terminado: ${esc(e.nombre)}">${e.hecho ? '✕' : ''}</button>${icono(e)}<a href="#/${c.id}/esc/${e.id}"><b>${esc(e.nombre)}</b>${e === a ? '<small>Jugando ahora</small>' : ''}${e.resultado || e.xp ? `<small>${esc([e.resultado, e.xp ? `${e.xp} de experiencia` : ''].filter(Boolean).join(' · '))}</small>` : ''}</a></li>`).join('')}</ul>
-    <button data-a="masEsc" style="margin-top:16px;width:100%">Añadir un escenario</button>`;
+  return `${of?.libre ? `<p class="suave">${L`En esta campaña el orden lo elegís vosotros: abre el que vayáis a jugar y pulsa «Jugar ahora».`}</p>` : ''}<ul class="esc">${c.escenarios.map(e => `<li class="${e.int ? 'int ' : ''}${e.hecho ? 'hecho ' : ''}${e === a ? 'ahora' : ''}"><button class="marca" data-a="hecho" data-e="${e.id}" aria-pressed="${!!e.hecho}" aria-label="${L`Terminado: ${esc(e.nombre)}`}">${e.hecho ? '✕' : ''}</button>${icono(e)}<a href="#/${c.id}/esc/${e.id}"><b>${esc(e.nombre)}</b>${e === a ? `<small>${L`Jugando ahora`}</small>` : ''}${e.resultado || e.xp ? `<small>${esc([e.resultado, e.xp ? L`${e.xp} de experiencia` : ''].filter(Boolean).join(' · '))}</small>` : ''}</a></li>`).join('')}</ul>
+    <button data-a="masEsc" style="margin-top:16px;width:100%">${L`Añadir un escenario`}</button>`;
 }
-const paso = (o, k, id, v, t) => `<div class="pasos"><span>${t}</span><span class="paso"><button data-a="${o}" data-k="${k}" data-i="${id}" data-d="-1" aria-label="Quitar 1 de ${t}">−</button><b>${v}</b><button data-a="${o}" data-k="${k}" data-i="${id}" data-d="1" aria-label="Sumar 1 a ${t}">+</button></span></div>`;
+const paso = (o, k, id, v, t) => `<div class="pasos"><span>${t}</span><span class="paso"><button data-a="${o}" data-k="${k}" data-i="${id}" data-d="-1" aria-label="${L`Quitar 1 de ${t}`}">−</button><b>${v}</b><button data-a="${o}" data-k="${k}" data-i="${id}" data-d="1" aria-label="${L`Sumar 1 a ${t}`}">+</button></span></div>`;
 function escenario(c, id) {
-  const e = c.escenarios.find(x => x.id === id), i = c.escenarios.indexOf(e); if (!e) return '<p>Este escenario ya no está.</p>';
+  const e = c.escenarios.find(x => x.id === id), i = c.escenarios.indexOf(e); if (!e) return `<p>${L`Este escenario ya no está.`}</p>`;
   const vivos = c.investigadores.filter(x => !x.estado), falta = (e.xp || 0) - (e.sumada || 0), act = escActual(c) === e, l = notasDe(c, e.id);
-  return `${act ? '<p class="suave">Jugando ahora</p>' : ''}<label>Nombre<input data-c="esc.nombre" data-i="${e.id}" value="${esc(e.nombre)}"></label>
-    <div class="fila" style="margin-bottom:14px"><button data-a="ahora" data-e="${e.id}" class="prim">${act ? 'Antes de empezar' : 'Jugar ahora'}</button><button data-a="hecho" data-e="${e.id}">${e.hecho ? 'Marcar como pendiente' : 'Marcar como terminado'}</button></div>
-    <label>Resultado<textarea data-c="esc.resultado" data-i="${e.id}" rows="1" placeholder="Resolución 1">${esc(e.resultado)}</textarea></label>
-    ${paso('xpEsc', 'xp', e.id, e.xp || 0, 'Experiencia ganada')}
-    <p style="margin-top:10px">${!vivos.length ? '<span class="suave">Añade a los investigadores para repartirla.</span>' : falta ? `<button class="prim" data-a="reparte" data-e="${e.id}">${falta > 0 ? 'Sumar' : 'Restar'} ${Math.abs(falta)} a cada investigador</button>` : e.xp ? '<span class="suave">Ya está sumada a cada investigador.</span>' : ''}</p>
-    <h3 style="margin-top:22px">Notas de este escenario</h3>${l.length ? listaNotas(l) : '<p class="suave">Todavía no hay. Se dictan en «Notas».</p>'}
-    <div class="fila"><button data-a="sube" data-e="${e.id}" data-d="-1"${i ? '' : ' disabled'}>Subir</button><button data-a="sube" data-e="${e.id}" data-d="1"${i < c.escenarios.length - 1 ? '' : ' disabled'}>Bajar</button><button data-a="borraEsc" data-e="${e.id}">Borrar</button></div>`;
+  return `${act ? `<p class="suave">${L`Jugando ahora`}</p>` : ''}<label>${L`Nombre`}<input data-c="esc.nombre" data-i="${e.id}" value="${esc(e.nombre)}"></label>
+    <div class="fila" style="margin-bottom:14px"><button data-a="ahora" data-e="${e.id}" class="prim">${act ? L`Antes de empezar` : L`Jugar ahora`}</button><button data-a="hecho" data-e="${e.id}">${e.hecho ? L`Marcar como pendiente` : L`Marcar como terminado`}</button></div>
+    <label>${L`Resultado`}<textarea data-c="esc.resultado" data-i="${e.id}" rows="1" placeholder="${L`Resolución 1`}">${esc(e.resultado)}</textarea></label>
+    ${paso('xpEsc', 'xp', e.id, e.xp || 0, L`Experiencia ganada`)}
+    <p style="margin-top:10px">${!vivos.length ? `<span class="suave">${L`Añade a los investigadores para repartirla.`}</span>` : falta ? `<button class="prim" data-a="reparte" data-e="${e.id}">${falta > 0 ? L`Sumar ${falta} a cada investigador` : L`Restar ${-falta} a cada investigador`}</button>` : e.xp ? `<span class="suave">${L`Ya está sumada a cada investigador.`}</span>` : ''}</p>
+    ${c.investigadores.length ? `<h3 style="margin-top:22px">${L`Quién lo ha jugado`}</h3><div class="quien">${c.investigadores.map(i => `<button data-a="jugo" data-e="${e.id}" data-i="${i.id}" aria-pressed="${jugaron(c, e).includes(i)}">${esc(i.nombre)}</button>`).join('')}</div>` : ''}
+    <h3 style="margin-top:22px">${L`Notas de este escenario`}</h3>${l.length ? listaNotas(l) : `<p class="suave">${L`Todavía no hay. Se dictan en «Notas».`}</p>`}
+    <div class="fila"><button data-a="sube" data-e="${e.id}" data-d="-1"${i ? '' : ' disabled'}>${L`Subir`}</button><button data-a="sube" data-e="${e.id}" data-d="1"${i < c.escenarios.length - 1 ? '' : ' disabled'}>${L`Bajar`}</button><button data-a="borraEsc" data-e="${e.id}">${L`Borrar`}</button></div>`;
 }
 function antes(c, id) { // lo que hay que repasar antes de jugar, en una pantalla
-  const e = c.escenarios.find(x => x.id === id); if (!e) return '<p>Este escenario ya no está.</p>';
+  const e = c.escenarios.find(x => x.id === id); if (!e) return `<p>${L`Este escenario ya no está.`}</p>`;
   const vivos = c.investigadores.filter(i => !i.estado), viva = n => !n.tachada, l = l => `<ul class="repaso">${l.map(n => `<li>${esc(n.texto)}</li>`).join('')}</ul>`;
   const camp = notasDe(c, '').filter(viva), suyas = notasDe(c, e.id).filter(viva), fichas = FICHAS.filter(f => c.bolsa[f[0]]), ult = c.escenarios.slice(0, c.escenarios.indexOf(e)).findLast(x => x.hecho && x.resultado);
-  const faltan = c.escenarios.filter(x => x.hecho && (x.xp || 0) !== (x.sumada || 0)), trauma = i => [i.fisico ? `${i.fisico} físico${i.fisico > 1 ? 's' : ''}` : '', i.mental ? `${i.mental} mental${i.mental > 1 ? 'es' : ''}` : ''].filter(Boolean).join(' y ');
-  return `<p class="suave" style="margin:0">Antes de empezar</p><h2 class="tit">${icono(e)}${esc(nombreCorto(e))}</h2>
+  const faltan = c.escenarios.filter(x => x.hecho && (x.xp || 0) !== (x.sumada || 0)), trauma = i => [i.fisico ? (i.fisico > 1 ? L`${i.fisico} físicos` : L`${i.fisico} físico`) : '', i.mental ? (i.mental > 1 ? L`${i.mental} mentales` : L`${i.mental} mental`) : ''].filter(Boolean).join(L` y `);
+  return `<p class="suave" style="margin:0">${L`Antes de empezar`}</p><h2 class="tit">${icono(e)}${esc(nombreCorto(e))}</h2>
     ${ult ? `<p><b>${esc(nombreCorto(ult))}:</b> ${esc(ult.resultado)}</p>` : ''}
-    <h3>Para recordar</h3>${camp.length ? l(camp) : '<p class="suave">No hay notas de campaña sin tachar.</p>'}${suyas.length ? `<h3>Notas de este escenario</h3>${l(suyas)}` : ''}
-    <h3>Investigadores</h3>${vivos.length ? `<ul class="repaso inv2">${vivos.map(i => `<li${CLASES[i.clase] ? ` style="--clase:${CLASES[i.clase][2]}"` : ''}><b>${CLASES[i.clase] ? `<i>${CLASES[i.clase][1]}</i> ` : ''}${esc(i.nombre)}${c.jefe === i.id ? ' ★' : ''}</b><span>${trauma(i) ? `Trauma: ${trauma(i)}` : 'Sin traumas'} · ${saldo(i.xp)} de experiencia sin gastar</span>${i.historia ? `<span>${esc(i.historia)}</span>` : ''}</li>`).join('')}</ul>` : '<p class="suave">Todavía no hay investigadores.</p>'}
-    ${vivos.length ? faltan.map(x => `<p class="falta">Falta sumar la experiencia de <a href="#/${c.id}/esc/${x.id}">${esc(nombreCorto(x))}</a>.</p>`).join('') : ''}
-    <h3>Bolsa del caos</h3>${fichas.length ? `<div class="mini">${fichas.map(f => `<span title="${f[0]}">${disco(f)}× ${c.bolsa[f[0]]}</span>`).join('')}</div>` : '<p class="suave">Está vacía.</p>'}
-    <button class="prim" data-a="empieza" data-e="${e.id}" style="width:100%;min-height:56px;margin-top:18px">Empezar</button>`;
+    <h3>${L`Para recordar`}</h3>${camp.length ? l(camp) : `<p class="suave">${L`No hay notas de campaña sin tachar.`}</p>`}${suyas.length ? `<h3>${L`Notas de este escenario`}</h3>${l(suyas)}` : ''}
+    <h3>${L`Investigadores`}</h3>${vivos.length ? `<ul class="repaso inv2">${vivos.map(i => `<li${CLASES[i.clase] ? ` style="--clase:${CLASES[i.clase][2]}"` : ''}><b>${CLASES[i.clase] ? `<i>${CLASES[i.clase][1]}</i> ` : ''}${esc(i.nombre)}${c.jefe === i.id ? ' ★' : ''}</b><span>${trauma(i) ? L`Trauma: ${trauma(i)}` : L`Sin traumas`} · ${L`${saldo(i.xp)} de experiencia sin gastar`}</span>${enMazo(i).length || i.historia ? `<span>${esc([...enMazo(i).map(x => x.nombre + (x.tipo === 'debilidad' ? ` (${CARTAS.debilidad.toLowerCase()})` : '')), i.historia].filter(Boolean).join(', '))}</span>` : ''}</li>`).join('')}</ul>` : `<p class="suave">${L`Todavía no hay investigadores.`}</p>`}
+    ${vivos.length ? faltan.map(x => `<p class="falta">${L`Falta sumar la experiencia de ${`<a href="#/${c.id}/esc/${x.id}">${esc(nombreCorto(x))}</a>`}.`}</p>`).join('') : ''}
+    <h3>${L`Bolsa del caos`}</h3>${fichas.length ? `<div class="mini">${fichas.map(f => `<span title="${L(f[0])}">${disco(f)}× ${c.bolsa[f[0]]}</span>`).join('')}</div>` : `<p class="suave">${L`Está vacía.`}</p>`}
+    <button class="prim" data-a="empieza" data-e="${e.id}" style="width:100%;min-height:56px;margin-top:18px">${L`Empezar`}</button>`;
+}
+const opcionesEsc = (c, id) => `<option value="">${L`Ninguno en concreto`}</option>${c.escenarios.map(x => `<option value="${x.id}"${x.id === id ? ' selected' : ''}>${esc(nombreCorto(x))}</option>`).join('')}`;
+function cartas(c, i) {
+  const fila = x => `<li><button data-a="carta" data-i="${i.id}" data-m="${x.id}"><span>${esc(x.nombre)}<small class="suave">${esc([CARTAS[x.tipo], nombreEsc(c, x.esc)].filter(Boolean).join(' · '))}</small></span></button></li>`, f = fueraMazo(i);
+  return `<div class="hist cartas"><h3>${L`Cartas de historia`}</h3>${i.cartas.length ? `<ul>${enMazo(i).map(fila).join('')}</ul>` : `<p class="suave">${L`Apoyos ganados, debilidades y cartas perdidas durante la campaña.`}</p>`}${f.length ? `<h4>${L`Fuera del mazo`}</h4><ul class="fuera">${f.map(fila).join('')}</ul>` : ''}<button class="mas" data-a="carta" data-i="${i.id}">${L`Añadir una carta`}</button></div>`;
 }
 function experiencia(c, i) {
   const t = cuentas(i.mov), h = historial(c, i);
-  return `<div class="pasos"><span>Experiencia sin gastar<br><small class="suave">Ganada ${saldo(t.ganada)} · Gastada ${saldo(t.gastada)}</small></span><b class="xp">${saldo(i.xp)}</b></div>
-    <div class="fila xpb"><button data-a="gasto" data-i="${i.id}">Apuntar un gasto</button><button data-a="extra" data-i="${i.id}">Extra o pérdida</button></div>
-    ${h.length ? `<details class="hist" data-e="h${i.id}"${V['abh' + i.id] ? ' open' : ''}><summary><h3>Historial</h3></summary>${h.map(g => `<h4>${esc(nombreCorto(g.e))}</h4><ul>${g.l.map(m => `<li><button data-a="movim" data-i="${i.id}" data-m="${m.id}"><span>${esc(queEs(m))}</span><b>${signo(m.n)}</b></button></li>`).join('')}</ul><p class="suave">Quedan ${saldo(g.queda)}</p>`).join('')}</details>` : ''}`;
+  return `<div class="pasos"><span>${L`Experiencia sin gastar`}<br><small class="suave">${L`Ganada ${saldo(t.ganada)} · Gastada ${saldo(t.gastada)}`}</small></span><b class="xp">${saldo(i.xp)}</b></div>
+    <div class="fila xpb"><button data-a="gasto" data-i="${i.id}">${L`Apuntar un gasto`}</button><button data-a="extra" data-i="${i.id}">${L`Extra o pérdida`}</button></div>
+    ${h.length ? `<details class="hist" data-e="h${i.id}"${V['abh' + i.id] ? ' open' : ''}><summary><h3>${L`Historial`}</h3></summary>${h.map(g => `<h4>${esc(nombreCorto(g.e))}</h4><ul>${g.l.map(m => `<li><button data-a="movim" data-i="${i.id}" data-m="${m.id}"><span>${esc(queEs(m))}</span><b>${signo(m.n)}</b></button></li>`).join('')}</ul><p class="suave">${L`Quedan ${saldo(g.queda)}`}</p>`).join('')}</details>` : ''}`;
 }
 function investigadores(c) {
   return `${c.investigadores.map(i => `<section class="inv${i.estado ? ' fuera' : ''}"${CLASES[i.clase] ? ` style="--clase:${CLASES[i.clase][2]}"` : ''}>
-    ${CLASES[i.clase] || c.jefe === i.id ? `<div class="banda">${CLASES[i.clase] ? `<i>${CLASES[i.clase][1]}</i>${CLASES[i.clase][0]}` : ''}${c.jefe === i.id ? '<b>★ Investigador jefe</b>' : ''}</div>` : ''}<label>Investigador<input data-c="inv.nombre" data-i="${i.id}" value="${esc(i.nombre)}" autocapitalize="words"></label>
-    <div class="clases" role="group" aria-label="Clase">${Object.entries(CLASES).map(([k, [t, g, col]]) => `<button data-a="clase" data-k="${k}" data-i="${i.id}" style="--clase:${col}" aria-pressed="${i.clase === k}" aria-label="${t}" title="${t}"><i>${g}</i></button>`).join('')}</div>
-    ${i.estado ? '' : `<button data-a="jefe" data-i="${i.id}" aria-pressed="${c.jefe === i.id}" style="width:100%;margin-bottom:12px">${c.jefe === i.id ? 'Quitar como investigador jefe' : 'Hacer investigador jefe'}</button>`}
-    <div class="fila" style="flex-wrap:nowrap"><label style="flex:1">Jugador<input data-c="inv.jugador" data-i="${i.id}" value="${esc(i.jugador)}" autocapitalize="words"></label><label style="flex:1">Estado<select data-c="inv.estado" data-i="${i.id}">${ESTADOS.map((t, k) => `<option value="${k}"${k === i.estado ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
-    ${experiencia(c, i)}${paso('inv', 'fisico', i.id, i.fisico, 'Trauma físico')}${paso('inv', 'mental', i.id, i.mental, 'Trauma mental')}
-    <label style="margin-top:12px">Apoyos y debilidades de historia<textarea data-c="inv.historia" data-i="${i.id}" rows="1">${esc(i.historia)}</textarea></label>
-    <label>Mazo<textarea data-c="inv.mazo" data-i="${i.id}" rows="1" placeholder="Enlace o cartas mejoradas">${esc(i.mazo)}</textarea></label>
-    <button data-a="borraInv" data-i="${i.id}">Borrar</button></section>`).join('') || '<p>Añade a quien juega: su experiencia, sus traumas y su mazo.</p>'}
-    <button class="prim" data-a="masInv" style="width:100%">Añadir un investigador</button>`;
+    ${CLASES[i.clase] || c.jefe === i.id ? `<div class="banda">${CLASES[i.clase] ? `<i>${CLASES[i.clase][1]}</i>${CLASES[i.clase][0]}` : ''}${c.jefe === i.id ? `<b>★ ${L`Investigador jefe`}</b>` : ''}</div>` : ''}<label>${L`Investigador`}<input data-c="inv.nombre" data-i="${i.id}" value="${esc(i.nombre)}" autocapitalize="words"></label>
+    <div class="clases" role="group" aria-label="${L`Clase`}">${Object.entries(CLASES).map(([k, [t, g, col]]) => `<button data-a="clase" data-k="${k}" data-i="${i.id}" style="--clase:${col}" aria-pressed="${i.clase === k}" aria-label="${t}" title="${t}"><i>${g}</i></button>`).join('')}</div>
+    ${i.estado ? '' : `<button data-a="jefe" data-i="${i.id}" aria-pressed="${c.jefe === i.id}" style="width:100%;margin-bottom:12px">${c.jefe === i.id ? L`Quitar como investigador jefe` : L`Hacer investigador jefe`}</button>`}
+    <div class="fila" style="flex-wrap:nowrap"><label style="flex:1">${L`Jugador`}<input data-c="inv.jugador" data-i="${i.id}" value="${esc(i.jugador)}" autocapitalize="words"></label><label style="flex:1">${L`Estado`}<select data-c="inv.estado" data-i="${i.id}">${ESTADOS.map((t, k) => `<option value="${k}"${k === i.estado ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    ${i.estado ? `<label>${L`En qué escenario`}<select data-c="inv.estadoEsc" data-i="${i.id}">${opcionesEsc(c, i.estadoEsc)}</select></label>` : ''}
+    ${experiencia(c, i)}${paso('inv', 'fisico', i.id, i.fisico, L`Trauma físico`)}${paso('inv', 'mental', i.id, i.mental, L`Trauma mental`)}
+    ${cartas(c, i)}
+    ${i.historia || V['his' + i.id] ? `<label>${L`Apoyos y debilidades apuntados antes`}<textarea data-c="inv.historia" data-i="${i.id}" rows="1">${esc(i.historia)}</textarea></label>` : ''}
+    <label>${L`Mazo`}<textarea data-c="inv.mazo" data-i="${i.id}" rows="1" placeholder="${L`Enlace o cartas mejoradas`}">${esc(i.mazo)}</textarea></label>
+    <button data-a="borraInv" data-i="${i.id}">${L`Borrar`}</button></section>`).join('') || `<p>${L`Añade a quien juega: su experiencia, sus traumas y su mazo.`}</p>`}
+    <button class="prim" data-a="masInv" style="width:100%">${L`Añadir un investigador`}</button>`;
 }
-const disco = ([t, f]) => `<img class="disco" src="fichas/${f}.webp" alt="${t}">`, conNombre = f => /[a-z]/i.test(f[0]); // las de número no necesitan el nombre debajo
+const disco = ([t, f]) => `<img class="disco" src="fichas/${f}.webp" alt="${L(t)}">`, conNombre = f => /[a-z]/i.test(f[0]); // las de número no necesitan el nombre debajo
 function bolsa(c) {
   const n = Object.values(c.bolsa).reduce((a, b) => a + b, 0);
-  return `<p>${n ? `La bolsa tiene <b>${n}</b> ficha${n === 1 ? '' : 's'}.` : 'Pon las fichas con las que empieza la campaña según su guía.'}</p><div class="bolsa">${FICHAS.map(f => `<div class="ficha${c.bolsa[f[0]] ? '' : ' cero'}">${disco(f)}${conNombre(f) ? `<span class="suave">${f[0]}</span>` : ''}<span class="paso"><button data-a="ficha" data-k="${f[0]}" data-d="-1" aria-label="Quitar una ficha ${f[0]}">−</button><b>${c.bolsa[f[0]] || 0}</b><button data-a="ficha" data-k="${f[0]}" data-d="1" aria-label="Añadir una ficha ${f[0]}">+</button></span></div>`).join('')}</div>`;
+  return `<p>${n ? (n === 1 ? L`La bolsa tiene 1 ficha.` : L`La bolsa tiene ${n} fichas.`) : L`Pon las fichas con las que empieza la campaña según su guía.`}</p><div class="bolsa">${FICHAS.map(f => `<div class="ficha${c.bolsa[f[0]] ? '' : ' cero'}">${disco(f)}${conNombre(f) ? `<span class="suave">${L(f[0])}</span>` : ''}<span class="paso"><button data-a="ficha" data-k="${f[0]}" data-d="-1" aria-label="${L`Quitar una ficha ${L(f[0])}`}">−</button><b>${c.bolsa[f[0]] || 0}</b><button data-a="ficha" data-k="${f[0]}" data-d="1" aria-label="${L`Añadir una ficha ${L(f[0])}`}">+</button></span></div>`).join('')}</div>`;
 }
 
 // ---------- ventanas ----------
@@ -158,54 +193,67 @@ const dlg = $('#dlg');
 function ventana(html, alCerrar) { document.body.append($('#aviso')); dlg.innerHTML = html; dlg.onclose = null; if (!dlg.open) dlg.showModal(); if (!dlg.querySelector('form')) document.activeElement?.blur(); /* sin abrir el teclado */ dlg.onclose = alCerrar || null; }
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 function nuevaCampana() {
-  ventana(`<h2>Nueva campaña</h2><div class="lista">${CAMPANAS.map((c, i) => `${c.cap !== CAMPANAS[i - 1]?.cap || !i ? `<h3>Capítulo ${c.cap || 1}</h3>` : ''}<button data-a="crea" data-k="${i}">${esc(c.n)}</button>`).join('')}<h3>Otras</h3><button data-a="crea" data-k="s">Un escenario suelto</button><button data-a="crea" data-k="p" class="prim">Una campaña propia</button></div><div class="fila"><button data-a="cierra">Cancelar</button></div>`);
+  ventana(`<h2>${L`Nueva campaña`}</h2><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? '' : `${c.cap !== CAMPANAS[i - 1]?.cap || !i ? `<h3>${L`Capítulo ${c.cap || 1}`}</h3>` : ''}<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>`).join('')}<h3>${L`Otras`}</h3><button data-a="regresos">${L`Regreso a…`}</button><button data-a="crea" data-k="s">${L`Un escenario suelto`}</button><button data-a="crea" data-k="p" class="prim">${L`Una campaña propia`}</button></div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
 }
 function crea(nombre, lineas, oficial = '') {
   const c = { id: nuevoId(), nombre, oficial, dificultad: 1, tocada: Date.now(), ahora: '', jefe: '', escenarios: lineas.map(deLinea), investigadores: [], notas: [], bolsa: {}, nombres: [...NOMBRES] };
   D.campanas.push(c); guarda(); dlg.close(); location.hash = `#/${c.id}/inv`; navigator.storage?.persist?.();
 }
 function propia() {
-  ventana(`<form method="dialog" id="fpropia"><h2>Campaña propia</h2><label>Nombre<input id="pnom" required autocapitalize="sentences"></label><label>Escenarios, uno en cada línea<textarea id="pesc" rows="6" style="min-height:9em">Escenario I\nEscenario II\nEscenario III\nEscenario IV\nEscenario V\nEscenario VI\nEscenario VII\nEscenario VIII</textarea></label><div class="fila"><button type="button" data-a="cierra">Cancelar</button><button class="prim">Crear</button></div></form>`);
+  ventana(`<form method="dialog" id="fpropia"><h2>${L`Campaña propia`}</h2><label>${L`Nombre`}<input id="pnom" required autocapitalize="sentences"></label><label>${L`Escenarios, uno en cada línea`}<textarea id="pesc" rows="6" style="min-height:9em">${L`Escenario I\nEscenario II\nEscenario III\nEscenario IV\nEscenario V\nEscenario VI\nEscenario VII\nEscenario VIII`}</textarea></label><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Crear`}</button></div></form>`);
   $('#fpropia').onsubmit = e => { e.preventDefault(); const n = $('#pnom').value.trim(); if (n) crea(n, $('#pesc').value.split('\n').map(l => l.trim()).filter(Boolean)); };
 }
 function pide(titulo, etiqueta, f) {
-  ventana(`<form method="dialog" id="fp"><h2>${titulo}</h2><label>${etiqueta}<input id="pval" required autocapitalize="words" autocomplete="off"></label><div class="fila"><button type="button" data-a="cierra">Cancelar</button><button class="prim">Añadir</button></div></form>`);
+  ventana(`<form method="dialog" id="fp"><h2>${titulo}</h2><label>${etiqueta}<input id="pval" required autocapitalize="words" autocomplete="off"></label><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Añadir`}</button></div></form>`);
   $('#fp').onsubmit = e => { e.preventDefault(); const v = $('#pval').value.trim(); if (v) { dlg.close(); f(v); } };
 }
 // Apuntar o corregir un movimiento de experiencia
 function movimiento(c, i, tipo, m) {
   const gasto = tipo === 'gasto', extra = tipo === 'extra', e = m ? m.esc : extra ? escActual(c)?.id || ultimoJugado(c) : ultimoJugado(c), resta = m && m.n < 0;
-  ventana(`<form method="dialog" id="fmov"><h2>${m ? 'Corregir' : gasto ? 'Apuntar un gasto' : 'Extra o pérdida'}</h2><p class="suave">${esc(i.nombre)} · sin gastar: ${saldo(i.xp)}</p>
-    ${gasto ? '' : `<label>Qué ha pasado<select id="msig"><option value="1">Gana experiencia</option><option value="-1"${resta ? ' selected' : ''}>Pierde experiencia</option></select></label>`}
-    <label for="mpto">Puntos</label><div class="fila mpto"><button type="button" data-a="punto" data-d="-1" aria-label="Un punto menos">−</button><input id="mpto" type="number" inputmode="numeric" min="1" max="999" step="1" required value="${m ? Math.abs(m.n) : 1}"><button type="button" data-a="punto" data-d="1" aria-label="Un punto más">+</button></div>
-    ${tipo === 'esc' ? '' : `<label for="mtxt">${gasto ? 'En qué carta (si quieres)' : 'Por qué (si quieres)'}</label><div class="fila mtxt"><input id="mtxt" value="${esc(m?.txt)}" autocapitalize="sentences" autocomplete="off">${boton('mic', 'mic', 'Dictar', 'type="button" data-k="mtxt"').replace('class="ico"', 'class="ico mic"')}</div>
-    <label>Escenario<select id="mesc"><option value="">Ninguno en concreto</option>${c.escenarios.map(x => `<option value="${x.id}"${x.id === e ? ' selected' : ''}>${esc(nombreCorto(x))}</option>`).join('')}</select></label>`}
-    <div class="fila"><button type="button" data-a="cierra">Cancelar</button>${m ? `<button type="button" data-a="borraMov" data-i="${i.id}" data-m="${m.id}">Borrar</button>` : ''}<button class="prim">Guardar</button></div></form>`, () => oye?.stop());
+  ventana(`<form method="dialog" id="fmov"><h2>${m ? L`Corregir` : gasto ? L`Apuntar un gasto` : L`Extra o pérdida`}</h2><p class="suave">${L`${esc(i.nombre)} · sin gastar: ${saldo(i.xp)}`}</p>
+    ${gasto ? '' : `<label>${L`Qué ha pasado`}<select id="msig"><option value="1">${L`Gana experiencia`}</option><option value="-1"${resta ? ' selected' : ''}>${L`Pierde experiencia`}</option></select></label>`}
+    <label for="mpto">${L`Puntos`}</label><div class="fila mpto"><button type="button" data-a="punto" data-d="-1" aria-label="${L`Un punto menos`}">−</button><input id="mpto" type="number" inputmode="numeric" min="1" max="999" step="1" required value="${m ? Math.abs(m.n) : 1}"><button type="button" data-a="punto" data-d="1" aria-label="${L`Un punto más`}">+</button></div>
+    ${tipo === 'esc' ? '' : `<label for="mtxt">${gasto ? L`En qué carta (si quieres)` : L`Por qué (si quieres)`}</label><div class="fila mtxt"><input id="mtxt" value="${esc(m?.txt)}" autocapitalize="sentences" autocomplete="off">${boton('mic', 'mic', L`Dictar`, 'type="button" data-k="mtxt"').replace('class="ico"', 'class="ico mic"')}</div>
+    <label>${L`Escenario`}<select id="mesc">${opcionesEsc(c, e)}</select></label>`}
+    <div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button>${m ? `<button type="button" data-a="borraMov" data-i="${i.id}" data-m="${m.id}">${L`Borrar`}</button>` : ''}<button class="prim">${L`Guardar`}</button></div></form>`, () => oye?.stop());
   if (!m) document.activeElement?.blur();
   $('#fmov').onsubmit = ev => {
     ev.preventDefault(); const n = num($('#mpto').value) * (gasto ? -1 : +$('#msig').value), o = m || { id: nuevoId(), tipo, esc: '', txt: '' };
     o.n = n; if (tipo !== 'esc') { o.txt = $('#mtxt').value.trim(); o.esc = $('#mesc').value; } if (!m) i.mov.push(o);
-    cuadra(i); guarda(); dlg.close(); pinta(); aviso(i.xp < 0 ? `A ${i.nombre} le faltan ${-i.xp}: mira si queda experiencia de algún escenario por sumar.` : `A ${i.nombre} le quedan ${i.xp}.`);
+    cuadra(i); guarda(); dlg.close(); pinta(); aviso(i.xp < 0 ? L`A ${i.nombre} le faltan ${-i.xp}: mira si queda experiencia de algún escenario por sumar.` : L`A ${i.nombre} le quedan ${i.xp}.`);
   };
 }
-const NUMEROS = ['cero', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
+function carta(c, i, x) {
+  const e = x ? x.esc : escActual(c)?.id || ultimoJugado(c);
+  ventana(`<form method="dialog" id="fcar"><h2>${x ? L`Cambiar la carta` : L`Añadir una carta`}</h2><p class="suave">${esc(i.nombre)}</p>
+    <label for="cnom">${L`Nombre de la carta`}</label><div class="fila mtxt"><input id="cnom" required value="${esc(x?.nombre)}" autocapitalize="sentences" autocomplete="off">${boton('mic', 'mic', L`Dictar`, 'type="button" data-k="cnom"').replace('class="ico"', 'class="ico mic"')}</div>
+    <label>${L`Qué es`}<select id="ctip">${Object.entries(CARTAS).map(([k, n]) => `<option value="${k}"${k === x?.tipo ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label>${L`Escenario`}<select id="cesc">${opcionesEsc(c, e)}</select></label>
+    <div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button>${x ? `<button type="button" data-a="borraCarta" data-i="${i.id}" data-m="${x.id}">${L`Borrar`}</button>` : ''}<button class="prim">${L`Guardar`}</button></div></form>`, () => oye?.stop());
+  if (x) document.activeElement?.blur();
+  $('#fcar').onsubmit = ev => { ev.preventDefault(); const n = $('#cnom').value.trim(); if (!n) return; const o = x || { id: nuevoId() }; Object.assign(o, { nombre: n, tipo: $('#ctip').value, esc: $('#cesc').value }); if (!x) i.cartas.push(o); guarda(); dlg.close(); pinta(); };
+}
+const NUMEROS = { es: 'cero un dos tres cuatro cinco seis siete ocho nueve diez', en: 'zero one two three four five six seven eight nine ten', ca: 'zero un dos tres quatre cinc sis set huit nou deu' }[IDIOMA].split(' ');
+const GASTO = { // «Tres puntos en Machete», «He gastado 3 en Machete»
+  es: /^(?:(?:he )?gast\S+ )?(\d{1,3}|[a-záéíóú]+)(?: puntos?)?(?: de experiencia)? (?:en|por|para) (.+)$/i, en: /^(?:(?:i )?(?:spent|spend) )?(\d{1,3}|[a-z]+)(?: points?)?(?: of experience| experience| xp)? (?:on|for|in) (.+)$/i,
+  ca: /^(?:(?:he )?gast\S+ )?(\d{1,3}|[a-zàèéíòóú]+)(?: punts?)?(?: d.experiència)? (?:en|per a|per) (.+)$/i }[IDIOMA];
 function ponDictado(id, t) { // «Tres puntos en Machete» rellena los puntos y la carta
-  const q = $('#' + id); if (!q) return; const r = id === 'mtxt' && t.match(/^(?:(?:he )?gast\S+ )?(\d{1,3}|[a-záéíóú]+)(?: puntos?)?(?: de experiencia)? (?:en|por|para) (.+)$/i), p = r && r[1].toLowerCase().replace(/^un[oa]$/, 'un'), n = r && (+p || NUMEROS.indexOf(p));
+  const q = $('#' + id); if (!q) return; const r = id === 'mtxt' && t.match(GASTO), p = r && r[1].toLowerCase().replace(/^(un[oa]|a|u)$/, NUMEROS[1]).replace('vuit', 'huit'), n = r && (+p || NUMEROS.indexOf(p));
   if (n > 0) { $('#mpto').value = n; t = r[2].charAt(0).toUpperCase() + r[2].slice(1); } q.value = t;
 }
 function menu(c) {
-  ventana(`<h2>${esc(c.nombre)}</h2><label>Nombre<input data-c="camp.nombre" value="${esc(c.nombre)}"></label><label>Dificultad<select data-c="camp.dificultad">${DIFICULTAD.map((t, k) => `<option value="${k}"${k === c.dificultad ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    <div class="lista"><button class="prim" data-a="pdf">PDF o imprimir en A4</button><button data-a="pdfBlanco">Hoja en blanco para escribir a mano</button>${botonesCopia(c)}<button data-a="borraCamp">Borrar la campaña</button></div><div class="fila"><button data-a="cierra">Cerrar</button></div>`, pinta);
+  ventana(`<h2>${esc(c.nombre)}</h2><label>${L`Nombre`}<input data-c="camp.nombre" value="${esc(c.nombre)}"></label><label>${L`Dificultad`}<select data-c="camp.dificultad">${DIFICULTAD.map((t, k) => `<option value="${k}"${k === c.dificultad ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    <div class="lista"><button class="prim" data-a="pdf">${L`PDF o imprimir en A4`}</button><button data-a="cronica">${L`Crónica de la campaña en PDF`}</button><button data-a="pdfBlanco">${L`Hoja en blanco para escribir a mano`}</button>${botonesCopia(c)}<button data-a="borraCamp">${L`Borrar la campaña`}</button></div><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`, pinta);
 }
 function nombres(c) {
-  ventana(`<h2>Nombres con un toque</h2><p class="suave">Uno en cada línea. Los investigadores salen solos.</p><textarea id="lnom" rows="8" style="min-height:10em" aria-label="Nombres" autocapitalize="words">${esc(c.nombres.join('\n'))}</textarea><div class="fila"><button class="prim" data-a="cierra">Listo</button></div>`, () => { c.nombres = [...new Set($('#lnom').value.split('\n').map(x => x.trim()).filter(Boolean))]; guarda(); pinta(); });
+  ventana(`<h2>${L`Nombres con un toque`}</h2><p class="suave">${L`Uno en cada línea. Los investigadores salen solos.`}</p><textarea id="lnom" rows="8" style="min-height:10em" aria-label="${L`Nombres`}" autocapitalize="words">${esc(c.nombres.join('\n'))}</textarea><div class="fila"><button class="prim" data-a="cierra">${L`Listo`}</button></div>`, () => { c.nombres = [...new Set($('#lnom').value.split('\n').map(x => x.trim()).filter(Boolean))]; guarda(); pinta(); });
 }
 
 // ---------- dictado ----------
 // El botón usa el reconocimiento de voz del navegador, que suele necesitar conexión. Sin ella se dicta con el micrófono del teclado.
 const Voz = window.SpeechRecognition || window.webkitSpeechRecognition; let oye = null;
 const esAndroid = /Android/.test(navigator.userAgent), esIOS = /iPhone|iPad/.test(navigator.userAgent), esWindows = /Windows/.test(navigator.userAgent);
-const TECLADO = esWindows ? 'pulsa la tecla Windows + H y habla' : esAndroid || esIOS ? 'toca el micrófono del teclado y habla' : 'usa el dictado del teclado';
+const TECLADO = esWindows ? L`pulsa la tecla Windows + H y habla` : esAndroid || esIOS ? L`toca el micrófono del teclado y habla` : L`usa el dictado del teclado`;
 let permiso = 'prompt'; // granted, denied o prompt
 async function miraPermiso() {
   try { const q = await navigator.permissions.query({ name: 'microphone' }), pon = () => { permiso = q.state; $('.mic[data-a=mic]')?.classList.toggle('no', permiso === 'denied'); }; q.onchange = pon; pon(); } catch { /* el navegador no deja preguntarlo: se sabrá al dictar */ }
@@ -219,54 +267,54 @@ async function pideMicro() {
     return e.name === 'NotFoundError' ? 'no hay' : e.name !== 'NotAllowedError' ? 'ocupado' : /system/i.test(e.message) || permiso === 'granted' ? 'sistema' : permiso === 'denied' ? 'sitio' : 'cerrado';
   }
 }
-const PASOS_SITIO = esAndroid ? ['Abre Chrome, toca ⋮ y «Configuración».', 'Toca «Configuración de sitios» y «Micrófono».', `Busca <b>${esc(location.hostname)}</b> en los bloqueados, tócalo y elige «Permitir».`]
-  : esIOS ? ['Abre los Ajustes del iPhone y busca Safari.', 'Entra en «Micrófono» y elige «Permitir».'] : ['Pulsa el icono que hay a la izquierda de la dirección, arriba.', 'Activa «Micrófono».', 'Recarga la página.'];
-const PASOS_SISTEMA = esAndroid ? ['Abre los Ajustes de Android y entra en «Aplicaciones» y «Chrome».', 'Toca «Permisos», «Micrófono» y «Permitir solo mientras se usa la aplicación».', 'Mira también que el acceso al micrófono no esté apagado en los ajustes rápidos, al bajar la barra de arriba.']
-  : esWindows ? ['Abre la Configuración de Windows y entra en «Privacidad y seguridad» y «Micrófono».', 'Activa «Acceso al micrófono» y el permiso de las aplicaciones de escritorio.', 'Cierra el navegador y vuelve a abrirlo.'] : ['Abre los ajustes del sistema y busca los permisos del micrófono.', 'Da permiso al navegador.'];
+const PASOS_SITIO = esAndroid ? [L`Abre Chrome, toca ⋮ y «Configuración».`, L`Toca «Configuración de sitios» y «Micrófono».`, L`Busca ${`<b>${esc(location.hostname)}</b>`} en los bloqueados, tócalo y elige «Permitir».`]
+  : esIOS ? [L`Abre los Ajustes del iPhone y busca Safari.`, L`Entra en «Micrófono» y elige «Permitir».`] : [L`Pulsa el icono que hay a la izquierda de la dirección, arriba.`, L`Activa «Micrófono».`, L`Recarga la página.`];
+const PASOS_SISTEMA = esAndroid ? [L`Abre los Ajustes de Android y entra en «Aplicaciones» y «Chrome».`, L`Toca «Permisos», «Micrófono» y «Permitir solo mientras se usa la aplicación».`, L`Mira también que el acceso al micrófono no esté apagado en los ajustes rápidos, al bajar la barra de arriba.`]
+  : esWindows ? [L`Abre la Configuración de Windows y entra en «Privacidad y seguridad» y «Micrófono».`, L`Activa «Acceso al micrófono» y el permiso de las aplicaciones de escritorio.`, L`Cierra el navegador y vuelve a abrirlo.`] : [L`Abre los ajustes del sistema y busca los permisos del micrófono.`, L`Da permiso al navegador.`];
 function ayudaMicro(que) {
   const lista = l => `<ol>${l.map(x => `<li>${x}</li>`).join('')}</ol>`;
-  const [t, h] = { sitio: ['El micrófono está bloqueado', `<p>El navegador tiene guardado que esta página no puede usarlo, y por eso ya no lo pregunta. Para cambiarlo:</p>${lista(PASOS_SITIO)}<p>Si sigue igual, puede que lo bloquee el sistema:</p>${lista(PASOS_SISTEMA)}`],
-    sistema: ['El sistema bloquea el micrófono', `<p>Esta página tiene permiso, pero el navegador no.</p>${lista(PASOS_SISTEMA)}`],
-    cerrado: ['Falta tu permiso', '<p>El permiso no se ha llegado a dar. Pulsa «Comprobar otra vez» y elige «Permitir» en el aviso del navegador.</p>'],
-    'no hay': ['No encuentro ningún micrófono', '<p>Conecta uno, o unos auriculares que lo lleven, y pulsa «Comprobar otra vez».</p>'],
-    ocupado: ['El micrófono no responde', '<p>Puede que lo esté usando otra aplicación, como una llamada. Ciérrala y pulsa «Comprobar otra vez».</p>'] }[que];
-  ventana(`<h2>${t}</h2>${h}<p class="suave">Mientras tanto puedes dictar sin este permiso: toca el hueco de la nota y ${TECLADO}.</p><div class="fila"><button data-a="cierra">Cerrar</button><button class="prim" data-a="compruebaMicro">Comprobar otra vez</button></div>`);
+  const [t, h] = { sitio: [L`El micrófono está bloqueado`, `<p>${L`El navegador tiene guardado que esta página no puede usarlo, y por eso ya no lo pregunta. Para cambiarlo:`}</p>${lista(PASOS_SITIO)}<p>${L`Si sigue igual, puede que lo bloquee el sistema:`}</p>${lista(PASOS_SISTEMA)}`],
+    sistema: [L`El sistema bloquea el micrófono`, `<p>${L`Esta página tiene permiso, pero el navegador no.`}</p>${lista(PASOS_SISTEMA)}`],
+    cerrado: [L`Falta tu permiso`, `<p>${L`El permiso no se ha llegado a dar. Pulsa «Comprobar otra vez» y elige «Permitir» en el aviso del navegador.`}</p>`],
+    'no hay': [L`No encuentro ningún micrófono`, `<p>${L`Conecta uno, o unos auriculares que lo lleven, y pulsa «Comprobar otra vez».`}</p>`],
+    ocupado: [L`El micrófono no responde`, `<p>${L`Puede que lo esté usando otra aplicación, como una llamada. Ciérrala y pulsa «Comprobar otra vez».`}</p>`] }[que];
+  ventana(`<h2>${t}</h2>${h}<p class="suave">${L`Mientras tanto puedes dictar sin este permiso: toca el hueco de la nota y ${TECLADO}.`}</p><div class="fila"><button data-a="cierra">${L`Cerrar`}</button><button class="prim" data-a="compruebaMicro">${L`Comprobar otra vez`}</button></div>`);
 }
 async function compruebaMicro() {
   const q = await pideMicro(); if (q) { ayudaMicro(q); return; }
-  if (dlg.open) dlg.close(); aviso(Voz ? 'Micrófono listo. Ya puedes dictar.' : `El micrófono funciona, pero este navegador no sabe dictar: ${TECLADO}.`);
+  if (dlg.open) dlg.close(); aviso(Voz ? L`Micrófono listo. Ya puedes dictar.` : L`El micrófono funciona, pero este navegador no sabe dictar: ${TECLADO}.`);
 }
 // La primera vez que se abre: se explica para qué es y se pide
 async function bienvenidaMicro() {
   await miraPermiso(); if (!Voz || permiso !== 'prompt' || localStorage.getItem(CLAVE + '.mic') || dlg.open) return;
   localStorage.setItem(CLAVE + '.mic', '1');
-  ventana('<h2>¿Quieres dictar las notas?</h2><p>Para eso hace falta el micrófono. Ahora el navegador te pedirá permiso: elige «Permitir». Solo escucha cuando tú tocas el botón de dictar.</p><div class="fila"><button data-a="cierra">Ahora no</button><button class="prim" data-a="compruebaMicro">Permitir el micrófono</button></div>');
+  ventana(`<h2>${L`¿Quieres dictar las notas?`}</h2><p>${L`Para eso hace falta el micrófono. Ahora el navegador te pedirá permiso: elige «Permitir». Solo escucha cuando tú tocas el botón de dictar.`}</p><div class="fila"><button data-a="cierra">${L`Ahora no`}</button><button class="prim" data-a="compruebaMicro">${L`Permitir el micrófono`}</button></div>`);
 }
 let pidiendo = false;
 async function dicta({ k = 'nota' } = {}) { // k: dónde va lo dictado
   const suelta = k !== 'nota';
   if (oye) { oye.stop(); return; } if (pidiendo) return;
   const teclado = m => { aviso(m); $('#' + k)?.focus(); }, conTeclado = `${TECLADO}.`;
-  const falla = q => suelta ? teclado(`No puedo usar el micrófono: ${conTeclado}`) : ayudaMicro(q); // sin cerrar la ventana a medio rellenar
-  if (!Voz) { teclado(`Este navegador no sabe dictar: ${conTeclado}`); return; }
-  if (!navigator.onLine) { teclado(`Sin conexión: ${conTeclado}`); return; }
+  const falla = q => suelta ? teclado(L`No puedo usar el micrófono: ${conTeclado}`) : ayudaMicro(q); // sin cerrar la ventana a medio rellenar
+  if (!Voz) { teclado(L`Este navegador no sabe dictar: ${conTeclado}`); return; }
+  if (!navigator.onLine) { teclado(L`Sin conexión: ${conTeclado}`); return; }
   if (permiso !== 'granted') { pidiendo = true; const q = await pideMicro(); pidiendo = false; if (q) { falla(q); return; } }
   const t = $('#' + k); if (!t) return;
-  const base = t.value.trim(), r = oye = new Voz(); r.lang = 'es-ES'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  const base = t.value.trim(), r = oye = new Voz(); r.lang = VOZ[IDIOMA]; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
   r.onresult = e => { let s = ''; for (const x of e.results) s += x[0].transcript; s = s.trim(); if (!base) s = s.charAt(0).toUpperCase() + s.slice(1); s = (base ? base + ' ' : '') + s; if (suelta) { ponDictado(k, s); return; } V.borrador = s; const q = $('#nota'); if (q) q.value = s; };
   r.onerror = async e => {
-    if (e.error === 'not-allowed' || e.error === 'audio-capture') { const q = await pideMicro(); if (q) falla(q); else teclado(`El micrófono funciona, pero el navegador no deja dictar aquí: ${conTeclado}`); }
-    else if (e.error === 'service-not-allowed') teclado(`El navegador no deja dictar aquí: ${conTeclado}`);
-    else if (e.error === 'network' || e.error === 'language-not-supported') teclado(`El dictado no responde: ${conTeclado}`);
-    else if (e.error === 'no-speech') aviso('No he oído nada. Prueba otra vez.');
+    if (e.error === 'not-allowed' || e.error === 'audio-capture') { const q = await pideMicro(); if (q) falla(q); else teclado(L`El micrófono funciona, pero el navegador no deja dictar aquí: ${conTeclado}`); }
+    else if (e.error === 'service-not-allowed') teclado(L`El navegador no deja dictar aquí: ${conTeclado}`);
+    else if (e.error === 'network' || e.error === 'language-not-supported') teclado(L`El dictado no responde: ${conTeclado}`);
+    else if (e.error === 'no-speech') aviso(L`No he oído nada. Prueba otra vez.`);
   };
   r.onend = () => { oye = null; $('.mic')?.classList.remove('on'); };
-  try { r.start(); $('.mic').classList.add('on'); } catch { oye = null; teclado(`El dictado no arranca: ${conTeclado}`); }
+  try { r.start(); $('.mic').classList.add('on'); } catch { oye = null; teclado(L`El dictado no arranca: ${conTeclado}`); }
 }
 function anota() {
   const c = actual(), t = $('#nota'), x = t.value.replace(/\s+/g, ' ').trim(); if (!x) { t.focus(); return; }
   if (oye) { oye.onresult = null; oye.stop(); }
-  const a = escActual(c), con = document.activeElement === t; c.notas.push({ id: nuevoId(), texto: x, esc: V.para === 'esc' && a ? a.id : '', t: Date.now() });
+  const a = escActual(c), con = document.activeElement === t; c.notas.push({ id: nuevoId(), texto: x, esc: V.para === 'esc' && a ? a.id : '', en: a?.id || '', t: Date.now() });
   V.borrador = ''; V.edita = ''; if (V.para === 'esc' && a) V['ab' + a.id] = 1; if (!guarda()) return;
   pinta(); if (con) $('#nota').focus(); const u = document.querySelector(`[data-n="${c.notas.at(-1).id}"]`); u?.scrollIntoView({ block: 'nearest' });
 }
@@ -281,21 +329,21 @@ app.addEventListener('mousedown', e => { if (e.target.closest('[data-nombre], [d
 // ---------- copias ----------
 async function baja(o, nombre) {
   const f = new File([JSON.stringify(o)], nombre, { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); if (dlg.open) dlg.close(); aviso(`Copia guardada en las descargas: ${nombre}`);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); if (dlg.open) dlg.close(); aviso(L`Copia guardada en las descargas: ${nombre}`);
 }
 // Copia de una campaña: se manda con el menú de compartir del móvil (Drive, WhatsApp…) o se baja.
 // Va en un .txt porque los navegadores no dejan compartir archivos .json; «Abrir una copia» lee los dos.
 const nombreCopia = c => `registro-${clave(c.nombre).replace(/ /g, '-') || 'campana'}-${hoy()}`;
 const archivoCopia = c => new File([JSON.stringify({ registro: 1, campanas: [c] })], `${nombreCopia(c)}.txt`, { type: 'text/plain' });
 const puedeEnviar = c => { try { return !!navigator.canShare?.({ files: [archivoCopia(c)] }); } catch { return false; } };
-const botonesCopia = c => { const p = puedeEnviar(c); return `${p ? '<button data-a="envia">Enviar una copia a Drive, WhatsApp…</button>' : ''}<button data-a="copia">Guardar una copia en este ${esAndroid || esIOS ? 'móvil' : 'equipo'}</button>`; };
+const botonesCopia = c => { const p = puedeEnviar(c); return `${p ? `<button data-a="envia">${L`Enviar una copia a Drive, WhatsApp…`}</button>` : ''}<button data-a="copia">${esAndroid || esIOS ? L`Guardar una copia en este móvil` : L`Guardar una copia en este equipo`}</button>`; };
 function copiada(c) { delete c.sinCopia; guarda(); if (dlg.open) dlg.close(); pinta(); }
 async function envia(c) {
-  try { await navigator.share({ files: [archivoCopia(c)], title: `Registro: ${c.nombre}` }); copiada(c); aviso('Copia enviada.'); }
-  catch (e) { if (e.name !== 'AbortError') aviso('No se ha podido enviar. Guárdala en el móvil.'); } // si se cierra el menú de compartir, la ventana sigue abierta
+  try { await navigator.share({ files: [archivoCopia(c)], title: L`Registro: ${c.nombre}` }); copiada(c); aviso(L`Copia enviada.`); }
+  catch (e) { if (e.name !== 'AbortError') aviso(L`No se ha podido enviar. Guárdala en el móvil.`); } // si se cierra el menú de compartir, la ventana sigue abierta
 }
 function pideCopia(c, e) {
-  ventana(`<h2>${esc(nombreCorto(e))}, terminado</h2><p>Guarda una copia de la campaña. Si cambias de móvil o borras los datos del navegador, es la única forma de recuperarla.</p><div class="lista">${botonesCopia(c).replace('<button', '<button class="prim"')}</div><div class="fila"><button data-a="cierra">Ahora no</button></div>`);
+  ventana(`<h2>${L`${esc(nombreCorto(e))}, terminado`}</h2><p>${L`Guarda una copia de la campaña. Si cambias de móvil o borras los datos del navegador, es la única forma de recuperarla.`}</p><div class="lista">${botonesCopia(c).replace('<button', '<button class="prim"')}</div><div class="fila"><button data-a="cierra">${L`Ahora no`}</button></div>`);
 }
 async function elige() { // un campo de archivo sin tipo pide cámara y micrófono en Android
   if (window.showOpenFilePicker) { try { return await (await showOpenFilePicker())[0].getFile(); } catch (e) { if (e.name === 'AbortError') return null; } }
@@ -303,20 +351,21 @@ async function elige() { // un campo de archivo sin tipo pide cámara y micrófo
 }
 const txt = v => typeof v === 'string' ? v : '', num = v => Math.max(0, Math.min(999, Math.round(+v) || 0)), ent = v => Math.max(-999, Math.min(999, Math.round(+v) || 0)), lista = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
 function sana(c) { // lo que viene de un archivo se copia campo a campo, con identificadores nuevos
-  const m = new Map(), escenarios = lista(c.escenarios).map(e => { const id = nuevoId(); m.set(e.id, id); return { id, nombre: txt(e.nombre) || 'Escenario', int: !!e.int, hecho: !!e.hecho, resultado: txt(e.resultado), xp: num(e.xp), sumada: num(e.sumada) }; });
-  const investigadores = lista(c.investigadores).map(i => { const id = nuevoId(); m.set(i.id, id); return conMov({ id, nombre: txt(i.nombre), clase: Object.hasOwn(CLASES, i.clase) ? i.clase : '', jugador: txt(i.jugador), xp: ent(i.xp), mov: lista(i.mov).map(x => ({ id: nuevoId(), tipo: ['esc', 'gasto', 'extra'].includes(x.tipo) ? x.tipo : 'previa', esc: m.get(x.esc) || '', n: ent(x.n), txt: txt(x.txt) })).filter(x => x.n), fisico: num(i.fisico), mental: num(i.mental), estado: Math.min(3, num(i.estado)), mazo: txt(i.mazo), historia: txt(i.historia) }); });
-  return { id: nuevoId(), nombre: txt(c.nombre) || 'Campaña', oficial: txt(c.oficial), dificultad: Math.min(3, num(c.dificultad)), tocada: Date.now(), ahora: m.get(c.ahora) || '', escenarios,
+  const m = new Map(), escenarios = lista(c.escenarios).map(e => { const id = nuevoId(); m.set(e.id, id); return { id, nombre: txt(e.nombre) || L`Escenario`, int: !!e.int, hecho: !!e.hecho, resultado: txt(e.resultado), xp: num(e.xp), sumada: num(e.sumada) }; });
+  const investigadores = lista(c.investigadores).map(i => { const id = nuevoId(); m.set(i.id, id); return conMov({ id, nombre: txt(i.nombre), clase: Object.hasOwn(CLASES, i.clase) ? i.clase : '', jugador: txt(i.jugador), xp: ent(i.xp), mov: lista(i.mov).map(x => ({ id: nuevoId(), tipo: ['esc', 'gasto', 'extra'].includes(x.tipo) ? x.tipo : 'previa', esc: m.get(x.esc) || '', n: ent(x.n), txt: txt(x.txt) })).filter(x => x.n), fisico: num(i.fisico), mental: num(i.mental), estado: Math.min(3, num(i.estado)), mazo: txt(i.mazo), historia: txt(i.historia), estadoEsc: m.get(i.estadoEsc) || '', cartas: lista(i.cartas).filter(x => txt(x.nombre)).map(x => ({ id: nuevoId(), tipo: Object.hasOwn(CARTAS, x.tipo) ? x.tipo : 'apoyo', nombre: x.nombre, esc: m.get(x.esc) || '' })) }); });
+  lista(c.escenarios).forEach((e, k) => { if (Array.isArray(e.jug)) escenarios[k].jug = e.jug.map(x => m.get(x)).filter(Boolean); if (+e.t) escenarios[k].t = +e.t; });
+  return { id: nuevoId(), nombre: txt(c.nombre) || L`Campaña`, oficial: txt(c.oficial), dificultad: Math.min(3, num(c.dificultad)), tocada: Date.now(), ahora: m.get(c.ahora) || '', escenarios,
     investigadores, jefe: m.get(c.jefe) || '',
-    notas: lista(c.notas).map(n => ({ id: nuevoId(), texto: txt(n.texto), esc: m.get(n.esc) || '', tachada: !!n.tachada, t: +n.t || Date.now() })), bolsa: Object.fromEntries(FICHAS.map(([k]) => [k, num(c.bolsa?.[k])]).filter(x => x[1])), nombres: (Array.isArray(c.nombres) ? c.nombres : NOMBRES).filter(x => typeof x === 'string') };
+    notas: lista(c.notas).map(n => ({ id: nuevoId(), texto: txt(n.texto), esc: m.get(n.esc) || '', en: m.get(n.en) || '', tachada: !!n.tachada, t: +n.t || Date.now() })), bolsa: Object.fromEntries(FICHAS.map(([k]) => [k, num(c.bolsa?.[k])]).filter(x => x[1])), nombres: (Array.isArray(c.nombres) ? c.nombres : NOMBRES).filter(x => typeof x === 'string') };
 }
 async function abre() {
   const f = await elige(); if (!f) return; let o; try { o = JSON.parse(await f.text()); } catch { o = null; }
   if (o?.iconos && typeof o.iconos === 'object') {
     const l = Object.entries(o.iconos).filter(([, u]) => /^data:image\/(png|webp|svg\+xml);/.test(u)); ICONOS = Object.fromEntries(l.map(([k, u]) => [clave(k), u]));
-    try { localStorage.setItem(CLAVE + '.iconos', JSON.stringify(ICONOS)); aviso(`${l.length} iconos de escenario puestos.`); } catch { aviso('El archivo de iconos no cabe en este móvil.'); } pinta(); return;
+    try { localStorage.setItem(CLAVE + '.iconos', JSON.stringify(ICONOS)); aviso(L`${l.length} iconos de escenario puestos.`); } catch { aviso(L`El archivo de iconos no cabe en este móvil.`); } pinta(); return;
   }
-  const l = lista(o?.campanas); if (!l.length) { aviso('Ese archivo no es una copia del registro.'); return; }
-  D.campanas.push(...l.map(sana)); guarda(); pinta(); aviso(l.length === 1 ? 'Campaña añadida.' : `${l.length} campañas añadidas.`);
+  const l = lista(o?.campanas); if (!l.length) { aviso(L`Ese archivo no es una copia del registro.`); return; }
+  D.campanas.push(...l.map(sana)); guarda(); pinta(); aviso(l.length === 1 ? L`Campaña añadida.` : L`${l.length} campañas añadidas.`);
 }
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -326,59 +375,95 @@ function hoja(c, blanco) {
   const vacias = n => '<div class="l"></div>'.repeat(n), linea = n => `<div class="l${n.tachada ? ' t' : ''}">${esc(n.texto)}</div>`, grupos = [];
   for (let i = 0; i < inv.length; i += 4) grupos.push(inv.slice(i, i + 4)); if (grupos.at(-1)) while (grupos.at(-1).length < 4) grupos.at(-1).push(null);
   const fila = (g, t, f, alto) => `<tr class="${alto ? 'alto' : ''}">${g.map(i => `<td><small>${t}</small>${i ? esc(f(i)) : ''}</td>`).join('')}</tr>`;
-  const tabla = g => `<table class="invs">${fila(g, 'Jugador', i => i.jugador)}${fila(g, 'Investigador', i => i.nombre + (i.estado ? ` (${ESTADOS[i.estado].toLowerCase()})` : '') + (c.jefe === i.id ? '\n★ Investigador jefe' : ''))}<tr>${g.map(i => `<td><small>Clase</small>${i && CLASES[i.clase] ? `<span class="cl" style="background:${CLASES[i.clase][2]}">${CLASES[i.clase][1]}</span> ${CLASES[i.clase][0]}` : ''}</td>`).join('')}</tr>${fila(g, 'Experiencia', i => { const t = cuentas(i.mov); return `Ganada: ${saldo(t.ganada)}   Gastada: ${saldo(t.gastada)}\nSin gastar: ${saldo(i.xp)}`; })}${fila(g, 'Traumas', i => `Físicos: ${i.fisico}   Mentales: ${i.mental}`)}${fila(g, 'Apoyos y debilidades de historia', i => i.historia, 1)}${fila(g, 'Mazo', i => i.mazo, 1)}</table>`;
+  const tabla = g => `<table class="invs">${fila(g, L`Jugador`, i => i.jugador)}${fila(g, L`Investigador`, i => i.nombre + (i.estado ? ` (${ESTADOS[i.estado].toLowerCase()})` : '') + (c.jefe === i.id ? '\n★ ' + L`Investigador jefe` : ''))}<tr>${g.map(i => `<td><small>${L`Clase`}</small>${i && CLASES[i.clase] ? `<span class="cl" style="background:${CLASES[i.clase][2]}">${CLASES[i.clase][1]}</span> ${CLASES[i.clase][0]}` : ''}</td>`).join('')}</tr>${fila(g, L`Experiencia`, i => { const t = cuentas(i.mov); return L`Ganada: ${saldo(t.ganada)}   Gastada: ${saldo(t.gastada)}\nSin gastar: ${saldo(i.xp)}`; })}${fila(g, L`Traumas`, i => L`Físicos: ${i.fisico}   Mentales: ${i.mental}`)}${fila(g, L`Apoyos y debilidades de historia`, i => [...i.cartas.map(x => x.tipo === 'apoyo' ? x.nombre : `${x.nombre} (${CARTAS[x.tipo].toLowerCase()})`), i.historia].filter(Boolean).join('\n'), 1)}${fila(g, L`Mazo`, i => i.mazo, 1)}</table>`;
   const px = g => { // experiencia por escenarios, una columna por investigador
-    const hs = g.map(i => i ? historial(c, i) : []), es = [{ id: '', nombre: 'Sin escenario' }, ...c.escenarios].filter(e => hs.some(h => h.some(x => x.e.id === e.id))); if (!es.length) return '';
-    return `<table class="invs px"><tr><td></td>${g.map(i => `<td><b>${i ? esc(i.nombre) : ''}</b></td>`).join('')}</tr>${es.map(e => `<tr><td>${esc(nombreCorto(e))}</td>${hs.map(h => { const x = h.find(y => y.e.id === e.id); return `<td>${x ? `${x.l.map(m => `${signo(m.n)}${m.txt ? ` ${esc(m.txt)}` : ''}`).join('<br>')}<small>Quedan ${saldo(x.queda)}</small>` : ''}</td>`; }).join('')}</tr>`).join('')}</table>`;
+    const hs = g.map(i => i ? historial(c, i) : []), es = [{ id: '', nombre: L`Sin escenario` }, ...c.escenarios].filter(e => hs.some(h => h.some(x => x.e.id === e.id))); if (!es.length) return '';
+    return `<table class="invs px"><tr><td></td>${g.map(i => `<td><b>${i ? esc(i.nombre) : ''}</b></td>`).join('')}</tr>${es.map(e => `<tr><td>${esc(nombreCorto(e))}</td>${hs.map(h => { const x = h.find(y => y.e.id === e.id); return `<td>${x ? `${x.l.map(m => `${signo(m.n)}${m.txt ? ` ${esc(m.txt)}` : ''}`).join('<br>')}<small>${L`Quedan ${saldo(x.queda)}`}</small>` : ''}</td>`; }).join('')}</tr>`).join('')}</table>`;
   };
   const xps = grupos.map(px).join('');
   const camp = notasDe(c, ''), con = c.escenarios.filter(e => notasDe(c, e.id).length), fichas = FICHAS.filter(f => blanco || c.bolsa[f[0]]);
   const h = $('#hoja'); h.className = blanco ? 'blanco' : '';
-  h.innerHTML = `<div class="marco"></div><table><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><img class="ct" src="castello-tenebros.webp" alt="Castelló Tenebrós"><h1>Registro de campaña</h1><p class="sub">${esc(c.nombre)}${blanco ? '' : ` · ${DIFICULTAD[c.dificultad]}`}</p>
-    <h2>Investigadores</h2>${grupos.map(tabla).join('')}
-    <div class="dos"><h2 style="margin-top:0">Escenarios</h2>${c.escenarios.map(e => `<div class="l"><span class="c">${e.hecho ? '×' : ''}</span>${e.int ? `<i>${esc(e.nombre)}</i>` : esc(e.nombre)}${e.resultado || e.xp ? `<small>${esc([e.resultado, e.xp ? `${e.xp} de experiencia` : ''].filter(Boolean).join(' · '))}</small>` : ''}</div>`).join('')}
-    <h2 class="nc">Notas de campaña</h2>${camp.map(linea).join('')}${vacias(blanco ? Math.max(13, c.escenarios.length) : 3)}${con.length ? `<h2>Notas de cada escenario</h2>${con.map(e => `<h3>${esc(nombreCorto(e))}</h3>${notasDe(c, e.id).map(linea).join('')}`).join('')}` : ''}</div>
-    ${fichas.length ? `<h2>Bolsa del caos</h2><div class="fichas">${fichas.map(f => `<span>${disco(f)} ${conNombre(f) ? f[0] + ' ' : ''}${blanco ? '____' : `× ${c.bolsa[f[0]]}`}</span>`).join('')}</div>` : ''}${xps ? `<h2>Experiencia por escenarios</h2>${xps}` : ''}<p class="pie-ct">Programa hecho por Castelló Tenebrós</p></td></tr></tbody></table>`;
-  dlg.onclose = null; dlg.close(); const tit = document.title; document.title = `Registro - ${c.nombre}`;
+  h.innerHTML = `<div class="marco"></div><table><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><img class="ct" src="castello-tenebros.webp" alt="Castelló Tenebrós"><h1>${L`Registro de campaña`}</h1><p class="sub">${esc(c.nombre)}${blanco ? '' : ` · ${DIFICULTAD[c.dificultad]}`}</p>
+    <h2>${L`Investigadores`}</h2>${grupos.map(tabla).join('')}
+    <div class="dos"><h2 style="margin-top:0">${L`Escenarios`}</h2>${c.escenarios.map(e => `<div class="l"><span class="c">${e.hecho ? '×' : ''}</span>${e.int ? `<i>${esc(e.nombre)}</i>` : esc(e.nombre)}${e.resultado || e.xp ? `<small>${esc([e.resultado, e.xp ? L`${e.xp} de experiencia` : ''].filter(Boolean).join(' · '))}</small>` : ''}</div>`).join('')}
+    <h2 class="nc">${L`Notas de campaña`}</h2>${camp.map(linea).join('')}${vacias(blanco ? Math.max(13, c.escenarios.length) : 3)}${con.length ? `<h2>${L`Notas de cada escenario`}</h2>${con.map(e => `<h3>${esc(nombreCorto(e))}</h3>${notasDe(c, e.id).map(linea).join('')}`).join('')}` : ''}</div>
+    ${fichas.length ? `<h2>${L`Bolsa del caos`}</h2><div class="fichas">${fichas.map(f => `<span>${disco(f)} ${conNombre(f) ? L(f[0]) + ' ' : ''}${blanco ? '____' : `× ${c.bolsa[f[0]]}`}</span>`).join('')}</div>` : ''}${xps ? `<h2>${L`Experiencia por escenarios`}</h2>${xps}` : ''}<p class="pie-ct">${L`Programa hecho por ${'Castelló Tenebrós'}`}</p></td></tr></tbody></table>`;
+  imprime(h, L`Registro - ${c.nombre}`);
+}
+function imprime(h, titulo) {
+  dlg.onclose = null; dlg.close(); const tit = document.title; document.title = titulo; // el título es el nombre que se propone para el PDF
+
   document.fonts.ready.then(() => Promise.all(['16px Teutonic', '16px Crimson', 'bold 16px Crimson', 'italic 16px Crimson', '16px Simbolos'].map(f => document.fonts.load(f)).concat([...h.querySelectorAll('img')].map(i => i.decode())))).catch(() => {}).then(() => { window.print(); pinta(); document.title = tit; });
+}
+
+// ---------- crónica ----------
+// Lo que pasó, escenario a escenario, para guardar y compartir al acabar la campaña
+const fecha = t => new Date(t).toLocaleDateString(VOZ[IDIOMA], { day: 'numeric', month: 'long', year: 'numeric' });
+function cronica(c) {
+  const suyo = e => notasDe(c, e.id).length || e.resultado || c.notas.some(n => !n.esc && n.en === e.id) || c.investigadores.some(i => i.cartas.some(x => x.esc === e.id) || i.estadoEsc === e.id), l = c.escenarios.filter(e => suyo(e) || (e.hecho && !e.int));
+  if (!l.length && !c.notas.length) { dlg.close(); aviso(L`Todavía no hay nada que contar: termina un escenario o apunta una nota.`); return; }
+  const libre = CAMPANAS.find(x => x.n === c.oficial)?.libre; if (libre) l.sort((a, b) => (a.t || Infinity) - (b.t || Infinity) || 0); // sin orden fijo: según se han jugado
+  const ficha = i => CLASES[i.clase] ? `<span class="cl" style="background:${CLASES[i.clase][2]}">${CLASES[i.clase][1]}</span> ` : '', nota = n => `<li${n.tachada ? ' class="t"' : ''}>${esc(n.texto)}</li>`, orden = (a, b) => a.t - b.t;
+  const cap = e => {
+    const ns = c.notas.filter(n => n.esc === e.id || (!n.esc && n.en === e.id)).sort(orden), quien = e.int ? [] : jugaron(c, e), pasa = [];
+    for (const i of c.investigadores) {
+      if (i.estado && i.estadoEsc === e.id) pasa.push(`<b>${esc(i.nombre)}</b>: ${ESTADOS[i.estado].toLowerCase()}.`);
+      for (const x of i.cartas.filter(x => x.esc === e.id)) pasa.push(`<b>${esc(i.nombre)}</b>: ${esc(x.nombre)} (${CARTAS[x.tipo].toLowerCase()}).`);
+    }
+    return `<section class="cap${ns.length > 8 ? '' : ' junto'}"><h2>${icono(e)}${esc(nombreCorto(e))}</h2><p class="meta">${[e.t ? fecha(e.t) : '', quien.length ? esc(quien.map(i => i.nombre).join(', ')) : ''].filter(Boolean).join(' · ')}</p>
+      ${e.resultado ? `<p class="res">${esc(e.resultado)}</p>` : ''}${ns.length ? `<ul>${ns.map(nota).join('')}</ul>` : ''}${pasa.length ? `<p class="pasa">${pasa.join('<br>')}</p>` : ''}${e.xp ? `<p class="meta">${L`Experiencia: ${e.xp}`}</p>` : ''}</section>`;
+  };
+  const resto = c.notas.filter(n => !l.some(e => e.id === n.esc || (!n.esc && e.id === n.en))).sort(orden), dias = l.map(e => e.t).filter(Boolean).sort((a, b) => a - b), f = dias.length ? [...new Set([fecha(dias[0]), fecha(dias.at(-1))])].join(' – ') : '';
+  const fin = i => { const t = cuentas(i.mov), tr = [i.fisico ? L`Trauma físico: ${i.fisico}` : '', i.mental ? L`Trauma mental: ${i.mental}` : ''].filter(Boolean).join(' · '), don = nombreEsc(c, i.estadoEsc);
+    return `<div class="fin" style="--clase:${CLASES[i.clase]?.[2] || '#8a744a'}"><h3>${ficha(i)}${esc(i.nombre)}${c.jefe === i.id ? ' ★' : ''}</h3>${i.jugador ? `<p class="meta">${esc(i.jugador)}</p>` : ''}<p><b>${i.estado ? ESTADOS[i.estado] : L`Sigue en pie`}</b>${i.estado && don ? ` (${esc(don)})` : ''}</p>${tr ? `<p>${tr}</p>` : ''}<p>${L`Experiencia ganada: ${saldo(t.ganada)}`}</p>${enMazo(i).length || i.historia ? `<p>${esc([...enMazo(i).map(x => x.nombre), i.historia].filter(Boolean).join(', '))}</p>` : ''}</div>`; };
+  const h = $('#hoja'); h.className = 'cronica';
+  h.innerHTML = `<div class="marco"></div><table><thead><tr><td></td></tr></thead><tfoot><tr><td><p class="pie-ct">${L`Programa hecho por ${'Castelló Tenebrós'}`}</p></td></tr></tfoot><tbody><tr><td><header><img src="castello-tenebros.webp" alt="Castelló Tenebrós"><p class="sub">${L`Crónica de la campaña`}</p><h1>${esc(c.nombre)}</h1><p class="sub">${[f, DIFICULTAD[c.dificultad]].filter(Boolean).join(' · ')}</p></header>
+    ${l.map(cap).join('')}${resto.length ? `<section class="cap"><h2>${L`De toda la campaña`}</h2><ul>${resto.map(nota).join('')}</ul></section>` : ''}
+    ${c.investigadores.length ? `<section class="finales"><h2>${L`Los investigadores`}</h2><div>${c.investigadores.map(fin).join('')}</div></section>` : ''}</td></tr></tbody></table>`;
+  imprime(h, L`Crónica - ${c.nombre}`);
 }
 
 // ---------- órdenes ----------
 const HAZ = {
+  idioma: d => { if (d.k === IDIOMA) return; D.campanas.forEach(c => { for (const x of [c, ...c.escenarios]) x.nombre = d.k === 'en' ? aIngles(x.nombre) : aEspanol(x.nombre); }); if (!guarda()) return; localStorage.setItem(CLAVE + '.idioma', d.k); location.search ? location.replace(location.pathname) : location.reload(); },
   nueva: nuevaCampana, cierra: () => dlg.close(), abre: () => { if (dlg.open) dlg.close(); abre(); }, mic: dicta, compruebaMicro, anota,
-  crea: d => { if (d.k === 'p') propia(); else if (d.k === 's') ventana(`<h2>Un escenario suelto</h2><div class="lista">${SUELTOS.map(n => `<button data-a="suelto" data-k="${esc(n)}">${esc(n)}</button>`).join('')}</div><div class="fila"><button data-a="cierra">Cancelar</button></div>`); else { const c = CAMPANAS[d.k]; crea(c.n, c.e.split('|'), c.n); } },
-  suelto: d => crea(d.k, [d.k], d.k),
-  menuInicio: () => ventana(`<h2>Registro de campaña</h2><div class="lista"><button data-a="copiaTodo"${D.campanas.length ? '' : ' disabled'}>Guardar una copia de todo</button><button data-a="abre">Abrir una copia o los iconos</button><button data-a="compruebaMicro">Comprobar el micrófono</button></div><p class="suave">Todo está solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.</p><div class="fila"><button data-a="cierra">Cerrar</button></div>`),
+  regresos: () => ventana(`<h2>${L`Regreso a…`}</h2><p class="suave">${L`Las mismas campañas con las cajas «Regreso a».`}</p><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? `<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>` : '').join('')}</div><div class="fila"><button data-a="nueva">${L`Volver`}</button></div>`),
+  crea: d => { if (d.k === 'p') propia(); else if (d.k === 's') ventana(`<h2>${L`Un escenario suelto`}</h2><div class="lista">${SUELTOS.map(n => `<button data-a="suelto" data-k="${esc(n)}">${esc(aIdioma(n))}</button>`).join('')}</div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`); else { const c = CAMPANAS[d.k]; crea(aIdioma(c.n), c.e.split('|').map(l => l[0] === '~' ? '~' + aIdioma(l.slice(1)) : aIdioma(l)), c.n); } },
+  suelto: d => crea(aIdioma(d.k), [aIdioma(d.k)], d.k),
+  menuInicio: () => ventana(`<h2>${L`Registro de campaña`}</h2><div class="lista"><button data-a="copiaTodo"${D.campanas.length ? '' : ' disabled'}>${L`Guardar una copia de todo`}</button><button data-a="abre">${L`Abrir una copia o los iconos`}</button><button data-a="compruebaMicro">${L`Comprobar el micrófono`}</button></div><p class="suave">${L`Todo está solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.`}</p><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`),
   menu: (d, c) => menu(c), nombres: (d, c) => nombres(c),
   copiaTodo: () => { dlg.close(); baja({ registro: 1, campanas: D.campanas }, `registro-campanas-${hoy()}.json`); D.campanas.forEach(c => delete c.sinCopia); guarda(); pinta(); },
   copia: (d, c) => { baja({ registro: 1, campanas: [c] }, `${nombreCopia(c)}.json`); copiada(c); }, envia: (d, c) => envia(c),
-  pdf: (d, c) => hoja(c), pdfBlanco: (d, c) => hoja({ ...c, investigadores: [], notas: [], bolsa: {}, escenarios: c.escenarios.map(e => ({ ...e, hecho: false, resultado: '', xp: 0 })) }, true),
-  borraCamp: (d, c) => { dlg.onclose = null; dlg.close(); quita(`«${c.nombre}» borrada.`, () => { D.campanas = D.campanas.filter(x => x !== c); history.replaceState(null, '', '#/'); }); },
+  cronica: (d, c) => cronica(c), pdf: (d, c) => hoja(c), pdfBlanco: (d, c) => hoja({ ...c, investigadores: [], notas: [], bolsa: {}, escenarios: c.escenarios.map(e => ({ ...e, hecho: false, resultado: '', xp: 0 })) }, true),
+  borraCamp: (d, c) => { dlg.onclose = null; dlg.close(); quita(L`«${c.nombre}» borrada.`, () => { D.campanas = D.campanas.filter(x => x !== c); history.replaceState(null, '', '#/'); }); },
   instala: async () => { const i = instalar; instalar = null; await i.prompt(); pinta(); },
   busca: () => { V.busca = V.busca == null ? '' : null; pinta(); $('#busca')?.focus(); },
   para: d => { V.para = d.p; const t = $('#nota'), con = document.activeElement === t; pinta(); if (con) $('#nota').focus(); },
   edita: d => { V.edita = d.n; pinta(); const t = $('#edita'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); },
   finEdita: () => { V.edita = ''; pinta(); },
   tacha: (d, c) => { const n = c.notas.find(x => x.id === d.n); n.tachada = !n.tachada; guarda(); pinta(); },
-  borraNota: (d, c) => { V.edita = ''; quita('Nota borrada.', () => c.notas = c.notas.filter(n => n.id !== d.n)); },
-  mueveNota: (d, c) => { const n = c.notas.find(x => x.id === d.n), a = escActual(c); if (!n.esc && !a) { aviso('No hay ningún escenario en juego.'); return; } n.esc = n.esc ? '' : a.id; V.edita = ''; guarda(); pinta(); aviso(n.esc ? `Pasada a ${nombreCorto(a)}.` : 'Pasada a toda la campaña.'); },
-  hecho: (d, c) => { const e = c.escenarios.find(x => x.id === d.e); e.hecho = !e.hecho; if (e.hecho && c.ahora === e.id) c.ahora = ''; if (e.hecho && !e.int) c.sinCopia = true; guarda(); pinta(); if (e.hecho && !e.int) pideCopia(c, e); },
+  borraNota: (d, c) => { V.edita = ''; quita(L`Nota borrada.`, () => c.notas = c.notas.filter(n => n.id !== d.n)); },
+  mueveNota: (d, c) => { const n = c.notas.find(x => x.id === d.n), a = escActual(c); if (!n.esc && !a) { aviso(L`No hay ningún escenario en juego.`); return; } n.esc = n.esc ? '' : a.id; V.edita = ''; guarda(); pinta(); aviso(n.esc ? L`Pasada a ${nombreCorto(a)}.` : L`Pasada a toda la campaña.`); },
+  jugo: (d, c) => { const e = c.escenarios.find(x => x.id === d.e), l = jugaron(c, e).map(i => i.id); e.jug = l.includes(d.i) ? l.filter(x => x !== d.i) : [...l, d.i]; guarda(); pinta(); },
+  hecho: (d, c) => { const e = c.escenarios.find(x => x.id === d.e); e.hecho = !e.hecho; if (e.hecho) { e.t = Date.now(); e.jug = jugaron(c, e).map(i => i.id); } if (e.hecho && c.ahora === e.id) c.ahora = ''; if (e.hecho && !e.int) c.sinCopia = true; guarda(); pinta(); if (e.hecho && !e.int) pideCopia(c, e); },
   ahora: (d, c) => { const e = c.escenarios.find(x => x.id === d.e); c.ahora = e.id; e.hecho = false; guarda(); location.hash = `#/${c.id}/esc/${e.id}/antes`; },
   empieza: (d, c) => { const e = c.escenarios.find(x => x.id === d.e); c.ahora = e.id; e.hecho = false; V.para = 'esc'; guarda(); location.hash = `#/${c.id}/notas`; },
   sube: (d, c) => { const l = c.escenarios, i = l.findIndex(x => x.id === d.e); l.splice(i + +d.d, 0, ...l.splice(i, 1)); guarda(); pinta(); },
-  masEsc: (d, c) => pide('Añadir un escenario', 'Nombre', v => { c.escenarios.push(deLinea(v)); guarda(); pinta(); }),
-  borraEsc: (d, c) => { const e = c.escenarios.find(x => x.id === d.e); quita(`«${nombreCorto(e)}» borrado con sus notas.`, () => { c.escenarios = c.escenarios.filter(x => x !== e); c.notas = c.notas.filter(n => n.esc !== e.id); c.investigadores.forEach(i => i.mov.forEach(m => { if (m.esc === e.id) { m.esc = ''; if (m.tipo === 'esc') { m.tipo = 'extra'; m.txt = nombreCorto(e); } } })); /* la experiencia se queda */ history.replaceState(null, '', `#/${c.id}/esc`); }); },
+  masEsc: (d, c) => pide(L`Añadir un escenario`, L`Nombre`, v => { c.escenarios.push(deLinea(v)); guarda(); pinta(); }),
+  borraEsc: (d, c) => { const e = c.escenarios.find(x => x.id === d.e); quita(L`«${nombreCorto(e)}» borrado con sus notas.`, () => { c.escenarios = c.escenarios.filter(x => x !== e); c.notas = c.notas.filter(n => n.esc !== e.id); c.investigadores.forEach(i => i.mov.forEach(m => { if (m.esc === e.id) { m.esc = ''; if (m.tipo === 'esc') { m.tipo = 'extra'; m.txt = nombreCorto(e); } } })); /* la experiencia se queda */ history.replaceState(null, '', `#/${c.id}/esc`); }); },
   xpEsc: (d, c) => { const e = c.escenarios.find(x => x.id === d.i); e.xp = num((e.xp || 0) + +d.d); guarda(); pinta(); },
-  reparte: (d, c) => { const e = c.escenarios.find(x => x.id === d.e), k = (e.xp || 0) - (e.sumada || 0); c.investigadores.filter(i => !i.estado).forEach(i => { const m = i.mov.find(x => x.tipo === 'esc' && x.esc === e.id); if (m) m.n += k; else i.mov.push({ id: nuevoId(), tipo: 'esc', esc: e.id, n: k, txt: '' }); i.mov = i.mov.filter(x => x.n); cuadra(i); }); e.sumada = e.xp; guarda(); pinta(); aviso('Experiencia repartida.'); },
+  reparte: (d, c) => { const e = c.escenarios.find(x => x.id === d.e), k = (e.xp || 0) - (e.sumada || 0); c.investigadores.filter(i => !i.estado).forEach(i => { const m = i.mov.find(x => x.tipo === 'esc' && x.esc === e.id); if (m) m.n += k; else i.mov.push({ id: nuevoId(), tipo: 'esc', esc: e.id, n: k, txt: '' }); i.mov = i.mov.filter(x => x.n); cuadra(i); }); e.sumada = e.xp; guarda(); pinta(); aviso(L`Experiencia repartida.`); },
   inv: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); i[d.k] = num(i[d.k] + +d.d); guarda(); pinta(); },
   gasto: (d, c) => movimiento(c, c.investigadores.find(x => x.id === d.i), 'gasto'), extra: (d, c) => movimiento(c, c.investigadores.find(x => x.id === d.i), 'extra'),
   movim: (d, c) => { const i = c.investigadores.find(x => x.id === d.i), m = i.mov.find(x => x.id === d.m); movimiento(c, i, m.tipo, m); },
   punto: d => { const t = $('#mpto'); t.value = Math.max(1, num(+t.value + +d.d)); },
-  borraMov: (d, c) => { dlg.close(); const i = c.investigadores.find(x => x.id === d.i); quita('Movimiento borrado.', () => { i.mov = i.mov.filter(x => x.id !== d.m); cuadra(i); }); },
+  borraMov: (d, c) => { dlg.close(); const i = c.investigadores.find(x => x.id === d.i); quita(L`Movimiento borrado.`, () => { i.mov = i.mov.filter(x => x.id !== d.m); cuadra(i); }); },
+  carta: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); carta(c, i, i.cartas.find(x => x.id === d.m)); },
+  borraCarta: (d, c) => { dlg.close(); const i = c.investigadores.find(x => x.id === d.i); quita(L`Carta borrada.`, () => i.cartas = i.cartas.filter(x => x.id !== d.m)); },
   clase: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); i.clase = i.clase === d.k ? '' : d.k; guarda(); pinta(); },
   jefe: (d, c) => { c.jefe = c.jefe === d.i ? '' : d.i; guarda(); pinta(); },
-  masInv: (d, c) => pide('Añadir un investigador', 'Nombre', v => { c.investigadores.push(investigador(v)); guarda(); pinta(); }),
-  borraInv: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); quita(`${i.nombre} ya no está.`, () => { c.investigadores = c.investigadores.filter(x => x !== i); if (c.jefe === i.id) c.jefe = ''; }); },
+  masInv: (d, c) => pide(L`Añadir un investigador`, L`Nombre`, v => { c.investigadores.push(investigador(v)); guarda(); pinta(); }),
+  borraInv: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); quita(L`${i.nombre} ya no está.`, () => { c.investigadores = c.investigadores.filter(x => x !== i); if (c.jefe === i.id) c.jefe = ''; }); },
   ficha: (d, c) => { c.bolsa[d.k] = num((c.bolsa[d.k] || 0) + +d.d); if (!c.bolsa[d.k]) delete c.bolsa[d.k]; guarda(); pinta(); },
 };
 document.addEventListener('click', e => {
@@ -390,10 +475,10 @@ document.addEventListener('input', e => {
   const t = e.target, c = actual();
   if (t.id === 'nota') V.borrador = t.value; else if (t.id === 'busca') { V.busca = t.value; $('#hallado').innerHTML = hallado(c); }
   else if (t.id === 'edita') { const v = t.value.replace(/\s*\n\s*/g, ' ').trim(); if (v) { c.notas.find(n => n.id === t.dataset.n).texto = v; guarda(); } }
-  else if (t.dataset.c) { const [q, k] = t.dataset.c.split('.'), o = q === 'camp' ? c : (q === 'esc' ? c.escenarios : c.investigadores).find(x => x.id === t.dataset.i); if (k === 'nombre' && !t.value.trim()) return; o[k] = t.tagName === 'SELECT' ? +t.value : t.value; guarda(); }
+  else if (t.dataset.c) { const [q, k] = t.dataset.c.split('.'), o = q === 'camp' ? c : (q === 'esc' ? c.escenarios : c.investigadores).find(x => x.id === t.dataset.i); if (k === 'nombre' && !t.value.trim()) return; o[k] = t.tagName === 'SELECT' && k !== 'estadoEsc' ? +t.value : t.value; if (k === 'estado') o.estadoEsc = +t.value ? o.estadoEsc || escActual(c)?.id || ultimoJugado(c) : ''; guarda(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { if (e.target.id === 'nota') { e.preventDefault(); anota(); } else if (e.target.id === 'edita') { e.preventDefault(); HAZ.finEdita(); } } });
-document.addEventListener('change', e => { if (e.target.dataset.c !== 'inv.estado') return; const c = actual(); if (+e.target.value && c.jefe === e.target.dataset.i) { c.jefe = ''; guarda(); aviso('Era el investigador jefe: elige a otro.'); } pinta(); });
+document.addEventListener('change', e => { if (e.target.dataset.c !== 'inv.estado') return; const c = actual(); if (+e.target.value && c.jefe === e.target.dataset.i) { c.jefe = ''; guarda(); aviso(L`Era el investigador jefe: elige a otro.`); } pinta(); });
 document.addEventListener('toggle', e => { if (e.target.dataset?.e) V['ab' + e.target.dataset.e] = e.target.open; }, true);
 window.addEventListener('hashchange', () => { if (oye) oye.stop(); if (dlg.open) { dlg.onclose = null; dlg.close(); } V.busca = null; V.edita = ''; pinta(); });
 

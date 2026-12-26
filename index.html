@@ -87,6 +87,9 @@ dialog ol{margin:0 0 12px;padding-left:1.3em} dialog li{margin:5px 0}
 .inv2 li{border-left:6px solid var(--clase,#8a744a);padding-left:10px;margin-bottom:6px} .inv2 span{display:block;font-size:17px;white-space:pre-line} .inv2 i{font:normal 20px/1 Simbolos;color:var(--clase)} .falta a{color:var(--sangre)}
 .mini{display:flex;flex-wrap:wrap;gap:8px 14px} .mini>span{display:flex;align-items:center;gap:6px} .mini .disco{width:44px;height:44px}
 .autor{display:flex;align-items:center;gap:16px;margin-top:30px} .autor img{width:104px;height:auto;flex:none} .autor p{margin:0}
+.quien{display:flex;flex-wrap:wrap;gap:8px} .quien [aria-pressed=true]{background:#2b2620;color:#f3e8cb}
+.cartas{margin:18px 0 14px} .cartas small{display:block;font-size:16px} .cartas .fuera span{text-decoration:line-through} .cartas .fuera small{text-decoration:none;display:inline-block;width:100%} .cartas .mas{width:100%;margin-top:10px}
+.idiomas{display:flex;gap:8px;margin-top:20px} .idiomas button{flex:1} .idiomas [aria-pressed=true]{border-color:var(--oro);color:#fff6df;font-weight:700}
 .sello{display:block;width:112px;height:112px;margin:8px auto 18px}
 .banda{display:flex;align-items:center;gap:8px;margin:-14px -14px 12px;padding:6px 14px;min-height:42px;background:var(--clase,#4a3f31);color:#fff6df} .banda i{font:normal 25px/1 Simbolos} .banda b{margin-left:auto}
 .clases{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 12px} .clases button{padding:0;height:48px;color:var(--clase);border-color:var(--clase)} .clases i{font:normal 27px/1 Simbolos;display:block} .clases [aria-pressed=true]{background:var(--clase);color:#fff6df}
@@ -116,6 +119,11 @@ html,body{height:auto;background:#fff;color:var(--tinta);color-scheme:light}
 #hoja .cl{display:inline-block;width:5mm;height:5mm;border-radius:50%;color:#fff;font:normal 9.5pt/5mm Simbolos;text-align:center}
 #hoja .px{break-inside:auto} #hoja .px tr{break-inside:avoid} #hoja .px td{height:auto}
 #hoja .ct{position:absolute;top:11mm;right:13mm;width:19mm;height:auto} #hoja .pie-ct{margin:4mm 0 0;text-align:center;font-size:8.5pt;color:#5a4a36}
+#hoja .junto{break-inside:avoid} #hoja .cap>:last-child{break-before:avoid} #hoja.cronica .pie-ct{margin:0} #hoja.cronica tfoot td{vertical-align:top}
+#hoja.cronica{font-size:12.5pt;line-height:1.4} #hoja header{display:block;padding:0;text-align:center;margin:2mm 0 9mm} #hoja header img{width:34mm;height:auto} #hoja header h1{flex:none;overflow:visible;white-space:normal;font-size:35pt;line-height:1;color:#7a1f18;margin:0 0 2mm} #hoja header .sub{margin:2mm 0}
+#hoja .cap{margin:0 0 7mm} #hoja .cap h2{font-size:20pt;margin:0;display:flex;align-items:center;gap:3mm;break-after:avoid} #hoja .cap .simbolo{width:10mm;height:10mm;margin:0} #hoja .meta{margin:0 0 1.5mm;color:#5a4a36;font-size:10.5pt;break-after:avoid} #hoja .res{margin:0 0 1.5mm;font-style:italic;break-after:avoid}
+#hoja .cap ul{list-style:none;margin:0 0 1.5mm;padding:0} #hoja .cap li{padding:.6mm 0 .6mm 6mm;text-indent:-6mm;break-inside:avoid;overflow-wrap:anywhere} #hoja .cap li::before{content:"✦";display:inline-block;width:6mm;text-indent:0;color:#a3682e;font-size:9pt} #hoja .cap li.t{text-decoration:line-through;color:#6f6046} #hoja .pasa{margin:0 0 1.5mm;break-inside:avoid}
+#hoja .finales>h2{font-size:20pt;margin:0 0 2mm;break-after:avoid} #hoja .finales>div{display:grid;grid-template-columns:1fr 1fr;gap:4mm} #hoja .fin{border:.3mm solid #6d5432;border-left:2.5mm solid var(--clase);padding:2mm 3mm;break-inside:avoid;font-size:11pt} #hoja .fin h3{font-size:14pt;margin:0} #hoja .fin p{margin:0}
 #hoja .dos{columns:2;column-gap:8mm;column-rule:.2mm solid #a08a5c}
 #hoja .l{border-bottom:.2mm solid #bfae84;padding:1mm 0 .6mm;min-height:6.6mm;break-inside:avoid;overflow-wrap:anywhere} #hoja .l.t{text-decoration:line-through} #hoja .l small{display:block;font-size:9.5pt;color:var(--suave)}
 #hoja.blanco .nc{break-before:column;margin-top:0}
@@ -131,6 +139,7 @@ html,body{height:auto;background:#fff;color:var(--tinta);color-scheme:light}
 <dialog id="dlg"></dialog>
 <div id="hoja"></div>
 <script src="campanas.js"></script>
+<script src="idiomas.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

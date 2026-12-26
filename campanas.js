@@ -15,5 +15,8 @@ const CAMPANAS = [
   { cap: 2, n: 'Hermanos de las cenizas', e: 'I: Las llamas se propagan|II: Humo y espejos|III: Reina de las cenizas' },
 ];
 const SUELTOS = ['La maldición del Rougarou', 'Carnevale de horrores', 'Guardianes del abismo', 'Asesinato en el Hotel Excelsior', 'Los laberintos de la demencia', 'La masa que lo devoraba todo', 'La guerra de los dioses exteriores', 'Barkham Horror: La intromisión de Miaulathotep', 'Maquinaciones por el tiempo', 'Fortuna e insensatez', 'La gala del ecuador del invierno', 'Rodaje letal'];
+// Cajas «Regreso a…»: la misma campaña, con cada escenario en su versión nueva
+for (const n of ['La noche de la fanática', 'El legado de Dunwich', 'El camino a Carcosa', 'La era olvidada', 'El círculo roto'])
+  CAMPANAS.push({ regreso: 1, n: `Regreso a ${n}`, e: CAMPANAS.find(c => c.n === n).e.split('|').map(l => l[0] === '~' ? l : l.replace(/^([^:]+: )/, '$1Regreso a ')).join('|') });
 // Nombres que el dictado suele escribir mal
 const NOMBRES = ['Yog-Sothoth', 'Cthulhu', 'Azathoth', 'Hastur', 'Nyarlathotep', 'Shub-Niggurath', 'Arkham', 'Miskatonic', 'Necronomicón'];
