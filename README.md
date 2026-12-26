@@ -7,6 +7,9 @@ El registro de tus campañas de *Arkham Horror: El juego de cartas*, en el móvi
 - Notas dictadas con el micrófono o escritas, de toda la campaña o de un solo escenario.
 - Investigadores con su clase, sus traumas y un historial de la experiencia ganada y gastada.
 - Bolsa del caos y un resumen «Antes de empezar» para cada escenario.
+- Cartas de historia de cada investigador: apoyos ganados, debilidades y cartas perdidas.
+- Crónica de la campaña en PDF, para compartirla con el grupo al acabar.
+- En español, valenciano e inglés; el dictado sigue el idioma elegido.
 - Hoja A4 para imprimir o guardar en PDF, rellena o en blanco.
 - Se instala en el móvil y funciona sin internet.
 
@@ -16,7 +19,7 @@ Todo se guarda en tu navegador y no se envía a ningún sitio. Guarda una copia 
 
 ## Archivos
 
-Es una página sin dependencias ni pasos de construcción: `index.html` (página y estilos), `app.js` (el programa), `campanas.js` (campañas y escenarios) y `sw.js` (uso sin conexión). Para probarla en tu ordenador, abre un servidor en la carpeta: `python -m http.server`.
+Es una página sin dependencias ni pasos de construcción: `index.html` (página y estilos), `app.js` (el programa), `idiomas.js` (textos en inglés y valenciano), `campanas.js` (campañas y escenarios) y `sw.js` (uso sin conexión). Para probarla en tu ordenador, abre un servidor en la carpeta: `python -m http.server`.
 
 ## Licencias
 
