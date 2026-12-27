@@ -66,6 +66,12 @@ const VALORES = [
   ['Naturaleza salvaje', 'The Untamed Wilds', [
     { craneo: { x: 1, t: 'X: puntos de venganza en la zona de victoria.' }, sectario: { x: 1, t: 'X: Lugares en juego, 5 como mucho.' }, tablilla: { x: 1, t: 'X: cartas en el mazo de Exploración, 5 como mucho.' }, primigenio: { v: -2, t: 'Si estás envenenado, es fallo automático.' } },
     { craneo: { x: 1, t: 'X: 1 más los puntos de venganza en la zona de victoria.' }, sectario: { x: 1, t: 'X: Lugares en juego.' }, tablilla: { x: 1, t: 'X: cartas en el mazo de Exploración, 3 como mínimo.' }, primigenio: { v: -3, t: 'Si estás envenenado, es fallo automático.' } }]],
+  ['La perdición de Eztli', 'The Doom of Eztli', [
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si hay perdición en tu Lugar.' }, sectario: { x: 1, t: 'X: Lugares con perdición.' }, tablilla: { x: 1, t: 'X: Lugares con perdición.' }, primigenio: { v: 0, o: 1 } },
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si hay perdición en tu Lugar.' }, sectario: { x: 1, t: 'X: toda la perdición sobre Lugares en juego.' }, tablilla: { x: 1, t: 'X: toda la perdición sobre Lugares en juego.' }, primigenio: { v: 0, o: 1 } }]],
+  ['Los hilos del destino', 'Threads of Fate', [
+    { craneo: { x: 1, t: 'X: la perdición del enemigo Sectario que más tenga.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -2 } },
+    { craneo: { x: 1, t: 'X: toda la perdición en juego.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -3 } }]],
   // La carta de Fácil / Normal en español pone «3» en el primigenio, sin el signo: es una errata.
   ['El corazón de los ancianos', 'Heart of the Elders', [
     { craneo: { v: -1, x: 1, t: '−1, o −3 si estás en un Lugar Cueva.' }, sectario: { v: -2 }, tablilla: { v: -2, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -3 } },
