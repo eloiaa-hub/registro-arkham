@@ -62,9 +62,16 @@ const VALORES = [
   ['Penumbrosa Carcosa', 'Dim Carcosa', [
     { craneo: { v: -2, x: 1, t: '−2, o −4 si no te queda cordura.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: tu horror.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -5 }, primigenio: { v: -5 } }]],
+  // El círculo roto
+  ['Desaparición en la finca del Crepúsculo', 'Disappearance at the Twilight Estate', [
+    { craneo: { v: -3 } },
+    { craneo: { v: -5 } }]],
+  ['La hora bruja', 'The Witching Hour', [
+    { craneo: { v: -1 }, tablilla: { v: -1 }, primigenio: { v: -3 } },
+    { craneo: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -4 } }]],
 ];
-/** La carta de un escenario por su nombre, en español o en inglés y con o sin número delante, o null si no la tenemos. */
+/** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
-  const limpio = t => t.replace(/^[IVX\d]+(-[AB])?: /, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), n = limpio(nombre || '');
+  const limpio = t => t.replace(/^(Prólogo|Prologue|[IVX\d]+(-[AB])?): /, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), n = limpio(nombre || '');
   return VALORES.find(([es, en]) => limpio(es) === n || limpio(en) === n)?.[2][dificultad > 1 ? 1 : 0] || null;
 }
