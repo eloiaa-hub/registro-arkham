@@ -6,7 +6,7 @@ El registro de tus campañas de *Arkham Horror: El juego de cartas*, en el móvi
 
 - Notas dictadas con el micrófono o escritas, de toda la campaña o de un solo escenario.
 - Investigadores con su clase, sus traumas y un historial de la experiencia ganada y gastada.
-- Bolsa del caos para jugar, con las fichas de la campaña: se mete la mano o se agita, se sacan varias de golpe y se sellan fichas. El sorteo no depende del gesto.
+- Bolsa del caos para jugar, con las fichas de la campaña: se mete la mano o se agita, se sacan varias de golpe y se sellan fichas. El sorteo no depende del gesto. También se abre suelta, sin campaña, desde la pantalla inicial.
 - Un resumen «Antes de empezar» para cada escenario.
 - Cartas de historia de cada investigador: apoyos ganados, debilidades y cartas perdidas.
 - Crónica de la campaña en PDF, para compartirla con el grupo al acabar.
@@ -25,6 +25,6 @@ Es una página sin dependencias ni pasos de construcción: `index.html` (página
 ## Licencias
 
 - Código, icono de la aplicación y dibujo de las fichas: [MIT](LICENSE).
-- El logotipo de Castelló Tenebrós (`castello-tenebros.webp` y, a un solo color, `bolsa-logo.webp`) es de Castelló Tenebrós y no entra en la licencia MIT.
+- El logotipo de Castelló Tenebrós (`castello-tenebros.webp` y, a un solo color, `bolsa-logo.webp` e `icono-bolsa.webp`) es de Castelló Tenebrós y no entra en la licencia MIT.
 - Símbolos del juego, también los que llevan las fichas: son de Fantasy Flight Games y no entran en ninguna de estas licencias. `fuentes/SimbolosArkham.ttf` lleva los de la tipografía de fans «AH LCG icon font», de i.a.m (2018), que no indica licencia.
 - Crimson Pro (con una [modificación](fuentes/CAMBIOS-CrimsonPro.txt)) y Teutonic: [SIL Open Font License 1.1](fuentes/).

@@ -43,6 +43,7 @@ dialog{width:min(620px,100%);max-width:none;max-height:92dvh;margin:auto auto 0;
 dialog::backdrop{background:#000a}
 .fila{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 dialog p{margin:0 0 6px;color:var(--claro2);font-size:17px}
+#niveles{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px} #niveles[hidden]{display:none} #niveles button{flex:1 1 28%}
 #fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:6px 12px}
 .f{display:flex;align-items:center}
 .f img{width:40px;height:40px;margin-right:4px}
@@ -84,7 +85,8 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
 </div>
 <dialog id="panel" aria-labelledby="tp">
   <div class="fila"><h2 id="tp" data-t>Fichas de la bolsa</h2><button id="cerrar" data-t>Listo</button></div>
-  <p data-t>Es la bolsa de la campaña: lo que cambies aquí cambia también en el registro.</p>
+  <p id="dequien" data-t>Es la bolsa de la campaña: lo que cambies aquí cambia también en el registro.</p>
+  <div id="niveles" hidden></div>
   <div id="fichas"></div>
 </dialog>
 <dialog id="cera" aria-labelledby="tc">
