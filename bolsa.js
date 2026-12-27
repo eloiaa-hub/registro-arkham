@@ -362,7 +362,7 @@ document.addEventListener('visibilitychange', () => document.hidden || despierta
 const movil = { va: false, n: 0, sx: 0, sy: 0, sz: 0 }, ios = /iPhone|iPad/.test(navigator.userAgent) ? -1 : 1;
 function sensor(e) {
   const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; movil.n++;
-  if (!movil.va) { movil.va = true; $('movil').setAttribute('aria-pressed', 'true'); $('movil').style.background = 'var(--sangre)'; aviso = ''; textos(); }
+  if (!movil.va) { movil.va = true; verMovil(); aviso = ''; textos(); }
   const giro = (screen.orientation?.angle || 0) * Math.PI / 180, x0 = a.x * ios, y0 = a.y * ios, x = x0 * Math.cos(giro) + y0 * Math.sin(giro), y = -x0 * Math.sin(giro) + y0 * Math.cos(giro), z = a.z * ios;
   movil.sx = mezcla(movil.sx, x, .12); movil.sy = mezcla(movil.sy, y, .12); movil.sz = mezcla(movil.sz, z, .12);
   const nx = limita(-movil.sx / 9.800, -1, 1), ny = limita(movil.sy / 9.800, .3, 1), cambia = Math.abs(nx - G.x) + Math.abs(ny - G.y) > .04; if (cambia) { G.x = nx; G.y = ny; despierta(); }
@@ -375,10 +375,17 @@ async function activaMovil(preg) {
     addEventListener('devicemotion', sensor); if (preg) setTimeout(() => movil.va || no(), 1300);
   } catch { if (preg) no(); }
 }
-if ('DeviceMotionEvent' in window && matchMedia('(pointer: coarse)').matches) { $('movil').hidden = false; $('movil').onclick = () => { audio(); if (!movil.va) activaMovil(true); else { movil.va = false; removeEventListener('devicemotion', sensor); G.x = 0; G.y = 1; $('movil').setAttribute('aria-pressed', 'false'); $('movil').style.background = ''; textos(); despierta(); } }; if (!DeviceMotionEvent.requestPermission) activaMovil(false); }
+/** El botón del móvil solo se ve pulsado al agitar: es entonces cuando mover el móvil saca fichas. Al meter la mano, el sensor solo inclina las de dentro. */
+function verMovil() { const si = movil.va && S.modo === 'agitar'; $('movil').setAttribute('aria-pressed', si); $('movil').style.background = si ? 'var(--sangre)' : ''; }
+function tocaMovil() {
+  if (dedo) return; audio();
+  if (movil.va && S.modo === 'agitar') { movil.va = false; removeEventListener('devicemotion', sensor); G.x = 0; G.y = 1; verMovil(); textos(); despierta(); return; }
+  modo('agitar'); if (!movil.va) activaMovil(true);
+}
+if ('DeviceMotionEvent' in window && matchMedia('(pointer: coarse)').matches) { $('movil').hidden = false; $('movil').onclick = tocaMovil; if (!DeviceMotionEvent.requestPermission) activaMovil(false); }
 
 // ---------- botones y panel ----------
-function modo(m) { S.modo = m; aviso = ''; for (const b of document.querySelectorAll('#modos button')) b.setAttribute('aria-pressed', b.dataset.m === m); guarda(); textos(); despierta(); }
+function modo(m) { S.modo = m; aviso = ''; for (const b of document.querySelectorAll('#modos button')) b.setAttribute('aria-pressed', b.dataset.m === m); verMovil(); guarda(); textos(); despierta(); }
 $('modos').onclick = e => { const m = e.target.dataset.m; if (m && !dedo) modo(m); };
 $('devolver').onclick = () => { audio(); devuelve(); };
 const verSonido = () => { $('sonido').setAttribute('aria-pressed', S.sonido); $('sonido').querySelector('.si').style.display = S.sonido ? '' : 'none'; $('sonido').querySelector('.no').style.display = S.sonido ? 'none' : ''; };
