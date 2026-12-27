@@ -18,5 +18,26 @@ const SUELTOS = ['La maldición del Rougarou', 'Carnevale de horrores', 'Guardia
 // Cajas «Regreso a…»: la misma campaña, con cada escenario en su versión nueva
 for (const n of ['La noche de la fanática', 'El legado de Dunwich', 'El camino a Carcosa', 'La era olvidada', 'El círculo roto'])
   CAMPANAS.push({ regreso: 1, n: `Regreso a ${n}`, e: CAMPANAS.find(c => c.n === n).e.split('|').map(l => l[0] === '~' ? l : l.replace(/^([^:]+: )/, '$1Regreso a ')).join('|') });
+// Bolsa del caos con la que empieza cada campaña en Fácil, Normal, Difícil y Experto, según su guía. Son números y símbolos: c cráneo, s sectario, t tablilla, p primigenio, f fallo automático, a símbolo arcano, e escarcha.
+// Con «partes», la campaña lleva una bolsa distinta en cada mitad. Las de «Regreso a…» usan la de la campaña original.
+const BOLSAS = (() => {
+  const N = ['+1 +1 0 0 0 -1 -1 -1 -2 -2', '+1 0 0 -1 -1 -1 -2 -2 -3 -4', '0 0 0 -1 -1 -2 -2 -3 -3 -4 -5', '0 -1 -1 -2 -2 -3 -3 -4 -4 -5 -6 -8'], con = (s, l = N) => l.map(x => `${x} ${s}`);
+  return {
+    'La noche de la fanática': con('c c s t f a'),
+    'El legado de Dunwich': con('c c s f a'),
+    'El camino a Carcosa': con('c c c f a'),
+    'La era olvidada': con('c c p f a', ['+1 +1 0 0 0 -1 -1 -2 -3', '+1 0 0 0 -1 -2 -2 -3 -5', '+1 0 0 -1 -2 -3 -3 -4 -6', '0 -1 -2 -2 -3 -3 -4 -4 -6 -8']),
+    'El círculo roto': con('c c f a', ['+1 +1 0 0 0 -1 -1 -2 -3', '+1 0 0 -1 -1 -2 -2 -3 -4', '0 0 -1 -1 -2 -2 -3 -4 -5', '0 -1 -1 -2 -2 -3 -4 -6 -8']),
+    'Los devoradores de sueños': { partes: {
+      'La búsqueda onírica': con('s t t f a', ['+1 +1 0 0 0 -1 -1 -2 -2', '+1 0 0 -1 -1 -2 -2 -3 -4', '0 0 -1 -1 -2 -2 -3 -3 -4 -5', '0 -1 -1 -2 -2 -3 -4 -4 -5 -6 -8']),
+      'La red de los sueños': con('c c s p p f a') } },
+    'La conspiración de Innsmouth': con('c c s s t t p p f a'),
+    'Los confines de la tierra': con('c c s t f a', ['+1 +1 +1 0 0 -1 -1 -1 -2 -2', '+1 0 0 -1 -1 -1 -2 -2 -3 -4 e', '0 0 -1 -1 -2 -2 -3 -4 -4 -5 e e', '0 -1 -2 -2 -3 -4 -4 -5 -7 e e e']),
+    'Las llaves escarlata': con('c c t p f a'),
+    'La fiesta del valle de la cicuta': con('c c a', ['+1 +1 0 0 0 -1 -1 -1 -2 -2 -3', '+1 0 0 -1 -1 -1 -2 -2 -3 -3 -4', '0 0 0 -1 -1 -2 -2 -3 -3 -5 -5 -7', '0 -1 -1 -2 -2 -3 -3 -4 -5 -5 -6 -6 -8']),
+    'La ciudad sumergida': con('c c t p f a'),
+    'Hermanos de las cenizas': con('c c t p f a'),
+  };
+})();
 // Nombres que el dictado suele escribir mal. Los nuevos, SIEMPRE al final: las campañas ya empezadas reciben solo los que se han añadido después (nombresAlDia, en app.js). En pantalla salen por orden alfabético
 const NOMBRES = ['Yog-Sothoth', 'Cthulhu', 'Azathoth', 'Hastur', 'Nyarlathotep', 'Shub-Niggurath', 'Arkham', 'Miskatonic', 'Necronomicón', 'Umôrdhoth', 'Yig', 'Leng', 'Mi-Go', 'Shoggoth', 'Kadath'];
