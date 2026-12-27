@@ -265,7 +265,7 @@ const suelta = e => {
   }
   textos(); despierta();
 };
-cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta); cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta); cv.addEventListener('lostpointercapture', suelta); cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); audio(); if (dentro.length && !fuera.some(t => t.vuelo) && !dedo) { aviso = ''; baraja(); saltan(azar(dentro.length)); } } });
 
 function mueveMano(dt) {
@@ -359,7 +359,8 @@ function paso(t) {
 document.addEventListener('visibilitychange', () => document.hidden || despierta());
 
 // ---------- movimiento del móvil ----------
-const movil = { va: false, n: 0, sx: 0, sy: 0, sz: 0 }, ios = /iPhone|iPad/.test(navigator.userAgent) ? -1 : 1;
+const movil = { va: false, n: 0, sx: 0, sy: 0, sz: 0 }, tactil = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches,
+  ios = /iPhone|iPad/.test(navigator.userAgent) || tactil && /Macintosh/.test(navigator.userAgent) ? -1 : 1; // el iPad se presenta como Mac
 function sensor(e) {
   const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; movil.n++;
   if (!movil.va) { movil.va = true; verMovil(); aviso = ''; textos(); }
@@ -368,25 +369,28 @@ function sensor(e) {
   const nx = limita(-movil.sx / 9.800, -1, 1), ny = limita(movil.sy / 9.800, .3, 1), cambia = Math.abs(nx - G.x) + Math.abs(ny - G.y) > .04; if (cambia) { G.x = nx; G.y = ny; despierta(); }
   const f = Math.hypot(x - movil.sx, y - movil.sy, z - movil.sz); if (f > 6 && S.modo === 'agitar' && !dedo && !document.querySelector('dialog[open]')) { saca.golpe = Math.min(1, saca.golpe + f / 45); saca.vx -= (x - movil.sx) * 14; saca.vy += (y - movil.sy) * 10; despierta(); }
 }
-async function activaMovil(preg) {
-  const no = () => { aviso = L`Aquí no llega el movimiento del móvil. Agita la bolsa con el dedo.`; textos(); };
+/** Pide el movimiento del móvil. En iPhone hay que pedir permiso en el mismo toque y antes que nada; si se niega una vez, no vuelve a preguntar hasta cerrar el navegador. callado: sin aviso si no llega. */
+async function activaMovil(callado) {
+  const no = t => { if (!callado) { aviso = t; textos(); } }, sin = L`Aquí no llega el movimiento del móvil. Agita la bolsa con el dedo.`;
+  if (!('DeviceMotionEvent' in window)) return no(sin);
   try {
-    if (preg && DeviceMotionEvent.requestPermission && await DeviceMotionEvent.requestPermission() !== 'granted') return no();
-    addEventListener('devicemotion', sensor); if (preg) setTimeout(() => movil.va || no(), 1300);
-  } catch { if (preg) no(); }
+    if (DeviceMotionEvent.requestPermission && await DeviceMotionEvent.requestPermission() !== 'granted') return no(L`Falta el permiso de movimiento. Cierra el navegador del todo, vuelve a entrar y pulsa «Permitir».`);
+    addEventListener('devicemotion', sensor); setTimeout(() => movil.va || no(sin), 1300);
+  } catch { no(sin); }
 }
 /** El botón del móvil solo se ve pulsado al agitar: es entonces cuando mover el móvil saca fichas. Al meter la mano, el sensor solo inclina las de dentro. */
 function verMovil() { const si = movil.va && S.modo === 'agitar'; $('movil').setAttribute('aria-pressed', si); $('movil').style.background = si ? 'var(--sangre)' : ''; }
 function tocaMovil() {
-  if (dedo) return; audio();
-  if (movil.va && S.modo === 'agitar') { movil.va = false; removeEventListener('devicemotion', sensor); G.x = 0; G.y = 1; verMovil(); textos(); despierta(); return; }
-  modo('agitar'); if (!movil.va) activaMovil(true);
+  if (dedo) return;
+  if (movil.va && S.modo === 'agitar') { movil.va = false; movil.no = true; removeEventListener('devicemotion', sensor); G.x = 0; G.y = 1; verMovil(); textos(); despierta(); return; }
+  movil.no = false; const pide = !movil.va; modo('agitar'); if (pide) activaMovil(); audio();
 }
-if ('DeviceMotionEvent' in window && matchMedia('(pointer: coarse)').matches) { $('movil').hidden = false; $('movil').onclick = tocaMovil; if (!DeviceMotionEvent.requestPermission) activaMovil(false); }
+$('movil').onclick = tocaMovil; $('movil').hidden = !tactil;
+if (tactil && window.DeviceMotionEvent && !DeviceMotionEvent.requestPermission) activaMovil(true);
 
 // ---------- botones y panel ----------
 function modo(m) { S.modo = m; aviso = ''; for (const b of document.querySelectorAll('#modos button')) b.setAttribute('aria-pressed', b.dataset.m === m); verMovil(); guarda(); textos(); despierta(); }
-$('modos').onclick = e => { const m = e.target.dataset.m; if (m && !dedo) modo(m); };
+$('modos').onclick = e => { const m = e.target.dataset.m; if (!m || dedo) return; modo(m); if (m === 'agitar' && tactil && !movil.va && !movil.no) activaMovil(true); };
 $('devolver').onclick = () => { audio(); devuelve(); };
 const verSonido = () => { $('sonido').setAttribute('aria-pressed', S.sonido); $('sonido').querySelector('.si').style.display = S.sonido ? '' : 'none'; $('sonido').querySelector('.no').style.display = S.sonido ? 'none' : ''; };
 $('sonido').onclick = () => { S.sonido = !S.sonido; verSonido(); audio(); clac(.5); guarda(); };
