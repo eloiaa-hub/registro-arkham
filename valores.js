@@ -124,12 +124,18 @@ const VALORES = [
   ['Pesadilla consciente', 'Waking Nightmare', [
     { craneo: { v: -1, x: 1, t: '−1, o −3 si estás enfrentado a un enemigo Personal.' }, sectario: { v: 0, o: 1 }, primigenio: { x: 1, t: 'X: Lugares infestados.' } },
     { craneo: { v: -2, x: 1, t: '−2, o −4 si estás enfrentado a un enemigo Personal.' }, sectario: { v: 0, o: 1 }, primigenio: { x: 1, t: 'X: 1 más los Lugares infestados.' } }]],
+  ['Mil formas de horror', 'A Thousand Shapes of Horror', [
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si estás en un Lugar Cementerio.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 2 }, primigenio: { v: -2 } },
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si estás en un Lugar Cementerio.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 1 }, primigenio: { v: -3 } }]],
   ['El lado oscuro de la luna', 'Dark Side of the Moon', [
     { craneo: { x: 1, t: 'X: la mitad de tu nivel de alarma, hacia arriba.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -1 }, primigenio: { v: 1 } },
     { craneo: { x: 1, t: 'X: tu nivel de alarma.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2 }, primigenio: { v: 0 } }]],
   ['Punto sin retorno', 'Point of No Return', [
     { craneo: { x: 1, t: 'X: el daño sobre la carta de escenario.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 1 }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: 1 más el daño sobre la carta de escenario.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0 }, primigenio: { v: -4 } }]],
+  ['Donde moran los dioses', 'Where the Gods Dwell', [
+    { craneo: { x: 1, t: 'X: el número del acto en curso.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -4 }, primigenio: { v: 0 } },
+    { craneo: { x: 1, t: 'X: el número del acto en curso más el del plan en curso.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -6 }, primigenio: { v: -1 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante y «primera parte» detrás, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
