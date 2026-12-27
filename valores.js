@@ -139,6 +139,9 @@ const VALORES = [
   ['Donde moran los dioses', 'Where the Gods Dwell', [
     { craneo: { x: 1, t: 'X: el número del acto en curso.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -4 }, primigenio: { v: 0 } },
     { craneo: { x: 1, t: 'X: el número del acto en curso más el del plan en curso.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -6 }, primigenio: { v: -1 } }]],
+  ['Tejedora del cosmos', 'Weaver of the Cosmos', [
+    { craneo: { x: 1, t: 'X: la perdición del Lugar en juego que más tenga.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: toda la perdición sobre Lugares en juego.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -1 }, primigenio: { v: -4 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante y «primera parte» detrás, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
