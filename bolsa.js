@@ -126,10 +126,11 @@ function pinta_fijos() {
 }
 
 // ---------- sonido y vibración ----------
-let ac, ruido, ultimo = 0, ultVib = 0;
+let ac, salida, ruido, ultimo = 0, ultVib = 0, finMelodia = 0;
 function audio() {
   if (!S.sonido) return; try {
     ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    if (!salida) { salida = ac.createGain(); salida.connect(ac.destination); }
     if (!ruido) { ruido = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; }
   } catch {}
 }
@@ -137,12 +138,16 @@ function audio() {
 function clac(v, tono = 1, dur = .035) {
   if (!S.sonido || ac?.state !== 'running' || !ruido) return; const t = ac.currentTime; if (t - ultimo < .016) return; ultimo = t;
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); s.buffer = ruido; f.type = 'bandpass'; f.frequency.value = (1500 + R() * 1100) * tono; f.Q.value = 2.200;
-  a.gain.setValueAtTime(Math.min(1, v) * .9, t); a.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(f).connect(a).connect(ac.destination); s.start(t, R() * .2, dur + .02);
+  a.gain.setValueAtTime(Math.min(1, v) * .9, t); a.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(f).connect(a).connect(salida); s.start(t, R() * .2, dur + .02);
 }
 /** Nota grave al descubrir un símbolo. */
 function nota(fr, dur = 1.400, v = .16) {
   if (!S.sonido || ac?.state !== 'running') return; const t = ac.currentTime;
-  for (const [m, p] of [[1, 1], [1.503, .5], [2.010, .3]]) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = fr * m; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v * p, t + .02); a.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + dur); }
+  for (const [m, p] of [[1, 1], [1.503, .5], [2.010, .3]]) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = fr * m; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v * p, t + .02); a.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(a).connect(salida); o.start(t); o.stop(t + dur); }
+}
+/** Uno de sonidos.js. Los de fallo y éxito esperan a que acabe el anterior, para no pisarse. */
+function suena(cual, dentroDe = 0) {
+  if (!S.sonido || ac?.state !== 'running') return; const melodia = cual !== 'saca', t = Math.max(ac.currentTime + dentroDe, melodia ? finMelodia : 0), d = SONIDOS[cual](ac, salida, t); if (melodia) finMelodia = t + d;
 }
 const vibra = (p, cada = 0) => { const t = performance.now(); if (t - ultVib < cada) return; ultVib = t; try { navigator.vibrate?.(p); } catch {} };
 
@@ -196,13 +201,13 @@ const quiere = () => Math.min(cuantas, Math.max(1, dentro.length + cogidas.lengt
 function aMesa(t, l) { Object.assign(t, { lote: l, cara: false, ign: false, ang: 0, meta: 0, eje: 0, brillo: 0 }); fuera.push(t); radio(); coloca(); guarda(); textos(); }
 function revela(t) {
   if (t.cara) return; t.cara = true; t.brillo = 1; const e = F[t.k];
-  if (t.k === 'fallo') { nota(55, 2.200, .3); vibra([60, 50, 220]); } else if (t.k === 'arcano') { nota(330, 2, .14); vibra([25, 40, 25, 40, 60]); } else if (e[3]) { nota(110, 1.500, .2); vibra([35, 40, 35]); } else { clac(.5, .7, .06); vibra(20); }
+  if (t.k === 'fallo') { suena('fallo'); vibra([60, 50, 220]); } else if (t.k === 'arcano') { suena('exito'); vibra([25, 40, 25, 40, 60]); } else if (e[3]) { nota(110, 1.500, .2); vibra([35, 40, 35]); } else { clac(.5, .7, .06); vibra(20); }
   guarda(); textos();
 }
 /** Saca la ficha i de dentro volando desde la boca; cae girando como una moneda. */
 function salta(i, l = ++lote, orden = 0) {
   if (!dentro.length) return; const t = dentro.splice(i, 1)[0]; aMesa(t, l); t.x = B.cx + saca.x; t.y = B.my - 20 + saca.y; t.r = B.rf;
-  t.vuelo = { t: -orden * .16, x: t.x, y: t.y, r: t.r, giros: quieto.matches ? 1 : 9, eje: R() * 3, caida: quieto.matches ? .25 : .55, baile: quieto.matches ? .2 : 1.900, n: 0 }; vibra(25); clac(.6, 1.200); despierta();
+  t.vuelo = { t: -orden * .16, x: t.x, y: t.y, r: t.r, giros: quieto.matches ? 1 : 9, eje: R() * 3, caida: quieto.matches ? .25 : .55, baile: quieto.matches ? .2 : 1.900, n: 0 }; vibra(25); suena('saca', orden * .16); despierta();
 }
 /** Saltan de golpe las que se hayan pedido; la primera es la i. */
 function saltan(i) { const n = quiere(), l = ++lote; for (let j = 0; j < n; j++) salta(j ? azar(dentro.length) : i, l, j); cuantas = 1; textos(); }
@@ -289,7 +294,7 @@ const suelta = e => {
     else if (!t.cara) { const w = fuera.filter(q => !q.vuelve), fila = t.lote !== w.at(-1).lote || w.filter(q => q.lote === t.lote).length > 1; if (d.camino < 7 && fila) t.meta = Math.PI; else if (d.camino < 7) { t.ang = .5; t.eje = 0; t.meta = 0; aviso = L`Arrástrala con el dedo para darle la vuelta.`; } else t.meta = e.type === 'pointerup' && t.ang > Math.PI * .52 ? Math.PI : 0; }
     else if (d.camino < 9) { t.ign = !t.ign; clac(.3); vibra(10); guarda(); }
   } else if (cogidas.length) { const v = cogidas, sale = d.y - (d.tactil ? 34 : 0) < B.my - 4 && v[0].y < B.my + 10; cogidas = [];
-    if (sale) { cuantas = Math.max(1, cuantas - v.length); lote++; for (const t of v) aMesa(t, lote); clac(.7, .7, .06); vibra(18); }
+    if (sale) { cuantas = Math.max(1, cuantas - v.length); lote++; for (const t of v) aMesa(t, lote); v.forEach((_, i) => suena('saca', i * .09)); vibra(18); }
     else { for (const t of v) { t.x = limita(t.x, B.x0 + t.r, B.x1 - t.r); t.y = Math.max(t.y, B.y0 + t.r); t.px = t.x; t.py = t.y; t.arriba = false; dentro.push(t); } radio(); }
   }
   textos(); despierta();
@@ -428,7 +433,7 @@ function modo(m) { S.modo = m; aviso = ''; for (const b of document.querySelecto
 $('modos').onclick = e => { const m = e.target.dataset.m; if (!m || dedo) return; modo(m); if (m === 'agitar' && tactil && !movil.va && !movil.no) activaMovil(true); };
 $('devolver').onclick = () => { audio(); devuelve(); };
 const verSonido = () => { $('sonido').setAttribute('aria-pressed', S.sonido); $('sonido').querySelector('.si').style.display = S.sonido ? '' : 'none'; $('sonido').querySelector('.no').style.display = S.sonido ? 'none' : ''; };
-$('sonido').onclick = () => { S.sonido = !S.sonido; verSonido(); audio(); clac(.5); guarda(); };
+$('sonido').onclick = () => { S.sonido = !S.sonido; verSonido(); audio(); if (salida) salida.gain.value = S.sonido ? 1 : 0; clac(.5); guarda(); };
 function panel() {
   const total = Object.values(S.bolsa).reduce((a, b) => a + b, 0);
   $('fichas').innerHTML = ORDEN.map(k => { const n = S.bolsa[k] || 0, f = F[k][0]; return `<div class="f${n ? '' : ' cero'}"><img src="fichas/${k}.webp" alt="${f}"><button data-k="${k}" data-d="-1" aria-label="${L`Quitar una ficha ${f}`}"${dentro.some(t => t.k === k) ? '' : ' disabled'}>−</button><b>${n}</b><button data-k="${k}" data-d="1" aria-label="${L`Añadir una ficha ${f}`}"${total < TOPE ? '' : ' disabled'}>+</button></div>`; }).join('');
