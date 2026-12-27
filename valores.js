@@ -78,6 +78,9 @@ const VALORES = [
   ['Por el bien común', 'For the Greater Good', [
     { craneo: { x: 1, t: 'X: la perdición del enemigo Sectario que más tenga.' }, sectario: { v: -2, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: toda la perdición sobre enemigos Sectario en juego.' }, sectario: { v: -2, o: 1 }, tablilla: { v: -3, t: 'Si no hay enemigos Sectario en juego, saca otra ficha.' }, primigenio: { v: -3, t: 'Si ningún enemigo Sectario en juego tiene perdición, saca otra ficha.' } }]],
+  ['Unión y desilusión', 'Union and Disillusion', [
+    { craneo: { v: -2, t: 'En una acción Círculo, saca otra ficha.' }, sectario: { v: -3 }, tablilla: { v: -3 }, primigenio: { v: -3 } },
+    { craneo: { v: -3, t: 'En una acción Círculo, saca otra ficha.' }, sectario: { v: -4 }, tablilla: { v: -4 }, primigenio: { v: -4 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
