@@ -62,7 +62,9 @@ const suma = l => l.reduce((a, m) => a + m.n, 0), signo = n => n < 0 ? `−${-n}
 const cuentas = l => { const g = -suma(l.filter(m => m.tipo === 'gasto')); return { gastada: g, ganada: suma(l) + g }; };
 const cuadra = i => { i.xp = suma(i.mov); };
 function conMov(i) { i.mov ||= []; const d = (i.xp || 0) - suma(i.mov); if (d) i.mov.push({ id: nuevoId(), tipo: 'previa', esc: '', n: d, txt: '' }); return i; } // campañas y copias de antes del historial
-function ponAlDia() { D.campanas.forEach(c => c.investigadores.forEach(i => { conMov(i); i.cartas ||= []; })); }
+// c.nom: cuántos NOMBRES ha recibido ya la campaña (9 antes de que se contaran), para no devolver los que se han quitado a mano
+function nombresAlDia(c) { for (const n of NOMBRES.slice(c.nom ?? 9)) if (!c.nombres.includes(n)) c.nombres.push(n); c.nom = NOMBRES.length; return c; }
+function ponAlDia() { D.campanas.forEach(c => nombresAlDia(c).investigadores.forEach(i => { conMov(i); i.cartas ||= []; })); }
 ponAlDia();
 const queEs = m => m.txt || { esc: L`Experiencia del escenario`, gasto: L`Gasto`, extra: m.n < 0 ? L`Perdida` : L`Extra`, previa: L`Apuntada antes del historial` }[m.tipo];
 function historial(c, i) { // por escenarios, en su orden, con lo que queda después de cada uno
@@ -120,7 +122,7 @@ function hallado(c) {
   const q = clave(V.busca || ''), l = c.notas.filter(n => clave(n.texto).includes(q)); if (!q) return '';
   return l.length ? `<ul class="notas">${l.map(n => { const e = c.escenarios.find(x => x.id === n.esc); return `<li class="${n.tachada ? 'tach' : ''}"><div class="txt">${esc(n.texto)}<br><span class="suave">${esc(e ? nombreCorto(e) : L`Toda la campaña`)}</span></div></li>`; }).join('')}</ul>` : `<p>${L`Ninguna nota lo dice.`}</p>`;
 }
-const todosNombres = c => [...new Set([...c.investigadores.map(i => i.nombre), ...c.nombres].filter(Boolean))];
+const alfabeto = l => [...l].sort((a, b) => a.localeCompare(b, IDIOMA)), todosNombres = c => [...new Set([...c.investigadores.map(i => i.nombre), ...alfabeto(c.nombres)].filter(Boolean))];
 function redactor(c) {
   const a = escActual(c); if (!a) V.para = 'camp';
   return `<div class="comp"><div class="para" role="group" aria-label="${L`Para qué es la nota`}"><button data-a="para" data-p="camp" class="${V.para === 'camp' ? 'on' : ''}" aria-pressed="${V.para === 'camp'}">${L`Toda la campaña`}</button>${a ? `<button data-a="para" data-p="esc" class="${V.para === 'esc' ? 'on' : ''}" aria-pressed="${V.para === 'esc'}">${L`Solo ${esc(nombreCorto(a))}`}</button>` : ''}</div>
@@ -198,7 +200,7 @@ function nuevaCampana() {
   ventana(`<h2>${L`Nueva campaña`}</h2><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? '' : `${c.cap !== CAMPANAS[i - 1]?.cap || !i ? `<h3>${L`Capítulo ${c.cap || 1}`}</h3>` : ''}<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>`).join('')}<h3>${L`Otras`}</h3><button data-a="regresos">${L`Regreso a…`}</button><button data-a="crea" data-k="s">${L`Un escenario suelto`}</button><button data-a="crea" data-k="p" class="prim">${L`Una campaña propia`}</button></div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
 }
 function crea(nombre, lineas, oficial = '') {
-  const c = { id: nuevoId(), nombre, oficial, dificultad: 1, tocada: Date.now(), ahora: '', jefe: '', escenarios: lineas.map(deLinea), investigadores: [], notas: [], bolsa: {}, nombres: [...NOMBRES] };
+  const c = { id: nuevoId(), nombre, oficial, dificultad: 1, tocada: Date.now(), ahora: '', jefe: '', escenarios: lineas.map(deLinea), investigadores: [], notas: [], bolsa: {}, nombres: [...NOMBRES], nom: NOMBRES.length };
   D.campanas.push(c); guarda(); dlg.close(); location.hash = `#/${c.id}/inv`; navigator.storage?.persist?.();
 }
 function propia() {
@@ -248,7 +250,7 @@ function menu(c) {
     <div class="lista"><button class="prim" data-a="pdf">${L`PDF o imprimir en A4`}</button><button data-a="cronica">${L`Crónica de la campaña en PDF`}</button><button data-a="pdfBlanco">${L`Hoja en blanco para escribir a mano`}</button>${botonesCopia(c)}<button data-a="borraCamp">${L`Borrar la campaña`}</button></div><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`, pinta);
 }
 function nombres(c) {
-  ventana(`<h2>${L`Nombres con un toque`}</h2><p class="suave">${L`Uno en cada línea. Los investigadores salen solos.`}</p><textarea id="lnom" rows="8" style="min-height:10em" aria-label="${L`Nombres`}" autocapitalize="words">${esc(c.nombres.join('\n'))}</textarea><div class="fila"><button class="prim" data-a="cierra">${L`Listo`}</button></div>`, () => { c.nombres = [...new Set($('#lnom').value.split('\n').map(x => x.trim()).filter(Boolean))]; guarda(); pinta(); });
+  ventana(`<h2>${L`Nombres con un toque`}</h2><p class="suave">${L`Uno en cada línea. Los investigadores salen solos.`}</p><textarea id="lnom" rows="8" style="min-height:10em" aria-label="${L`Nombres`}" autocapitalize="words">${esc(alfabeto(c.nombres).join('\n'))}</textarea><div class="fila"><button class="prim" data-a="cierra">${L`Listo`}</button></div>`, () => { c.nombres = [...new Set($('#lnom').value.split('\n').map(x => x.trim()).filter(Boolean))]; guarda(); pinta(); });
 }
 
 // ---------- dictado ----------
@@ -356,9 +358,9 @@ function sana(c) { // lo que viene de un archivo se copia campo a campo, con ide
   const m = new Map(), escenarios = lista(c.escenarios).map(e => { const id = nuevoId(); m.set(e.id, id); return { id, nombre: txt(e.nombre) || L`Escenario`, int: !!e.int, hecho: !!e.hecho, resultado: txt(e.resultado), xp: num(e.xp), sumada: num(e.sumada) }; });
   const investigadores = lista(c.investigadores).map(i => { const id = nuevoId(); m.set(i.id, id); return conMov({ id, nombre: txt(i.nombre), clase: Object.hasOwn(CLASES, i.clase) ? i.clase : '', jugador: txt(i.jugador), xp: ent(i.xp), mov: lista(i.mov).map(x => ({ id: nuevoId(), tipo: ['esc', 'gasto', 'extra'].includes(x.tipo) ? x.tipo : 'previa', esc: m.get(x.esc) || '', n: ent(x.n), txt: txt(x.txt) })).filter(x => x.n), fisico: num(i.fisico), mental: num(i.mental), estado: Math.min(3, num(i.estado)), mazo: txt(i.mazo), historia: txt(i.historia), estadoEsc: m.get(i.estadoEsc) || '', cartas: lista(i.cartas).filter(x => txt(x.nombre)).map(x => ({ id: nuevoId(), tipo: Object.hasOwn(CARTAS, x.tipo) ? x.tipo : 'apoyo', nombre: x.nombre, esc: m.get(x.esc) || '' })) }); });
   lista(c.escenarios).forEach((e, k) => { if (Array.isArray(e.jug)) escenarios[k].jug = e.jug.map(x => m.get(x)).filter(Boolean); if (+e.t) escenarios[k].t = +e.t; });
-  return { id: nuevoId(), nombre: txt(c.nombre) || L`Campaña`, oficial: txt(c.oficial), dificultad: Math.min(3, num(c.dificultad)), tocada: Date.now(), ahora: m.get(c.ahora) || '', escenarios,
+  return nombresAlDia({ id: nuevoId(), nombre: txt(c.nombre) || L`Campaña`, oficial: txt(c.oficial), dificultad: Math.min(3, num(c.dificultad)), tocada: Date.now(), ahora: m.get(c.ahora) || '', escenarios,
     investigadores, jefe: m.get(c.jefe) || '',
-    notas: lista(c.notas).map(n => ({ id: nuevoId(), texto: txt(n.texto), esc: m.get(n.esc) || '', en: m.get(n.en) || '', tachada: !!n.tachada, t: +n.t || Date.now() })), bolsa: Object.fromEntries(FICHAS.map(([k]) => [k, num(c.bolsa?.[k])]).filter(x => x[1])), nombres: (Array.isArray(c.nombres) ? c.nombres : NOMBRES).filter(x => typeof x === 'string') };
+    notas: lista(c.notas).map(n => ({ id: nuevoId(), texto: txt(n.texto), esc: m.get(n.esc) || '', en: m.get(n.en) || '', tachada: !!n.tachada, t: +n.t || Date.now() })), bolsa: Object.fromEntries(FICHAS.map(([k]) => [k, num(c.bolsa?.[k])]).filter(x => x[1])), nombres: (Array.isArray(c.nombres) ? c.nombres : NOMBRES).filter(x => typeof x === 'string'), nom: Number.isInteger(c.nom) && c.nom >= 0 ? c.nom : undefined });
 }
 async function abre() {
   const f = await elige(); if (!f) return; let o; try { o = JSON.parse(await f.text()); } catch { o = null; }
