@@ -151,7 +151,7 @@ function escenario(c, id) {
     <div class="fila"><button data-a="sube" data-e="${e.id}" data-d="-1"${i ? '' : ' disabled'}>${L`Subir`}</button><button data-a="sube" data-e="${e.id}" data-d="1"${i < c.escenarios.length - 1 ? '' : ' disabled'}>${L`Bajar`}</button><button data-a="borraEsc" data-e="${e.id}">${L`Borrar`}</button></div>`;
 }
 function apuntados(c, e) { // valor de los símbolos en este escenario
-  const s = e.simb || cartaDe(e.nombre, c.dificultad), l = SIMBOLOS.filter(([, k]) => s?.[k] && (Number.isInteger(s[k].v) || s[k].x)); if (!l.length) return `<p class="suave">${L`El valor de los símbolos en este escenario se apunta en «Sacar fichas».`}</p>`;
+  const s = e.simb || window.cartaDe?.(e.nombre, c.dificultad), l = SIMBOLOS.filter(([, k]) => s?.[k] && (Number.isInteger(s[k].v) || s[k].x)); if (!l.length) return `<p class="suave">${L`El valor de los símbolos en este escenario se apunta en «Sacar fichas».`}</p>`;
   return `<p class="suave" style="margin-bottom:0">${L`Valor de los símbolos`}</p><div class="mini">${l.map(f => { const v = s[f[1]].v ?? null; return `<span title="${L(f[0])}">${disco(f)}${v === null ? 'X' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)}</span>`; }).join('')}</div>`;
 }
 function antes(c, id) { // lo que hay que repasar antes de jugar, en una pantalla

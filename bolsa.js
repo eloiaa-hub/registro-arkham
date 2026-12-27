@@ -345,7 +345,7 @@ function textos() {
     const num = vistas.filter(t => valor(t.k) !== null), sim = vistas.filter(t => valor(t.k) === null).map(t => F[t.k][0]), total = signo(num.reduce((a, t) => a + valor(t.k), 0));
     sale = vistas.some(t => t.k === 'fallo') || vistas.filter(t => t.k === 'escarcha').length > 1 ? L`Fallo automático` : [...(num.length ? [total] : []), ...sim].join(', ').replace(/, ([^,]*)$/, (_, x) => L` y ` + x);
   }
-  const N = quiere(), c = cogidas.length, juntas = v.filter(t => t.lote === ult?.lote), piden = juntas.filter(t => !t.ign && pideOtra(t.k)).length;
+  const k = porPoner(vistas), N = quiere(), c = cogidas.length, juntas = v.filter(t => t.lote === ult?.lote), piden = juntas.filter(t => !t.ign && pideOtra(t.k)).length;
   if (c && cogidas[0].arriba) pista = c > 1 ? L`Suéltalas en la mesa.` : L`Suéltala en la mesa.`;
   else if (c && c < N) pista = L`Llevas ${c} de ${N}.` + ' ' + (agarre ? L`Quieto, estás agarrando otra.` : L`Toca otra y deja el dedo quieto.`);
   else if (c) pista = c > 1 ? L`Tienes las ${c}. Súbelas y sácalas de la bolsa.` : L`La tienes. Súbela y sácala de la bolsa.`;
@@ -357,6 +357,7 @@ function textos() {
   else if (ult && !ult.cara) pista = L`Arrástrala despacio para darle la vuelta.`;
   else if (ocultas.length) pista = L`Toca las que quedan boca abajo para verlas.`;
   else if (cuantas > 1 && dentro.length) pista = S.modo === 'mano' ? L`Mete la mano para sacar ${N} de golpe.` : L`Agita para sacar ${N} de golpe.`;
+  else if (k && hoja?.[k]?.t && !piden && (v.length > 1 || ult.ign)) pista = `${F[k][0]}. ${L(hoja[k].t)}`;
   else if (juntas.length > 1 && piden) pista = piden === 1 ? L`Una de ellas pide sacar otra ficha.` : L`${piden} de ellas piden sacar otra ficha cada una.`;
   else if (ult) pista = (juntas.length === 1 && !ult.ign && (S.simb[ult.k] && hoja?.[ult.k]?.t ? L(hoja[ult.k].t) : S.simb[ult.k]?.o ? L`Mira la carta de escenario y saca otra ficha.` : F[ult.k][2])) || (v.length > 1 ? L`Toca una ficha para no contarla.` : S.modo === 'mano' ? L`Mete la mano para sacar otra.` : L`Agita para sacar otra.`);
   else if (!dentro.length) pista = fuera.length ? '' : L`La bolsa está vacía. Pon fichas en «Fichas».`;
@@ -364,7 +365,7 @@ function textos() {
   if ($('sale').textContent !== sale) $('sale').textContent = sale; if ($('pista').textContent !== pista) $('pista').textContent = pista;
   const n = dentro.length + cogidas.length; $('cuenta').textContent = n === 1 ? L`1 ficha en la bolsa` : L`${n} fichas en la bolsa`; $('devolver').disabled = !v.length || v.some(t => t.vuelo); $('devolver').textContent = v.length > 1 ? L`Devolver las ${v.length}` : L`Devolver`;
   $('cuantas').textContent = N; $('menos').disabled = N < 2; $('una').disabled = N >= Math.min(10, n);
-  tira(vistas);
+  tira(k);
   const w = $('selladas'), clave = S.selladas.join(); w.hidden = !clave; if (w.dataset.v !== clave) { w.dataset.v = clave; w.innerHTML = `<span>${S.selladas.length === 1 ? L`Sellada` : L`Selladas`}</span>` + S.selladas.map(k => `<img src="fichas/${k}.webp" alt="${F[k][0]}">`).join(''); }
 }
 
@@ -439,10 +440,14 @@ $('ropero').onclick = e => { if (e.target === $('ropero')) $('ropero').close(); 
 // ---------- valor de los símbolos ----------
 const retoque = new Set(), cambiaValor = (k, d) => { const s = S.simb[k]; s.v = s.v === null ? Math.min(0, d) : limita(s.v + d, -30, 10); }; // retoque: los que se están corrigiendo desde la tira
 const pasoValor = k => { const n = F[k][0], v = valor(k); return `<span class="paso"><button data-k="${k}" data-d="-1" aria-label="${L`Restar 1 a ${n}`}">−</button><b>${v === null ? '?' : signo(v)}</b><button data-k="${k}" data-d="1" aria-label="${L`Sumar 1 a ${n}`}">+</button></span>`; };
-/** La tira de debajo de la mesa: los cuatro valores o, si ha salido un símbolo sin apuntar o que cambia, el suyo para ponerlo al momento. */
-function tira(vistas) {
+/** El símbolo de la mesa al que hay que ponerle el valor: el que no lo tiene, el que se está corrigiendo o el que cambia. */
+function porPoner(vistas) {
   const ks = [...new Set(vistas.map(t => t.k))].filter(k => S.simb[k]).reverse(); for (const k of retoque) if (!ks.includes(k)) retoque.delete(k);
-  const k = ks.find(k => valor(k) === null) || ks.find(k => retoque.has(k)) || ks.find(k => S.simb[k].x), w = $('tira');
+  return ks.find(k => valor(k) === null) || ks.find(k => retoque.has(k)) || ks.find(k => S.simb[k].x);
+}
+/** La tira de debajo de la mesa: los cuatro valores o, si ha salido un símbolo sin apuntar o que cambia, el suyo para ponerlo al momento. */
+function tira(k) {
+  const w = $('tira');
   const h = k ? `<img src="fichas/${k}.webp" alt=""><span class="crece">${L`${F[k][0]} vale`}</span>${pasoValor(k)}<button data-abre>${L`Todos`}</button>`
     : `<button data-abre class="crece" aria-label="${L`Valor de los símbolos`}: ${SIMBOLOS.map(k => `${F[k][0]} ${enTira(k)}`).join(', ')}">${SIMBOLOS.map(k => `<span><img src="fichas/${k}.webp" alt="">${enTira(k)}</span>`).join('')}</button>`;
   if (w.dataset.v === h) return; w.dataset.v = h; const f = w.contains(document.activeElement) ? document.activeElement.dataset : null; w.innerHTML = h; if (f) (w.querySelector(`[data-k="${f.k}"][data-d="${f.d}"]`) || w.querySelector('[data-abre]')).focus();
