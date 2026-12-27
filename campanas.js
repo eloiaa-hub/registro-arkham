@@ -13,7 +13,7 @@ const CAMPANAS = [
   { n: 'La fiesta del valle de la cicuta', libre: 1, e: 'Escrito en la roca|La Casa Cicuta|El páramo silencioso|La hermana perdida|La cosa de las profundidades|La hondonada retorcida|La noche más larga|El destino del Valle' },
   { n: 'La ciudad sumergida', libre: 1, e: '~Prólogo|Un último trabajo|~Interludio I: Una oferta que no puedes rechazar|~Interludio II: Expedición a R’lyeh|La muralla occidental|El barrio sumergido|El apiario|La gran cámara|La corte de los antiguos|Cañones de obsidiana|Sepulcro del durmiente|~Interludio III: El despertar|~Interludio IV: Regreso a Arkham|La perdición de Arkham, parte I|La perdición de Arkham, parte II|~Epílogo' },
   { cap: 2, n: 'Hermanos de las cenizas', e: 'I: Las llamas se propagan|II: Humo y espejos|III: Reina de las cenizas' },
-  { cap: 2, n: 'Vástagos de la sangre', e: '~Prólogo|I: Río de sangre|II: New Horizons|~Interludio|III: Dinero de sangre|~Epílogo' },
+  { cap: 2, n: 'Vástagos de la sangre', e: '~Prólogo|I: Río de sangre|II: New Horizons|~Interludio: Amigos en las bajas esferas|III: Dinero de sangre|~Epílogo' },
 ];
 const SUELTOS = ['La maldición del Rougarou', 'Carnevale de horrores', 'Guardianes del abismo', 'Asesinato en el Hotel Excelsior', 'Los laberintos de la demencia', 'La masa que lo devoraba todo', 'La guerra de los dioses exteriores', 'Barkham Horror: La intromisión de Miaulathotep', 'Maquinaciones por el tiempo', 'Fortuna e insensatez', 'La gala del ecuador del invierno', 'Rodaje letal'];
 // Cajas «Regreso a…»: la misma campaña, con cada escenario en su versión nueva

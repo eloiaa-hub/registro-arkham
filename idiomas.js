@@ -990,7 +990,7 @@ window.NOMBRES_EN = {
     { n: "The Feast of Hemlock Vale", e: "Written in Rock|Hemlock House|The Silent Heath|The Lost Sister|The Thing in the Depths|The Twisted Hollow|The Longest Night|Fate of the Vale" },
     { n: "The Drowned City", e: "~Prologue|One Last Job|~Interlude I: An Offer You Can't Refuse|~Interlude II: Expedition to R'lyeh|The Western Wall|The Drowned Quarter|The Apiary|The Grand Vault|Court of the Ancients|Obsidian Canyons|Sepulchre of the Sleeper|~Interlude III: The Awakening|~Interlude IV: Return to Arkham|The Doom of Arkham, Part I|The Doom of Arkham, Part II|~Epilogue" },
     { n: "Brethren of Ash", e: "I: Spreading Flames|II: Smoke and Mirrors|III: Queen of Ash" },
-    { n: "Children of Blood", e: "~Prologue|I: River of Blood|II: New Horizons|~Interlude|III: Blood Money|~Epilogue" },
+    { n: "Children of Blood", e: "~Prologue|I: River of Blood|II: New Horizons|~Interlude: Friends in Low Places|III: Blood Money|~Epilogue" },
   ],
   partes: [["La búsqueda onírica", "The Dream-Quest"], ["La red de los sueños", "The Web of Dreams"]],
   sueltos: "Curse of the Rougarou|Carnevale of Horrors|Guardians of the Abyss|Murder at the Excelsior Hotel|The Labyrinths of Lunacy|The Blob That Ate Everything|War of the Outer Gods|Barkham Horror: The Meddling of Meowlathotep|Machinations Through Time|Fortune and Folly|The Midwinter Gala|Film Fatale",
