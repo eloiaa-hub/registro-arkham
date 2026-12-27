@@ -16,6 +16,7 @@ const EN = new Map(), ES = new Map();
 if (window.NOMBRES_EN) {
   const pon = (es, en) => { es = es.replace(/^~/, ''); en = en.replace(/^~/, ''); EN.set(es, en); ES.set(en, es); }, regreso = (x, t) => x[0] === '~' ? x : x.replace(/^([^:]+: )?/, `$1${t} `);
   NOMBRES_EN.campanas.forEach((c, i) => { const es = CAMPANAS[i], a = es.e.split('|'), b = c.e.split('|'); pon(es.n, c.n); pon(`Regreso a ${es.n}`, `Return to ${c.n}`); a.forEach((x, k) => { pon(x, b[k]); pon(regreso(x, 'Regreso a'), regreso(b[k], 'Return to')); }); });
+  NOMBRES_EN.partes.forEach(([es, en]) => pon(es, en));
   const b = NOMBRES_EN.sueltos.split('|'); SUELTOS.forEach((x, i) => pon(x, b[i]));
 }
 const aIngles = n => EN.get(n) || n, aEspanol = n => ES.get(n) || n, aIdioma = n => IDIOMA === 'en' ? aIngles(n) : n;
@@ -190,7 +191,7 @@ const disco = ([t, f]) => `<img class="disco" src="fichas/${f}.webp" alt="${L(t)
 const sacar = (c, x = 'prim') => `<a class="boton ${x}" href="bolsa.html#${c.id}">${L`Sacar fichas`}</a>`; // bolsa.html, la bolsa para jugar
 function bolsa(c) {
   const n = Object.values(c.bolsa).reduce((a, b) => a + b, 0);
-  return `<p>${n ? (n === 1 ? L`La bolsa tiene 1 ficha.` : L`La bolsa tiene ${n} fichas.`) : L`Pon las fichas con las que empieza la campaña según su guía.`}</p>${n ? sacar(c) : ''}<div class="bolsa">${FICHAS.map(f => `<div class="ficha${c.bolsa[f[0]] ? '' : ' cero'}">${disco(f)}${conNombre(f) ? `<span class="suave">${L(f[0])}</span>` : ''}<span class="paso"><button data-a="ficha" data-k="${f[0]}" data-d="-1" aria-label="${L`Quitar una ficha ${L(f[0])}`}">−</button><b>${c.bolsa[f[0]] || 0}</b><button data-a="ficha" data-k="${f[0]}" data-d="1" aria-label="${L`Añadir una ficha ${L(f[0])}`}">+</button></span></div>`).join('')}</div>`;
+  return `<p>${n ? (n === 1 ? L`La bolsa tiene 1 ficha.` : L`La bolsa tiene ${n} fichas.`) : L`Pon las fichas con las que empieza la campaña según su guía.`}</p>${n ? sacar(c) : iniciales(c.oficial, c.dificultad).map((x, k) => `<button class="prim llena" data-a="llenaBolsa" data-k="${k}">${x.parte ? `${esc(aIdioma(x.parte))}: ` : ''}${L`Poner las fichas de ${DIFICULTAD[c.dificultad]}`}</button>`).join('')}<div class="bolsa">${FICHAS.map(f => `<div class="ficha${c.bolsa[f[0]] ? '' : ' cero'}">${disco(f)}${conNombre(f) ? `<span class="suave">${L(f[0])}</span>` : ''}<span class="paso"><button data-a="ficha" data-k="${f[0]}" data-d="-1" aria-label="${L`Quitar una ficha ${L(f[0])}`}">−</button><b>${c.bolsa[f[0]] || 0}</b><button data-a="ficha" data-k="${f[0]}" data-d="1" aria-label="${L`Añadir una ficha ${L(f[0])}`}">+</button></span></div>`).join('')}</div>`;
 }
 
 // ---------- ventanas ----------
@@ -200,8 +201,23 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 function nuevaCampana() {
   ventana(`<h2>${L`Nueva campaña`}</h2><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? '' : `${c.cap !== CAMPANAS[i - 1]?.cap || !i ? `<h3>${L`Capítulo ${c.cap || 1}`}</h3>` : ''}<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>`).join('')}<h3>${L`Otras`}</h3><button data-a="regresos">${L`Regreso a…`}</button><button data-a="crea" data-k="s">${L`Un escenario suelto`}</button><button data-a="crea" data-k="p" class="prim">${L`Una campaña propia`}</button></div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
 }
-function crea(nombre, lineas, oficial = '') {
-  const c = { id: nuevoId(), nombre, oficial, dificultad: 1, tocada: Date.now(), ahora: '', jefe: '', escenarios: lineas.map(deLinea), investigadores: [], notas: [], bolsa: {}, nombres: [...NOMBRES], nom: NOMBRES.length };
+// Bolsas iniciales de una campaña oficial: [{ parte, fichas }], una por mitad si va partida y ninguna si no se conoce
+const SIMBOLO = { c: 'Cráneo', s: 'Sectario', t: 'Tablilla', p: 'Primigenio', f: 'Fallo automático', a: 'Símbolo arcano', e: 'Escarcha' };
+function iniciales(oficial, dif) {
+  const b = BOLSAS[oficial.replace(/^Regreso a /, '')], fichas = l => l[dif].split(' ').reduce((o, x) => { const k = SIMBOLO[x] || x.replace('-', '−'); o[k] = (o[k] || 0) + 1; return o; }, {});
+  return !b ? [] : b.partes ? Object.entries(b.partes).map(([parte, l]) => ({ parte, fichas: fichas(l) })) : [{ parte: '', fichas: fichas(b) }];
+}
+const mismas = (a, b) => FICHAS.every(([k]) => (a[k] || 0) === (b[k] || 0));
+function cambiaDificultad(c, dif) { // la bolsa cambia con ella solo si sigue como empezó
+  const k = iniciales(c.oficial, c.dificultad).findIndex(x => mismas(x.fichas, c.bolsa)); c.dificultad = dif;
+  if (k >= 0) { c.bolsa = iniciales(c.oficial, dif)[k].fichas; aviso(L`La bolsa lleva ahora las fichas de ${DIFICULTAD[dif]}.`); }
+}
+function eligeDificultad(k) {
+  const c = CAMPANAS[k];
+  ventana(`<h2>${esc(aIdioma(c.n))}</h2><p class="suave">${L`Elige la dificultad. La bolsa del caos se llena con las fichas de su guía, y luego puedes cambiarla.`}</p>${iniciales(c.n, 0).map((x, p) => `${x.parte ? `<h3>${esc(aIdioma(x.parte))}</h3>` : ''}<div class="dif">${DIFICULTAD.map((t, d) => `<button data-a="creaCon" data-k="${k}" data-p="${p}" data-d="${d}">${t}</button>`).join('')}</div>`).join('')}<div class="fila"><button data-a="${c.regreso ? 'regresos' : 'nueva'}">${L`Volver`}</button></div>`);
+}
+function crea(nombre, lineas, oficial = '', dificultad = 1, bolsa = {}) {
+  const c = { id: nuevoId(), nombre, oficial, dificultad, tocada: Date.now(), ahora: '', jefe: '', escenarios: lineas.map(deLinea), investigadores: [], notas: [], bolsa, nombres: [...NOMBRES], nom: NOMBRES.length };
   D.campanas.push(c); guarda(); dlg.close(); location.hash = `#/${c.id}/inv`; navigator.storage?.persist?.();
 }
 function propia() {
@@ -433,7 +449,9 @@ const HAZ = {
   idioma: d => { if (d.k === IDIOMA) return; D.campanas.forEach(c => { for (const x of [c, ...c.escenarios]) x.nombre = d.k === 'en' ? aIngles(x.nombre) : aEspanol(x.nombre); }); if (!guarda()) return; localStorage.setItem(CLAVE + '.idioma', d.k); location.search ? location.replace(location.pathname) : location.reload(); },
   nueva: nuevaCampana, cierra: () => dlg.close(), abre: () => { if (dlg.open) dlg.close(); abre(); }, mic: dicta, compruebaMicro, anota,
   regresos: () => ventana(`<h2>${L`Regreso a…`}</h2><p class="suave">${L`Las mismas campañas con las cajas «Regreso a».`}</p><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? `<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>` : '').join('')}</div><div class="fila"><button data-a="nueva">${L`Volver`}</button></div>`),
-  crea: d => { if (d.k === 'p') propia(); else if (d.k === 's') ventana(`<h2>${L`Un escenario suelto`}</h2><div class="lista">${SUELTOS.map(n => `<button data-a="suelto" data-k="${esc(n)}">${esc(aIdioma(n))}</button>`).join('')}</div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`); else { const c = CAMPANAS[d.k]; crea(aIdioma(c.n), c.e.split('|').map(l => l[0] === '~' ? '~' + aIdioma(l.slice(1)) : aIdioma(l)), c.n); } },
+  crea: d => { if (d.k === 'p') propia(); else if (d.k === 's') ventana(`<h2>${L`Un escenario suelto`}</h2><div class="lista">${SUELTOS.map(n => `<button data-a="suelto" data-k="${esc(n)}">${esc(aIdioma(n))}</button>`).join('')}</div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`); else eligeDificultad(+d.k); },
+  creaCon: d => { const c = CAMPANAS[d.k]; crea(aIdioma(c.n), c.e.split('|').map(l => l[0] === '~' ? '~' + aIdioma(l.slice(1)) : aIdioma(l)), c.n, +d.d, iniciales(c.n, +d.d)[d.p].fichas); },
+  llenaBolsa: (d, c) => { c.bolsa = iniciales(c.oficial, c.dificultad)[d.k].fichas; guarda(); pinta(); },
   suelto: d => crea(aIdioma(d.k), [aIdioma(d.k)], d.k),
   menuInicio: () => ventana(`<h2>${L`Registro de campaña`}</h2><div class="lista"><button data-a="copiaTodo"${D.campanas.length ? '' : ' disabled'}>${L`Guardar una copia de todo`}</button><button data-a="abre">${L`Abrir una copia o los iconos`}</button><button data-a="compruebaMicro">${L`Comprobar el micrófono`}</button></div><p class="suave">${L`Todo está solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.`}</p><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`),
   menu: (d, c) => menu(c), nombres: (d, c) => nombres(c),
@@ -480,7 +498,7 @@ document.addEventListener('input', e => {
   const t = e.target, c = actual();
   if (t.id === 'nota') V.borrador = t.value; else if (t.id === 'busca') { V.busca = t.value; $('#hallado').innerHTML = hallado(c); }
   else if (t.id === 'edita') { const v = t.value.replace(/\s*\n\s*/g, ' ').trim(); if (v) { c.notas.find(n => n.id === t.dataset.n).texto = v; guarda(); } }
-  else if (t.dataset.c) { const [q, k] = t.dataset.c.split('.'), o = q === 'camp' ? c : (q === 'esc' ? c.escenarios : c.investigadores).find(x => x.id === t.dataset.i); if (k === 'nombre' && !t.value.trim()) return; o[k] = t.tagName === 'SELECT' && k !== 'estadoEsc' ? +t.value : t.value; if (k === 'estado') o.estadoEsc = +t.value ? o.estadoEsc || escActual(c)?.id || ultimoJugado(c) : ''; guarda(); }
+  else if (t.dataset.c) { const [q, k] = t.dataset.c.split('.'), o = q === 'camp' ? c : (q === 'esc' ? c.escenarios : c.investigadores).find(x => x.id === t.dataset.i); if (k === 'nombre' && !t.value.trim()) return; if (k === 'dificultad') cambiaDificultad(c, +t.value); else o[k] = t.tagName === 'SELECT' && k !== 'estadoEsc' ? +t.value : t.value; if (k === 'estado') o.estadoEsc = +t.value ? o.estadoEsc || escActual(c)?.id || ultimoJugado(c) : ''; guarda(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { if (e.target.id === 'nota') { e.preventDefault(); anota(); } else if (e.target.id === 'edita') { e.preventDefault(); HAZ.finEdita(); } } });
 document.addEventListener('change', e => { if (e.target.dataset.c !== 'inv.estado') return; const c = actual(); if (+e.target.value && c.jefe === e.target.dataset.i) { c.jefe = ''; guarda(); aviso(L`Era el investigador jefe: elige a otro.`); } pinta(); });

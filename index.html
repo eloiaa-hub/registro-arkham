@@ -33,7 +33,7 @@ button:disabled{opacity:.4}
 header{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
 header h1{flex:1;font-size:1.6rem;color:#f3e8cb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 0}
 main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 28px}
-main.papel{background:var(--papel);color:var(--tinta);color-scheme:light}
+main.papel{background:var(--papel) url(papel.webp) 0 0/384px local;color:var(--tinta);color-scheme:light}
 .papel button{background:#f3ebd5;border-color:#8a744a}
 .papel .prim{background:var(--sangre);color:#fff6df}
 nav{display:flex;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #6b5a35}
@@ -47,7 +47,7 @@ label>:is(input,textarea,select){margin-top:3px;font-size:19px;color:var(--claro
 .fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .suave{color:var(--claro2);font-size:17px} .papel .suave{color:var(--suave)}
 /* inicio */
-.camp{display:block;margin:0 0 12px;padding:14px 18px;color:var(--tinta);text-decoration:none;background:linear-gradient(var(--papel),var(--papel2));border:1px solid #000;box-shadow:inset 0 0 0 5px var(--papel2),inset 0 0 0 6px #8a744a}
+.camp{display:block;margin:0 0 12px;padding:14px 18px;color:var(--tinta);text-decoration:none;background:linear-gradient(#0000,#c8b27a40),var(--papel) url(papel.webp) 0 0/384px;border:1px solid #000;box-shadow:inset 0 0 0 5px var(--papel2),inset 0 0 0 6px #8a744a}
 .camp h2{font-size:1.65rem;color:var(--sangre)} .camp span{color:var(--suave);font-size:17px}
 .suelta{display:flex;align-items:center;gap:14px;margin-top:14px;padding:8px 14px 8px 8px;border:1px solid #6b5a35;border-radius:9px;background:var(--panel);color:var(--claro2);font-size:17px;line-height:1.25;text-decoration:none} .suelta img{flex:none} .suelta b{display:block;font:400 1.45rem/1.15 Teutonic,serif;color:#f3e8cb;margin-bottom:2px}
 .pie{margin-top:26px} .pie button{flex:1 1 150px}
@@ -80,7 +80,7 @@ dialog ol{margin:0 0 12px;padding-left:1.3em} dialog li{margin:5px 0}
 .simbolo{width:34px;height:34px;object-fit:contain;flex:none;margin-left:8px}
 /* investigadores y bolsa */
 .inv{margin:0 0 18px;padding:14px;background:#f3ebd5;border:1px solid #8a744a}
-.inv.fuera{background:#dccfa8}
+.inv.fuera{background:#c8b27a66}
 .xp{font-size:1.7rem;padding-right:6px} .xpb{margin:8px 0 6px} .xpb button{flex:1 1 140px}
 .hist h4{margin:10px 0 0;font-size:18px} .hist ul{list-style:none;margin:0;padding:0} .hist li button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:6px 0;border:0;border-bottom:1px solid var(--raya);border-radius:0;background:none} .hist li span{overflow-wrap:anywhere} .hist li b{white-space:nowrap} .hist p{margin:4px 0 0;text-align:right}
 .mpto,.mtxt{flex-wrap:nowrap;margin:0 0 12px} .mpto input{text-align:center;font-weight:700} dialog .mpto button{flex:0 0 58px} dialog .mtxt button{flex:none} label[for=mpto],label[for=mtxt]{margin-bottom:3px}
@@ -89,7 +89,7 @@ dialog ol{margin:0 0 12px;padding-left:1.3em} dialog li{margin:5px 0}
 .mini{display:flex;flex-wrap:wrap;gap:8px 14px} .mini>span{display:flex;align-items:center;gap:6px} .mini .disco{width:44px;height:44px}
 .autor{display:flex;align-items:center;gap:16px;margin-top:30px} .autor img{width:104px;height:auto;flex:none} .autor p{margin:0}
 .quien{display:flex;flex-wrap:wrap;gap:8px} .quien [aria-pressed=true]{background:#2b2620;color:#f3e8cb}
-.cartas{margin:18px 0 14px} .cartas small{display:block;font-size:16px} .cartas .fuera span{text-decoration:line-through} .cartas .fuera small{text-decoration:none;display:inline-block;width:100%} .cartas .mas{width:100%;margin-top:10px}
+.cartas{margin:18px 0 14px} .hist.cartas p{text-align:left} .cartas small{display:block;font-size:16px} .cartas .fuera span{text-decoration:line-through} .cartas .fuera small{text-decoration:none;display:inline-block;width:100%} .cartas .mas{width:100%;margin-top:10px}
 .idiomas{display:flex;gap:8px;margin-top:20px} .idiomas button{flex:1} .idiomas [aria-pressed=true]{border-color:var(--oro);color:#fff6df;font-weight:700}
 .sello{display:block;width:112px;height:112px;margin:8px auto 18px}
 .banda{display:flex;align-items:center;gap:8px;margin:-14px -14px 12px;padding:6px 14px;min-height:42px;background:var(--clase,#4a3f31);color:#fff6df} .banda i{font:normal 25px/1 Simbolos} .banda b{margin-left:auto}
@@ -104,6 +104,7 @@ dialog ol{margin:0 0 12px;padding-left:1.3em} dialog li{margin:5px 0}
 #aviso{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(92vw,520px);display:flex;align-items:center;gap:12px;padding:8px 14px;background:#f3e8cb;color:var(--tinta);border-radius:9px;box-shadow:0 6px 24px #000a;z-index:9} #aviso[hidden]{display:none} #aviso button{background:none;border:0;color:var(--sangre);font-weight:700;padding:0 6px}
 dialog{width:min(94vw,560px);max-height:92vh;padding:18px;border:1px solid var(--oro);border-radius:12px;background:var(--panel);color:var(--claro)} dialog::backdrop{background:#000a} dialog h2{font-size:1.7rem;margin-bottom:12px} dialog .fila{margin-top:8px} dialog .fila button{flex:1 1 auto}
 .lista button{display:block;width:100%;margin:0 0 8px;text-align:left}
+.dif{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px} .llena{display:block;width:100%;margin:0 0 14px}
 .lista h3{margin:14px 0 8px;font-size:1.25rem;color:var(--claro2)}
 #hoja{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
