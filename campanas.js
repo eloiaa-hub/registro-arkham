@@ -13,12 +13,13 @@ const CAMPANAS = [
   { n: 'La fiesta del valle de la cicuta', libre: 1, e: 'Escrito en la roca|La Casa Cicuta|El páramo silencioso|La hermana perdida|La cosa de las profundidades|La hondonada retorcida|La noche más larga|El destino del Valle' },
   { n: 'La ciudad sumergida', libre: 1, e: '~Prólogo|Un último trabajo|~Interludio I: Una oferta que no puedes rechazar|~Interludio II: Expedición a R’lyeh|La muralla occidental|El barrio sumergido|El apiario|La gran cámara|La corte de los antiguos|Cañones de obsidiana|Sepulcro del durmiente|~Interludio III: El despertar|~Interludio IV: Regreso a Arkham|La perdición de Arkham, parte I|La perdición de Arkham, parte II|~Epílogo' },
   { cap: 2, n: 'Hermanos de las cenizas', e: 'I: Las llamas se propagan|II: Humo y espejos|III: Reina de las cenizas' },
+  { cap: 2, n: 'Vástagos de la sangre', e: '~Prólogo|I: Río de sangre|II: New Horizons|~Interludio: Amigos en las bajas esferas|III: Dinero de sangre|~Epílogo' },
 ];
 const SUELTOS = ['La maldición del Rougarou', 'Carnevale de horrores', 'Guardianes del abismo', 'Asesinato en el Hotel Excelsior', 'Los laberintos de la demencia', 'La masa que lo devoraba todo', 'La guerra de los dioses exteriores', 'Barkham Horror: La intromisión de Miaulathotep', 'Maquinaciones por el tiempo', 'Fortuna e insensatez', 'La gala del ecuador del invierno', 'Rodaje letal'];
 // Cajas «Regreso a…»: la misma campaña, con cada escenario en su versión nueva
 for (const n of ['La noche de la fanática', 'El legado de Dunwich', 'El camino a Carcosa', 'La era olvidada', 'El círculo roto'])
   CAMPANAS.push({ regreso: 1, n: `Regreso a ${n}`, e: CAMPANAS.find(c => c.n === n).e.split('|').map(l => l[0] === '~' ? l : l.replace(/^([^:]+: )/, '$1Regreso a ')).join('|') });
-// Bolsa del caos con la que empieza cada campaña en Fácil, Normal, Difícil y Experto, según su guía. Son números y símbolos: c cráneo, s sectario, t tablilla, p primigenio, f fallo automático, a símbolo arcano, e escarcha.
+// Bolsa del caos con la que empieza cada campaña en Fácil, Normal, Difícil y Experto, según su guía. Son números y símbolos: c cráneo, s sectario, t tablilla, p primigenio, f fallo automático, a símbolo arcano, e escarcha, g sangre.
 // Con «partes», la campaña lleva una bolsa distinta en cada mitad. Las de «Regreso a…» usan la de la campaña original.
 const BOLSAS = (() => {
   const N = ['+1 +1 0 0 0 -1 -1 -1 -2 -2', '+1 0 0 -1 -1 -1 -2 -2 -3 -4', '0 0 0 -1 -1 -2 -2 -3 -3 -4 -5', '0 -1 -1 -2 -2 -3 -3 -4 -4 -5 -6 -8'], con = (s, l = N) => l.map(x => `${x} ${s}`);
@@ -37,6 +38,7 @@ const BOLSAS = (() => {
     'La fiesta del valle de la cicuta': con('c c a', ['+1 +1 0 0 0 -1 -1 -1 -2 -2 -3', '+1 0 0 -1 -1 -1 -2 -2 -3 -3 -4', '0 0 0 -1 -1 -2 -2 -3 -3 -5 -5 -7', '0 -1 -1 -2 -2 -3 -3 -4 -5 -5 -6 -6 -8']),
     'La ciudad sumergida': con('c c t p f a'),
     'Hermanos de las cenizas': con('c c t p f a'),
+    'Vástagos de la sangre': con('c c t p f a', N.map((x, d) => x + ['', '', ' g', ' g g'][d])),
   };
 })();
 // Nombres que el dictado suele escribir mal. Los nuevos, SIEMPRE al final: las campañas ya empezadas reciben solo los que se han añadido después (nombresAlDia, en app.js). En pantalla salen por orden alfabético

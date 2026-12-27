@@ -207,7 +207,7 @@ function nuevaCampana() {
   ventana(`<h2>${L`Nueva campaña`}</h2><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? '' : `${c.cap !== CAMPANAS[i - 1]?.cap || !i ? `<h3>${L`Capítulo ${c.cap || 1}`}</h3>` : ''}<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>`).join('')}<h3>${L`Otras`}</h3><button data-a="regresos">${L`Regreso a…`}</button><button data-a="crea" data-k="s">${L`Un escenario suelto`}</button><button data-a="crea" data-k="p" class="prim">${L`Una campaña propia`}</button></div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
 }
 // Bolsas iniciales de una campaña oficial: [{ parte, fichas }], una por mitad si va partida y ninguna si no se conoce
-const SIMBOLO = { c: 'Cráneo', s: 'Sectario', t: 'Tablilla', p: 'Primigenio', f: 'Fallo automático', a: 'Símbolo arcano', e: 'Escarcha' };
+const SIMBOLO = { c: 'Cráneo', s: 'Sectario', t: 'Tablilla', p: 'Primigenio', f: 'Fallo automático', a: 'Símbolo arcano', e: 'Escarcha', g: 'Sangre' };
 function iniciales(oficial, dif) {
   const b = BOLSAS[oficial.replace(/^Regreso a /, '')], fichas = l => l[dif].split(' ').reduce((o, x) => { const k = SIMBOLO[x] || x.replace('-', '−'); o[k] = (o[k] || 0) + 1; return o; }, {});
   return !b ? [] : b.partes ? Object.entries(b.partes).map(([parte, l]) => ({ parte, fichas: fichas(l) })) : [{ parte: '', fichas: fichas(b) }];

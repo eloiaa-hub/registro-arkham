@@ -21,7 +21,7 @@ const F = {
   craneo: [L`Cráneo`, null, VE, '#c2553a'], sectario: [L`Sectario`, null, VE, '#3f9a5d'], tablilla: [L`Tablilla`, null, VE, '#3b7fc0'], primigenio: [L`Primigenio`, null, VE, '#9457b5'],
   fallo: [L`Fallo automático`, null, L`La prueba falla.`, '#e0252f'], arcano: [L`Símbolo arcano`, null, L`Mira tu carta de investigador.`, '#22bcc0'],
   bendicion: [L`Bendición`, 2, L`Suma 2 y saca otra ficha.`, '#e8b02a'], maldicion: [L`Maldición`, -2, L`Resta 2 y saca otra ficha.`, '#b03a78'],
-  escarcha: [L`Escarcha`, -1, L`Resta 1 y saca otra. Con dos heladas, fallo automático.`, '#6db9e6'], sangre: [L`Sangre`, null, L`Mira la guía de tu campaña.`, '#d11f2c'] };
+  escarcha: [L`Escarcha`, -1, L`Resta 1 y saca otra. Con dos heladas, fallo automático.`, '#6db9e6'], sangre: [L`Sangre`, -1, L`Resta 1 y saca otra. Si fracasas, sella una Sangre en ti.`, '#d11f2c'] };
 const ORDEN = ['mas1', '0', 'menos1', 'menos2', 'menos3', 'menos4', 'menos5', 'menos6', 'menos7', 'menos8', 'craneo', 'sectario', 'tablilla', 'primigenio', 'fallo', 'arcano', 'bendicion', 'maldicion', 'escarcha', 'sangre'];
 const TOPE = 60, SIMBOLOS = ['craneo', 'sectario', 'tablilla', 'primigenio'];
 
@@ -45,7 +45,7 @@ const cartaSuelta = () => { const [i, c] = elegida.split('/'); return elegida &&
 let hoja = sinCampana ? cartaSuelta() : cartaDe(esc?.nombre, campana.dificultad);
 S.simb = leeSimb((esc ? esc.simb : aparte.mesas?.[ID]?.simb) || hoja);
 const enTira = k => valor(k) !== null ? signo(valor(k)) : S.simb[k].x ? 'X' : hoja && !hoja[k] ? '—' : '?';
-const valor = k => S.simb[k] ? S.simb[k].v : F[k][1], pideOtra = k => S.simb[k] ? S.simb[k].o : ['bendicion', 'maldicion', 'escarcha'].includes(k), signo = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+const valor = k => S.simb[k] ? S.simb[k].v : F[k][1], pideOtra = k => S.simb[k] ? S.simb[k].o : ['bendicion', 'maldicion', 'escarcha', 'sangre'].includes(k), signo = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 /** Guarda en la campaña el escenario que se juega y sus valores (se vuelve a leer para no pisar nada del registro). */
 function guardaSimb() {
   if (!esc) return guarda(); esc.simb = S.simb;
