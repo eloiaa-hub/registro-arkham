@@ -72,6 +72,9 @@ const VALORES = [
   ['Los hilos del destino', 'Threads of Fate', [
     { craneo: { x: 1, t: 'X: la perdición del enemigo Sectario que más tenga.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -2 } },
     { craneo: { x: 1, t: 'X: toda la perdición en juego.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -3 } }]],
+  ['El límite del otro lado', 'The Boundary Beyond', [
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si estás en un Lugar Antiguo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0, o: 1 }, primigenio: { v: -4 } },
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si estás en un Lugar Antiguo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0, o: 1 }, primigenio: { v: -4 } }]],
   // La carta de Fácil / Normal en español pone «3» en el primigenio, sin el signo: es una errata.
   ['El corazón de los ancianos', 'Heart of the Elders', [
     { craneo: { v: -1, x: 1, t: '−1, o −3 si estás en un Lugar Cueva.' }, sectario: { v: -2 }, tablilla: { v: -2, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -3 } },
