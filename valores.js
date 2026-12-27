@@ -89,6 +89,9 @@ const VALORES = [
   ['Eones destrozados', 'Shattered Aeons', [
     { craneo: { v: -2, x: 1, t: '−2, o −4 si la Reliquia de las eras está en tu Lugar.' }, sectario: { v: -2 }, tablilla: { v: -2, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -2 } },
     { craneo: { v: -3, x: 1, t: '−3, o −5 si la Reliquia de las eras está en tu Lugar.' }, sectario: { v: -3 }, tablilla: { v: -3, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -3 } }]],
+  ['Vuelta atrás en el tiempo', 'Turn Back Time', [
+    { craneo: { x: 1, t: 'X: Lugares con perdición.' }, primigenio: { v: -4 } },
+    { craneo: { x: 1, t: 'X: toda la perdición sobre Lugares en juego.' }, primigenio: { v: -6 } }]],
   // El círculo roto
   ['Desaparición en la finca del Crepúsculo', 'Disappearance at the Twilight Estate', [
     { craneo: { v: -3 } },
