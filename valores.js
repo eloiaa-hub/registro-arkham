@@ -38,9 +38,15 @@ const VALORES = [
     { craneo: { x: 1, t: 'X: Lugares Extradimensionales en juego, 5 como mucho.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { x: 1, t: 'X: el velo de tu Lugar.' } },
     { craneo: { x: 1, t: 'X: Lugares Extradimensionales en juego.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -5 }, primigenio: { x: 1, t: 'X: el doble del velo de tu Lugar.' } }]],
   // El camino a Carcosa
+  ['Se cierra el telón', 'Curtain Call', [
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si tienes 3 de horror o más.' }, sectario: { v: -4 }, tablilla: { v: -4 }, primigenio: { v: -4 } },
+    { craneo: { x: 1, t: 'X: tu horror, 1 como mínimo.' }, sectario: { v: -5 }, tablilla: { v: -5 }, primigenio: { v: -5 } }]],
   ['El Último Rey', 'The Last King', [
     { craneo: { v: 0, o: 1 }, sectario: { v: -2 }, tablilla: { v: -4 }, primigenio: { x: 1, t: 'X: el velo de tu Lugar.' } },
     { craneo: { v: 0, o: 1 }, sectario: { v: -3 }, tablilla: { v: -4 }, primigenio: { x: 1, t: 'X: el velo de tu Lugar.' } }]],
+  ['Ecos del pasado', 'Echoes of the Past', [
+    { craneo: { x: 1, t: 'X: la perdición del enemigo que más tenga.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -2 } },
+    { craneo: { x: 1, t: 'X: toda la perdición sobre enemigos en juego.' }, sectario: { v: -4 }, tablilla: { v: -4 }, primigenio: { v: -4 } }]],
   ['La máscara pálida', 'The Pallid Mask', [
     { craneo: { x: 1, t: 'X: Lugares de distancia hasta el Lugar inicial, 5 como mucho.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: Lugares de distancia hasta el Lugar inicial.' }, sectario: { v: -3 }, tablilla: { v: -3 }, primigenio: { v: -4 } }]],
