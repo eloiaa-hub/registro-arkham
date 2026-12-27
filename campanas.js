@@ -18,5 +18,5 @@ const SUELTOS = ['La maldición del Rougarou', 'Carnevale de horrores', 'Guardia
 // Cajas «Regreso a…»: la misma campaña, con cada escenario en su versión nueva
 for (const n of ['La noche de la fanática', 'El legado de Dunwich', 'El camino a Carcosa', 'La era olvidada', 'El círculo roto'])
   CAMPANAS.push({ regreso: 1, n: `Regreso a ${n}`, e: CAMPANAS.find(c => c.n === n).e.split('|').map(l => l[0] === '~' ? l : l.replace(/^([^:]+: )/, '$1Regreso a ')).join('|') });
-// Nombres que el dictado suele escribir mal
-const NOMBRES = ['Yog-Sothoth', 'Cthulhu', 'Azathoth', 'Hastur', 'Nyarlathotep', 'Shub-Niggurath', 'Arkham', 'Miskatonic', 'Necronomicón'];
+// Nombres que el dictado suele escribir mal. Los nuevos, SIEMPRE al final: las campañas ya empezadas reciben solo los que se han añadido después (nombresAlDia, en app.js)
+const NOMBRES = ['Yog-Sothoth', 'Cthulhu', 'Azathoth', 'Hastur', 'Nyarlathotep', 'Shub-Niggurath', 'Arkham', 'Miskatonic', 'Necronomicón', 'Umôrdhoth'];
