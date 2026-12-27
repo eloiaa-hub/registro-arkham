@@ -121,9 +121,15 @@ const VALORES = [
     { craneo: { x: 1, t: 'X: la mitad de la perdición sobre Azathoth, hacia arriba y 2 como mínimo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2 }, primigenio: { v: -4 } },
     { craneo: { x: 1, t: 'X: la perdición sobre Azathoth, 2 como mínimo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -6 } }]],
   // Los devoradores de sueños
+  ['Pesadilla consciente', 'Waking Nightmare', [
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si estás enfrentado a un enemigo Personal.' }, sectario: { v: 0, o: 1 }, primigenio: { x: 1, t: 'X: Lugares infestados.' } },
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si estás enfrentado a un enemigo Personal.' }, sectario: { v: 0, o: 1 }, primigenio: { x: 1, t: 'X: 1 más los Lugares infestados.' } }]],
   ['El lado oscuro de la luna', 'Dark Side of the Moon', [
     { craneo: { x: 1, t: 'X: la mitad de tu nivel de alarma, hacia arriba.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -1 }, primigenio: { v: 1 } },
     { craneo: { x: 1, t: 'X: tu nivel de alarma.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2 }, primigenio: { v: 0 } }]],
+  ['Punto sin retorno', 'Point of No Return', [
+    { craneo: { x: 1, t: 'X: el daño sobre la carta de escenario.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 1 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: 1 más el daño sobre la carta de escenario.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0 }, primigenio: { v: -4 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante y «primera parte» detrás, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
