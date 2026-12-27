@@ -62,6 +62,14 @@ const VALORES = [
   ['Penumbrosa Carcosa', 'Dim Carcosa', [
     { craneo: { v: -2, x: 1, t: '−2, o −4 si no te queda cordura.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: tu horror.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -5 }, primigenio: { v: -5 } }]],
+  // La era olvidada
+  ['Naturaleza salvaje', 'The Untamed Wilds', [
+    { craneo: { x: 1, t: 'X: puntos de venganza en la zona de victoria.' }, sectario: { x: 1, t: 'X: Lugares en juego, 5 como mucho.' }, tablilla: { x: 1, t: 'X: cartas en el mazo de Exploración, 5 como mucho.' }, primigenio: { v: -2, t: 'Si estás envenenado, es fallo automático.' } },
+    { craneo: { x: 1, t: 'X: 1 más los puntos de venganza en la zona de victoria.' }, sectario: { x: 1, t: 'X: Lugares en juego.' }, tablilla: { x: 1, t: 'X: cartas en el mazo de Exploración, 3 como mínimo.' }, primigenio: { v: -3, t: 'Si estás envenenado, es fallo automático.' } }]],
+  // La carta de Fácil / Normal en español pone «3» en el primigenio, sin el signo: es una errata.
+  ['El corazón de los ancianos', 'Heart of the Elders', [
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si estás en un Lugar Cueva.' }, sectario: { v: -2 }, tablilla: { v: -2, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -3 } },
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si estás en un Lugar Cueva.' }, sectario: { v: -3 }, tablilla: { v: -3, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -4 } }]],
   // El círculo roto
   ['Desaparición en la finca del Crepúsculo', 'Disappearance at the Twilight Estate', [
     { craneo: { v: -3 } },
@@ -91,8 +99,8 @@ const VALORES = [
     { craneo: { x: 1, t: 'X: la mitad de la perdición sobre Azathoth, hacia arriba y 2 como mínimo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2 }, primigenio: { v: -4 } },
     { craneo: { x: 1, t: 'X: la perdición sobre Azathoth, 2 como mínimo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -6 } }]],
 ];
-/** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante, o null si no la tenemos. */
+/** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante y «primera parte» detrás, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
-  const limpio = t => t.replace(/^(Prólogo|Prologue|[IVX\d]+(-[AB])?): /, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), n = limpio(nombre || '');
+  const limpio = t => t.replace(/^(Prólogo|Prologue|[IVX\d]+(-[AB])?): |, (primera parte|segunda parte|Part [12])$/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), n = limpio(nombre || '');
   return VALORES.find(([es, en]) => limpio(es) === n || limpio(en) === n)?.[2][dificultad > 1 ? 1 : 0] || null;
 }
