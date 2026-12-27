@@ -43,6 +43,7 @@ const TRAZO = {
 const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${TRAZO[n]}</svg>`;
 const boton = (a, n, t, x = '') => `<button class="ico" data-a="${a}" aria-label="${t}" title="${t}" ${x}>${ico(n)}</button>`;
 const FICHAS = [['+1', 'mas1'], ['0', '0'], ['−1', 'menos1'], ['−2', 'menos2'], ['−3', 'menos3'], ['−4', 'menos4'], ['−5', 'menos5'], ['−6', 'menos6'], ['−7', 'menos7'], ['−8', 'menos8'], ['Cráneo', 'craneo'], ['Sectario', 'sectario'], ['Tablilla', 'tablilla'], ['Primigenio', 'primigenio'], ['Fallo automático', 'fallo'], ['Símbolo arcano', 'arcano'], ['Bendición', 'bendicion'], ['Maldición', 'maldicion'], ['Escarcha', 'escarcha'], ['Sangre', 'sangre']]; // nombre y dibujo, en fichas/
+const SIMBOLOS = FICHAS.slice(10, 14); // valen lo que diga la carta de cada escenario; se apunta en la bolsa (bolsa.js) y se guarda en el escenario, en «simb»
 const CLASES = { guardian: [L`Guardián`, 'q', '#485870'], buscador: [L`Buscador`, 'e', '#a3682e'], rebelde: [L`Rebelde`, 't', '#3e6648'], mistico: [L`Místico`, 'w', '#7a405a'], superviviente: [L`Superviviente`, 'r', '#9e3c36'], neutral: [L`Neutral`, 'h', '#6d6460'] }; // nombre, letra de SimbolosArkham.ttf y color
 const ESTADOS = [L`En juego`, L`Muerto`, L`Loco`, L`Retirado`], DIFICULTAD = [L`Fácil`, L`Normal`, L`Difícil`, L`Experto`];
 
@@ -149,6 +150,10 @@ function escenario(c, id) {
     <h3 style="margin-top:22px">${L`Notas de este escenario`}</h3>${l.length ? listaNotas(l) : `<p class="suave">${L`Todavía no hay. Se dictan en «Notas».`}</p>`}
     <div class="fila"><button data-a="sube" data-e="${e.id}" data-d="-1"${i ? '' : ' disabled'}>${L`Subir`}</button><button data-a="sube" data-e="${e.id}" data-d="1"${i < c.escenarios.length - 1 ? '' : ' disabled'}>${L`Bajar`}</button><button data-a="borraEsc" data-e="${e.id}">${L`Borrar`}</button></div>`;
 }
+function apuntados(c, e) { // valor de los símbolos en este escenario
+  const s = e.simb || window.cartaDe?.(e.nombre, c.dificultad), l = SIMBOLOS.filter(([, k]) => s?.[k] && (Number.isInteger(s[k].v) || s[k].x)); if (!l.length) return `<p class="suave">${L`El valor de los símbolos en este escenario se apunta en «Sacar fichas».`}</p>`;
+  return `<p class="suave" style="margin-bottom:0">${L`Valor de los símbolos`}</p><div class="mini">${l.map(f => { const v = s[f[1]].v ?? null; return `<span title="${L(f[0])}">${disco(f)}${v === null ? 'X' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)}</span>`; }).join('')}</div>`;
+}
 function antes(c, id) { // lo que hay que repasar antes de jugar, en una pantalla
   const e = c.escenarios.find(x => x.id === id); if (!e) return `<p>${L`Este escenario ya no está.`}</p>`;
   const vivos = c.investigadores.filter(i => !i.estado), viva = n => !n.tachada, l = l => `<ul class="repaso">${l.map(n => `<li>${esc(n.texto)}</li>`).join('')}</ul>`;
@@ -159,7 +164,7 @@ function antes(c, id) { // lo que hay que repasar antes de jugar, en una pantall
     <h3>${L`Para recordar`}</h3>${camp.length ? l(camp) : `<p class="suave">${L`No hay notas de campaña sin tachar.`}</p>`}${suyas.length ? `<h3>${L`Notas de este escenario`}</h3>${l(suyas)}` : ''}
     <h3>${L`Investigadores`}</h3>${vivos.length ? `<ul class="repaso inv2">${vivos.map(i => `<li${CLASES[i.clase] ? ` style="--clase:${CLASES[i.clase][2]}"` : ''}><b>${CLASES[i.clase] ? `<i>${CLASES[i.clase][1]}</i> ` : ''}${esc(i.nombre)}${c.jefe === i.id ? ' ★' : ''}</b><span>${trauma(i) ? L`Trauma: ${trauma(i)}` : L`Sin traumas`} · ${L`${saldo(i.xp)} de experiencia sin gastar`}</span>${enMazo(i).length || i.historia ? `<span>${esc([...enMazo(i).map(x => x.nombre + (x.tipo === 'debilidad' ? ` (${CARTAS.debilidad.toLowerCase()})` : '')), i.historia].filter(Boolean).join(', '))}</span>` : ''}</li>`).join('')}</ul>` : `<p class="suave">${L`Todavía no hay investigadores.`}</p>`}
     ${vivos.length ? faltan.map(x => `<p class="falta">${L`Falta sumar la experiencia de ${`<a href="#/${c.id}/esc/${x.id}">${esc(nombreCorto(x))}</a>`}.`}</p>`).join('') : ''}
-    <h3>${L`Bolsa del caos`}</h3>${fichas.length ? `<div class="mini">${fichas.map(f => `<span title="${L(f[0])}">${disco(f)}× ${c.bolsa[f[0]]}</span>`).join('')}</div>${sacar(c, '')}` : `<p class="suave">${L`Está vacía.`}</p>`}
+    <h3>${L`Bolsa del caos`}</h3>${fichas.length ? `<div class="mini">${fichas.map(f => `<span title="${L(f[0])}">${disco(f)}× ${c.bolsa[f[0]]}</span>`).join('')}</div>${apuntados(c, e)}${sacar(c, '')}` : `<p class="suave">${L`Está vacía.`}</p>`}
     <button class="prim" data-a="empieza" data-e="${e.id}" style="width:100%;min-height:56px;margin-top:18px">${L`Empezar`}</button>`;
 }
 const opcionesEsc = (c, id) => `<option value="">${L`Ninguno en concreto`}</option>${c.escenarios.map(x => `<option value="${x.id}"${x.id === id ? ' selected' : ''}>${esc(nombreCorto(x))}</option>`).join('')}`;
@@ -372,7 +377,7 @@ async function elige() { // un campo de archivo sin tipo pide cámara y micrófo
 }
 const txt = v => typeof v === 'string' ? v : '', num = v => Math.max(0, Math.min(999, Math.round(+v) || 0)), ent = v => Math.max(-999, Math.min(999, Math.round(+v) || 0)), lista = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
 function sana(c) { // lo que viene de un archivo se copia campo a campo, con identificadores nuevos
-  const m = new Map(), escenarios = lista(c.escenarios).map(e => { const id = nuevoId(); m.set(e.id, id); return { id, nombre: txt(e.nombre) || L`Escenario`, int: !!e.int, hecho: !!e.hecho, resultado: txt(e.resultado), xp: num(e.xp), sumada: num(e.sumada) }; });
+  const m = new Map(), escenarios = lista(c.escenarios).map(e => { const id = nuevoId(); m.set(e.id, id); return { id, nombre: txt(e.nombre) || L`Escenario`, int: !!e.int, hecho: !!e.hecho, resultado: txt(e.resultado), xp: num(e.xp), sumada: num(e.sumada), ...(e.simb && typeof e.simb === 'object' ? { simb: Object.fromEntries(SIMBOLOS.map(([, k]) => [k, { v: Number.isInteger(e.simb[k]?.v) ? Math.max(-30, Math.min(10, e.simb[k].v)) : null, x: !!e.simb[k]?.x, o: !!e.simb[k]?.o }])) } : {}) }; });
   const investigadores = lista(c.investigadores).map(i => { const id = nuevoId(); m.set(i.id, id); return conMov({ id, nombre: txt(i.nombre), clase: Object.hasOwn(CLASES, i.clase) ? i.clase : '', jugador: txt(i.jugador), xp: ent(i.xp), mov: lista(i.mov).map(x => ({ id: nuevoId(), tipo: ['esc', 'gasto', 'extra'].includes(x.tipo) ? x.tipo : 'previa', esc: m.get(x.esc) || '', n: ent(x.n), txt: txt(x.txt) })).filter(x => x.n), fisico: num(i.fisico), mental: num(i.mental), estado: Math.min(3, num(i.estado)), mazo: txt(i.mazo), historia: txt(i.historia), estadoEsc: m.get(i.estadoEsc) || '', cartas: lista(i.cartas).filter(x => txt(x.nombre)).map(x => ({ id: nuevoId(), tipo: Object.hasOwn(CARTAS, x.tipo) ? x.tipo : 'apoyo', nombre: x.nombre, esc: m.get(x.esc) || '' })) }); });
   lista(c.escenarios).forEach((e, k) => { if (Array.isArray(e.jug)) escenarios[k].jug = e.jug.map(x => m.get(x)).filter(Boolean); if (+e.t) escenarios[k].t = +e.t; });
   return nombresAlDia({ id: nuevoId(), nombre: txt(c.nombre) || L`Campaña`, oficial: txt(c.oficial), dificultad: Math.min(3, num(c.dificultad)), tocada: Date.now(), ahora: m.get(c.ahora) || '', escenarios,

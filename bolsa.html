@@ -55,6 +55,22 @@ dialog p{margin:0 0 6px;color:var(--claro2);font-size:17px}
 .f img{width:40px;height:40px;margin-right:4px}
 .f b{flex:1;text-align:center;font-size:20px}
 .f button{width:44px;padding:0;font-size:22px;line-height:1}
+#bajo{display:flex;align-items:center;gap:8px;width:100%;max-width:620px;margin:0 auto;padding:8px 12px 0}
+#tira{flex:1;display:flex;align-items:center;gap:8px;height:44px}
+#tira img{width:32px;height:32px;flex:none}
+#tira>button.crece{display:flex;justify-content:space-around;align-items:center;padding:0 4px;background:none}
+#tira button span{display:flex;align-items:center;gap:5px;font-size:19px;font-weight:700}
+.crece{flex:1}
+#mini{overflow:hidden} #mini img{width:100%;height:100%;object-fit:cover;display:block} [hidden]{display:none!important}
+select{font:inherit;color:inherit;width:100%;min-height:44px;padding:4px 10px;border:1px solid #6b5a35;border-radius:9px;background:var(--panel)}
+.s{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid #6b5a3566}
+.s img{width:44px;height:44px} :is(#tira,.s) .paso{display:flex;align-items:center}
+.s p{grid-column:1/-1;margin:0}
+.ops{grid-column:1/-1;display:flex;gap:8px} .ops button{flex:1;font-size:17px;padding:4px 6px}
+.ops [aria-pressed=true]{background:var(--sangre);border-color:var(--oro);color:#fff6df;font-weight:700}
+.dos{display:flex;flex-wrap:wrap;gap:8px} .dos button{flex:1 1 40%}
+#ve{display:block;width:100%;padding:4px;margin-bottom:8px;background:none} #ve img{display:block;max-width:100%;max-height:200px;margin:auto}
+#carta{max-height:98dvh} #grande{overflow:auto;max-height:82dvh;cursor:zoom-in} #grande img{display:block;max-width:100%;max-height:82dvh;margin:auto} #grande.cerca{cursor:zoom-out} #grande.cerca img{max-width:none;max-height:none;width:200%}
 #mas{display:flex;align-items:center;gap:8px;width:100%;max-width:620px;margin:0 auto;padding:8px 12px 0}
 #mas>span{color:var(--claro2);font-size:17px}
 #mas .paso{display:flex;align-items:center;margin-right:auto}
@@ -86,6 +102,7 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
   <div id="dicho"><div id="sale" aria-live="polite"></div><div id="pista"></div></div>
   <div id="mesa"><canvas id="c" tabindex="0" role="button" data-l="Bolsa del caos. Con el teclado, Intro saca una ficha."></canvas>
     <button id="vestir" class="ico" data-l="Elegir la bolsa"><svg viewBox="0 0 24 24"><path d="M8.500 8C4 12 4 20.500 8 20.500h8c4 0 4-8.500-.5-12.500zM8.500 8h7M9 8L7 3.500h10L15 8M12 12v5M9.500 14.500h5"/></svg></button></div>
+  <div id="bajo"><div id="tira"></div><button id="mini" class="ico" hidden data-l="Ver la foto de la carta"><img alt=""></button></div>
   <button id="selladas" hidden></button>
   <div id="mas"><span id="tg" data-t>Sacar de golpe</span><div class="paso" role="group" aria-labelledby="tg"><button id="menos" data-l="Una menos">−</button><b id="cuantas" aria-live="polite">1</b><button id="una" data-l="Una más">+</button></div><button id="sellar" data-t>Sellar</button></div>
   <footer><span id="cuenta"></span><button id="devolver">Devolver</button></footer>
@@ -100,6 +117,23 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
   <div class="fila"><h2 id="tr" data-t>Elegir la bolsa</h2><button id="colgar" data-t>Listo</button></div>
   <div id="telas"></div>
 </dialog>
+<dialog id="valores" aria-labelledby="tv">
+  <div class="fila"><h2 id="tv" data-t>Valor de los símbolos</h2><button id="hecho" data-t>Listo</button></div>
+  <label id="donde"><span data-t>Escenario</span><select id="cual"></select></label>
+  <p id="queescribo" style="margin-top:8px"></p>
+  <div id="cuatro"></div>
+  <button id="limpia" data-t>Borrar los valores</button>
+  <h3 data-t>Foto de la carta</h3>
+  <button id="ve" hidden data-l="Ver la foto de la carta"><img alt=""></button>
+  <div class="dos"><button id="camara" data-t>Hacer una foto</button><button id="galeria" data-t>Elegir una imagen</button><button id="quita" hidden data-t>Borrar la foto</button></div>
+  <p id="avisofoto" role="status"></p>
+  <p data-t>Para tenerla a la vista al jugar. Se queda en este móvil y no va en las copias.</p>
+  <input id="archivo" type="file" accept="image/*" hidden>
+</dialog>
+<dialog id="carta" aria-labelledby="tf">
+  <div class="fila"><h2 id="tf" data-t>Carta de escenario</h2><button id="guardada" data-t>Listo</button></div>
+  <div id="grande" hidden><img alt=""></div>
+</dialog>
 <dialog id="cera" aria-labelledby="tc">
   <div class="fila"><h2 id="tc" data-t>Sellar fichas</h2><button id="cierra" data-t>Listo</button></div>
   <p data-t>Una ficha sellada queda fuera de la bolsa hasta que la liberes.</p>
@@ -107,6 +141,7 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
 </dialog>
 <script src="idiomas.js"></script>
 <script src="bolsas.js"></script>
+<script src="valores.js"></script>
 <script src="bolsa.js"></script>
 </body>
 </html>

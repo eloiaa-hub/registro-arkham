@@ -6,7 +6,7 @@ El registro de tus campañas de *Arkham Horror: El juego de cartas*, en el móvi
 
 - Notas dictadas con el micrófono o escritas, de toda la campaña o de un solo escenario.
 - Investigadores con su clase, sus traumas y un historial de la experiencia ganada y gastada.
-- Bolsa del caos para jugar, con las fichas de la campaña: se mete la mano o se agita, se sacan varias de golpe y se sellan fichas. El sorteo no depende del gesto, y hay siete diseños de bolsa. También se abre suelta, sin campaña, desde la pantalla inicial.
+- Bolsa del caos para jugar, con las fichas de la campaña: se mete la mano o se agita, se sacan varias de golpe y se sellan fichas. El sorteo no depende del gesto, y hay siete diseños de bolsa. En cada escenario se apunta cuánto valen el cráneo, el sectario, la tablilla y el primigenio, y el total los cuenta; también se puede guardar una foto de la carta, que no sale del móvil. También se abre suelta, sin campaña, desde la pantalla inicial.
 - Un resumen «Antes de empezar» para cada escenario.
 - Cartas de historia de cada investigador: apoyos ganados, debilidades y cartas perdidas.
 - Crónica de la campaña en PDF, para compartirla con el grupo al acabar.
@@ -20,7 +20,7 @@ Todo se guarda en tu navegador y no se envía a ningún sitio. Guarda una copia 
 
 ## Archivos
 
-Es una página sin dependencias ni pasos de construcción: `index.html` (página y estilos), `app.js` (el programa), `bolsa.html` y `bolsa.js` (la bolsa del caos para jugar), `bolsas.js` (sus diseños), `idiomas.js` (textos en inglés y valenciano), `campanas.js` (campañas y escenarios) y `sw.js` (uso sin conexión). Para probarla en tu ordenador, abre un servidor en la carpeta: `python -m http.server`.
+Es una página sin dependencias ni pasos de construcción: `index.html` (página y estilos), `app.js` (el programa), `bolsa.html` y `bolsa.js` (la bolsa del caos para jugar), `bolsas.js` (sus diseños), `idiomas.js` (textos en inglés y valenciano), `campanas.js` (campañas y escenarios), `valores.js` (valor de los símbolos en cada escenario) y `sw.js` (uso sin conexión). Para probarla en tu ordenador, abre un servidor en la carpeta: `python -m http.server`.
 
 ## Licencias
 
