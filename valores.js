@@ -23,7 +23,7 @@ const VALORES = [
     { craneo: { x: 1, t: 'X: Progenies de Yog-Sothoth en juego.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0, x: 1, t: '0 si quitas todas las pistas de una Progenie de Yog-Sothoth en juego; si no, −4.' }, primigenio: { v: -3 } },
     null]],
   ['Donde aguarda la perdición', 'Where Doom Awaits', [
-    null,
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si estás en un Lugar Alterado.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2, x: 1, t: '−2, o −4 si está en juego el plan 2.' }, primigenio: { x: 1, t: 'X: el coste total de las 2 primeras cartas de tu mazo, que se descartan.' } },
     { craneo: { v: -2, x: 1, t: '−2, o −5 si estás en un Lugar Alterado.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3, t: 'Con el plan 2 en juego, es fallo automático.' }, primigenio: { x: 1, t: 'X: el coste total de las 3 primeras cartas de tu mazo, que se descartan.' } }]],
   ['Perdidos en el tiempo y el espacio', 'Lost in Time and Space', [
     { craneo: { x: 1, t: 'X: Lugares Extradimensionales en juego, 5 como mucho.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { x: 1, t: 'X: el velo de tu Lugar.' } },
