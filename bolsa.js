@@ -79,7 +79,7 @@ const img = {}; for (const k of ORDEN) { const i = img[k] = new Image(); i.onloa
 const logo = new Image(); logo.onload = () => { if (W) { pinta_fijos(); despierta(); } }; logo.src = 'bolsa-logo.webp';   // Castelló Tenebrós en un solo color, estampado en la tela
 
 function mide() {
-  const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const r = cv.getBoundingClientRect(); if (r.width < 120 || r.height < 120) return;
   W = r.width; H = r.height; D = Math.min(devicePixelRatio || 1, 3); cv.width = W * D; cv.height = H * D;
   const bw = Math.min(W * .88, 430, H * .95), my = H * .47 + 20, by = H - 6;
   B = { cx: W / 2, w: bw, n: bw * .33, my, by, h: by - my, x0: W / 2 - bw / 2 + 20, x1: W / 2 + bw / 2 - 20, y0: my + 34, y1: by - 20 };
@@ -267,7 +267,8 @@ const enBolsa = (x, y) => y > B.my - 26 && Math.abs(x - B.cx) < B.w / 2 + 12;
 const llevada = () => dedo?.tipo === 'ficha' && dedo.t.cara && !dedo.t.vuelve && dedo.camino >= 9, sobreBolsa = () => llevada() && enBolsa(dedo.x, dedo.y);
 const donde = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 cv.addEventListener('pointerdown', e => {
-  if (dedo) return; audio(); try { cv.setPointerCapture(e.pointerId); } catch {}
+  if (dedo) { if (!e.isPrimary) return; corta(); } // si llega otro primer dedo, el anterior se perdió por el camino
+  audio(); try { cv.setPointerCapture(e.pointerId); } catch {}
   const [x, y] = donde(e), t = fuera.findLast(t => !t.vuelve && !t.vuelo && Math.hypot(t.x - x, t.y - y) < Math.max(t.r, 24));
   dedo = { id: e.pointerId, x, y, x0: x, y0: y, v: 0, camino: 0, quieto: 0, tactil: e.pointerType !== 'mouse' };
   if (t) { dedo.tipo = 'ficha'; dedo.t = t; dedo.dx = t.x - x; dedo.dy = t.y - y; }
@@ -293,7 +294,9 @@ const suelta = e => {
   }
   textos(); despierta();
 };
-cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta); cv.addEventListener('lostpointercapture', suelta); cv.addEventListener('contextmenu', e => e.preventDefault());
+/** Suelta lo que se llevara, por si el sistema se ha quedado con el dedo (un aviso, cambiar de aplicación…). */
+const corta = () => dedo && suelta({ pointerId: dedo.id, type: 'pointercancel' });
+addEventListener('blur', corta); cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta); cv.addEventListener('lostpointercapture', suelta); cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); audio(); if (dentro.length && !fuera.some(t => t.vuelo) && !dedo) { aviso = ''; baraja(); saltan(azar(dentro.length)); } } });
 
 function mueveMano(dt) {
@@ -385,10 +388,10 @@ function textos() {
 let marco = 0, previo = 0, calma = 0;
 function despierta() { calma = 0; if (!marco) { previo = performance.now(); marco = requestAnimationFrame(paso); } }
 function paso(t) {
-  const dt = limita((t - previo) / 1000, .004, .034); previo = t; let vivo = mueveMano(dt); vivo = mueveSaco(dt) || vivo; vivo = muevePuestas(dt) || vivo; vivo = fisica(dt) > .12 || vivo;
+  marco = 0; const dt = limita((t - previo) / 1000, .004, .034); previo = t; let vivo = mueveMano(dt); vivo = mueveSaco(dt) || vivo; vivo = muevePuestas(dt) || vivo; vivo = fisica(dt) > .12 || vivo;
   if (W) dibuja(); calma = vivo ? 0 : calma + 1; marco = calma < 25 && !document.hidden ? requestAnimationFrame(paso) : 0;
 }
-document.addEventListener('visibilitychange', () => document.hidden || despierta());
+document.addEventListener('visibilitychange', () => document.hidden ? corta() : despierta());
 
 // ---------- movimiento del móvil ----------
 const movil = { va: false, n: 0, sx: 0, sy: 0, sz: 0 }, tactil = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches,

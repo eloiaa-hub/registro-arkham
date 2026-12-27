@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title data-t>Bolsa del caos</title>
 <link rel="icon" type="image/png" href="icono-192.png">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1210">
 <style>
 @font-face{font-family:Crimson;src:url(fuentes/CrimsonPro-Regular.ttf)}
@@ -14,7 +14,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--noche);color:var(--claro);font:18px/1.35 Crimson,Georgia,serif;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-#app{height:100%;height:100dvh;display:flex;flex-direction:column}
+#app{height:100%;display:flex;flex-direction:column;overflow-y:auto} #app>*{flex-shrink:0}
 h1,h2{font-family:Teutonic,serif;font-weight:400;line-height:1.1;margin:0;color:#f3e8cb}
 h1{flex:1;font-size:1.55rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0}
 a{color:inherit}
@@ -23,7 +23,7 @@ button{font:inherit;color:inherit;min-height:44px;padding:4px 14px;border:1px so
 button:disabled{opacity:.4;cursor:default}
 :is(button,canvas):focus-visible{outline:3px solid var(--oro);outline-offset:-3px}
 header,footer,#modos,#dicho{width:100%;max-width:620px;margin:0 auto;padding:0 12px}
-header{display:flex;align-items:center;gap:8px;padding-top:8px;padding-bottom:8px}
+header{display:flex;align-items:center;gap:8px;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
 .ico[hidden]{display:none!important}
 .ico{width:44px;height:44px;flex:none;padding:0;display:grid;place-items:center}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -36,16 +36,16 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 #sale{font:1.6rem/1.1 Teutonic,serif;color:#f3e8cb}
 #sale:empty{display:none}
 #pista{color:var(--claro2);font-size:17px;line-height:1.2;text-wrap:balance}
-#mesa{flex:1;min-height:0;position:relative}
+#mesa{flex:1 0 190px;position:relative} /* con el móvil tumbado no cabe todo: se desliza */
 #vestir{position:absolute;right:max(6px,calc(50% - 306px));bottom:6px;border-radius:50%;background:#0c1210cc}
 #telas{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 #telas button{display:flex;flex-direction:column;align-items:center;padding:8px 6px 10px;font-size:17px;line-height:1.15}
 #telas [aria-pressed=true]{border-color:var(--oro);box-shadow:inset 0 0 0 2px var(--oro);color:#fff6df;font-weight:700}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
-footer{display:flex;align-items:center;gap:8px;padding-top:8px;padding-bottom:10px}
+footer{display:flex;align-items:center;gap:8px;padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 #cuenta{flex:1;color:var(--claro2);font-size:17px}
 #devolver{background:var(--sangre);border-color:var(--oro);color:#fff6df;font-weight:700}
-dialog{width:min(620px,100%);max-width:none;max-height:92dvh;margin:auto auto 0;padding:14px 16px 20px;overflow-y:auto;overscroll-behavior:contain;color:var(--claro);background:#121a17;border:1px solid var(--oro);border-bottom:0;border-radius:16px 16px 0 0}
+dialog{width:min(620px,100%);max-width:none;max-height:92dvh;margin:auto auto 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;color:var(--claro);background:#121a17;border:1px solid var(--oro);border-bottom:0;border-radius:16px 16px 0 0}
 dialog::backdrop{background:#000a}
 .fila{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 dialog p{margin:0 0 6px;color:var(--claro2);font-size:17px}
@@ -86,6 +86,7 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
 .elige button{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;min-height:56px}
 .elige img{width:44px;height:44px}
 .f.cero img{opacity:.35}.f.cero b{color:#8f8668}
+@media(max-width:385px){h1{font-size:1.2rem}}
 @media(max-height:520px){#dicho{height:52px}#sale{font-size:1.25rem}}
 </style>
 </head>
