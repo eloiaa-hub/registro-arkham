@@ -37,6 +37,31 @@ const VALORES = [
   ['Perdidos en el tiempo y el espacio', 'Lost in Time and Space', [
     { craneo: { x: 1, t: 'X: Lugares Extradimensionales en juego, 5 como mucho.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { x: 1, t: 'X: el velo de tu Lugar.' } },
     { craneo: { x: 1, t: 'X: Lugares Extradimensionales en juego.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -5 }, primigenio: { x: 1, t: 'X: el doble del velo de tu Lugar.' } }]],
+  // El camino a Carcosa
+  ['Se cierra el telón', 'Curtain Call', [
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si tienes 3 de horror o más.' }, sectario: { v: -4 }, tablilla: { v: -4 }, primigenio: { v: -4 } },
+    { craneo: { x: 1, t: 'X: tu horror, 1 como mínimo.' }, sectario: { v: -5 }, tablilla: { v: -5 }, primigenio: { v: -5 } }]],
+  ['El Último Rey', 'The Last King', [
+    { craneo: { v: 0, o: 1 }, sectario: { v: -2 }, tablilla: { v: -4 }, primigenio: { x: 1, t: 'X: el velo de tu Lugar.' } },
+    { craneo: { v: 0, o: 1 }, sectario: { v: -3 }, tablilla: { v: -4 }, primigenio: { x: 1, t: 'X: el velo de tu Lugar.' } }]],
+  ['Ecos del pasado', 'Echoes of the Past', [
+    { craneo: { x: 1, t: 'X: la perdición del enemigo que más tenga.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -2 } },
+    { craneo: { x: 1, t: 'X: toda la perdición sobre enemigos en juego.' }, sectario: { v: -4 }, tablilla: { v: -4 }, primigenio: { v: -4 } }]],
+  ['El juramento inconfesable', 'The Unspeakable Oath', [
+    { craneo: { v: -1 }, sectario: { x: 1, t: 'X: tu horror.' }, tablilla: { x: 1, t: 'X: el velo básico de tu Lugar.' }, primigenio: { v: 0, t: '0 si pones un Monstruo bajo el mazo de Acto; si no, fallo automático.' } },
+    { craneo: { v: 0, o: 1, t: 'Saca otra ficha, solo una vez por prueba.' }, sectario: { x: 1, t: 'X: tu horror.' }, tablilla: { x: 1, t: 'X: el velo básico de tu Lugar.' }, primigenio: { v: 0, t: '0 si pones un Monstruo bajo el mazo de Acto; si no, fallo automático.' } }]],
+  ['El Fantasma de la Verdad', 'A Phantom of Truth', [
+    { craneo: { x: 1, t: 'X: toda la perdición en juego, 5 como mucho.' }, sectario: { v: -2 }, tablilla: { v: -3 }, primigenio: { v: -2 } },
+    { craneo: { x: 1, t: 'X: toda la perdición en juego.' }, sectario: { v: -2 }, tablilla: { v: -4 }, primigenio: { v: -3 } }]],
+  ['La máscara pálida', 'The Pallid Mask', [
+    { craneo: { x: 1, t: 'X: Lugares de distancia hasta el Lugar inicial, 5 como mucho.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: Lugares de distancia hasta el Lugar inicial.' }, sectario: { v: -3 }, tablilla: { v: -3 }, primigenio: { v: -4 } }]],
+  ['Surgen estrellas negras', 'Black Stars Rise', [
+    { craneo: { x: 1, t: 'X: la perdición del plan en juego que más tenga.' }, sectario: { v: 0, o: 1, t: 'Fallo automático si atacas o intentas evitar a un enemigo con perdición; si no, saca otra ficha.' }, tablilla: { v: 0, o: 1 }, primigenio: { v: -2 } },
+    { craneo: { x: 1, t: 'X: toda la perdición sobre planes en juego.' }, sectario: { v: 0, o: 1, t: 'Fallo automático si hay un enemigo con perdición en tu Lugar; si no, saca otra ficha.' }, tablilla: { v: 0, o: 1 }, primigenio: { v: -3 } }]],
+  ['Penumbrosa Carcosa', 'Dim Carcosa', [
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si no te queda cordura.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: tu horror.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -5 }, primigenio: { v: -5 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número delante, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
