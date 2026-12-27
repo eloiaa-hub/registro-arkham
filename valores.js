@@ -50,6 +50,12 @@ const VALORES = [
   ['La máscara pálida', 'The Pallid Mask', [
     { craneo: { x: 1, t: 'X: Lugares de distancia hasta el Lugar inicial, 5 como mucho.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: Lugares de distancia hasta el Lugar inicial.' }, sectario: { v: -3 }, tablilla: { v: -3 }, primigenio: { v: -4 } }]],
+  ['Surgen estrellas negras', 'Black Stars Rise', [
+    { craneo: { x: 1, t: 'X: la perdición del plan en juego que más tenga.' }, sectario: { v: 0, o: 1, t: 'Fallo automático si atacas o intentas evitar a un enemigo con perdición; si no, saca otra ficha.' }, tablilla: { v: 0, o: 1 }, primigenio: { v: -2 } },
+    { craneo: { x: 1, t: 'X: toda la perdición sobre planes en juego.' }, sectario: { v: 0, o: 1, t: 'Fallo automático si hay un enemigo con perdición en tu Lugar; si no, saca otra ficha.' }, tablilla: { v: 0, o: 1 }, primigenio: { v: -3 } }]],
+  ['Penumbrosa Carcosa', 'Dim Carcosa', [
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si no te queda cordura.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: tu horror.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -5 }, primigenio: { v: -5 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número delante, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
