@@ -13,6 +13,12 @@ const VALORES = [
     { craneo: { x: 1, t: 'X: enemigos Monstruo en juego.' }, sectario: { v: -2 }, tablilla: { v: -3 }, primigenio: { v: -5, t: 'Si hay un enemigo Primigenio en juego, saca otra ficha.' } },
     { craneo: { v: -3 }, sectario: { v: -4 }, tablilla: { v: -5 }, primigenio: { v: -7, t: 'Si hay un enemigo Primigenio en juego, saca otra ficha.' } }]],
   // El legado de Dunwich
+  ['Actividad extracurricular', 'Extracurricular Activity', [
+    { craneo: { v: -1 }, sectario: { v: -1, x: 1, t: '−1, o −3 con 10 cartas o más en tu pila de descartes.' }, primigenio: { x: 1, t: 'X: el coste total de las 2 primeras cartas de tu mazo, que se descartan.' } },
+    { craneo: { v: -2 }, sectario: { v: -1, x: 1, t: '−1, o −5 con 10 cartas o más en tu pila de descartes.' }, primigenio: { x: 1, t: 'X: el coste total de las 3 primeras cartas de tu mazo, que se descartan.' } }]],
+  ['La casa siempre gana', 'The House Always Wins', [
+    { craneo: { v: -2, x: 1, t: '−2, o 0 si gastas 2 recursos.' }, sectario: { v: -3 }, tablilla: { v: -2 } },
+    { craneo: { v: -3, x: 1, t: '−3, o 0 si gastas 3 recursos.' }, sectario: { v: -3 }, tablilla: { v: -2 } }]],
   ['El museo Miskatonic', 'The Miskatonic Museum', [
     { craneo: { v: -1, x: 1, t: '−1, o −3 si el Horrendo cazador está en tu Lugar.' }, sectario: { v: -1 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
     { craneo: { v: -2, x: 1, t: '−2, o −4 si el Horrendo cazador está en tu Lugar.' }, sectario: { v: -3 }, tablilla: { v: -4 }, primigenio: { v: -5 } }]],
