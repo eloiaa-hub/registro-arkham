@@ -79,6 +79,10 @@ const VALORES = [
   ['El corazón de los ancianos', 'Heart of the Elders', [
     { craneo: { v: -1, x: 1, t: '−1, o −3 si estás en un Lugar Cueva.' }, sectario: { v: -2 }, tablilla: { v: -2, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -3 } },
     { craneo: { v: -2, x: 1, t: '−2, o −4 si estás en un Lugar Cueva.' }, sectario: { v: -3 }, tablilla: { v: -3, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -4 } }]],
+  // La carta de Difícil / Experto en español pone «2» en el sectario y el primigenio, sin el signo: es una errata.
+  ['La Ciudad de los Archivos', 'The City of Archives', [
+    { craneo: { v: -1, x: 1, t: '−1, o −3 con 5 cartas o más en la mano.' }, sectario: { v: -2 }, tablilla: { v: -3 }, primigenio: { v: -2 } },
+    { craneo: { v: -2, t: 'Con 5 cartas o más en la mano, es fallo automático.' }, sectario: { v: -2 }, tablilla: { v: -3 }, primigenio: { v: -2 } }]],
   ['Las profundidades de Yoth', 'The Depths of Yoth', [
     { craneo: { x: 1, t: 'X: el nivel de profundidad actual.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0, o: 1 }, primigenio: { v: -2, t: 'Con 3 puntos de venganza o más en la zona de victoria, es fallo automático.' } },
     { craneo: { x: 1, t: 'X: el nivel de profundidad actual.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0, o: 1 }, primigenio: { v: -4, t: 'Con 3 puntos de venganza o más en la zona de victoria, es fallo automático.' } }]],
