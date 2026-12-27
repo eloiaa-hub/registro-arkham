@@ -145,6 +145,16 @@ const VALORES = [
   ['Tejedora del cosmos', 'Weaver of the Cosmos', [
     { craneo: { x: 1, t: 'X: la perdición del Lugar en juego que más tenga.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0 }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: toda la perdición sobre Lugares en juego.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -1 }, primigenio: { v: -4 } }]],
+  // Vástagos de la sangre
+  ['Río de sangre', 'River of Blood', [
+    { craneo: { x: 1, t: 'X: el número del plan en curso.' }, tablilla: { v: -2 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: el número del plan en curso más 1.' }, tablilla: { v: -3 }, primigenio: { v: -4 } }]],
+  ['New Horizons', 'New Horizons', [
+    { craneo: { x: 1, t: 'X: el número del acto en curso.' }, sectario: { v: -1, t: 'Si tienes una Sangre sellada en ti, saca otra ficha.' }, tablilla: { v: -3, x: 1, t: '−3, o −5 si tienes una Sangre sellada en ti.' }, primigenio: { v: -4 } },
+    { craneo: { x: 1, t: 'X: el número del acto en curso más 1.' }, sectario: { v: -2, t: 'Si tienes una Sangre sellada en ti, saca otra ficha.' }, tablilla: { v: -3, t: 'Si tienes una Sangre sellada en ti, es fallo automático.' }, primigenio: { v: -4 } }]],
+  ['Dinero de sangre', 'Blood Money', [
+    { craneo: { x: 1, t: 'X: 1 más las Sangres selladas en ti.' }, sectario: { v: -2 }, tablilla: { v: -3 }, primigenio: { v: -4 } },
+    { craneo: { x: 1, t: 'X: 2 más las Sangres selladas en ti.' }, sectario: { v: -3 }, tablilla: { v: -4 }, primigenio: { v: -5 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante y «primera parte» detrás, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
