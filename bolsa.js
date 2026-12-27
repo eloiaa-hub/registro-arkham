@@ -1,4 +1,5 @@
 // Bolsa del caos de una campaña: bolsa.html#<id de la campaña>. Dos gestos, «Meter la mano» y «Agitar la bolsa».
+// Sin nada detrás de bolsa.html es la bolsa suelta, que no es de ninguna campaña: sus fichas se guardan en arkham.registro.bolsa, en «suelta».
 // Las fichas son las de la campaña (clave arkham.registro, ver app.js). Lo que hay en la mesa y lo sellado se guarda aparte, en arkham.registro.bolsa.
 // El sorteo no depende del gesto: antes de cada extracción se barajan las fichas con crypto (ver baraja()).
 (() => {
@@ -26,17 +27,21 @@ const TOPE = 60;
 
 // ---------- campaña y estado guardado ----------
 const NOMBRE = { mas1: '+1', 0: '0', menos1: '−1', menos2: '−2', menos3: '−3', menos4: '−4', menos5: '−5', menos6: '−6', menos7: '−7', menos8: '−8', craneo: 'Cráneo', sectario: 'Sectario', tablilla: 'Tablilla', primigenio: 'Primigenio', fallo: 'Fallo automático', arcano: 'Símbolo arcano', bendicion: 'Bendición', maldicion: 'Maldición', escarcha: 'Escarcha', sangre: 'Sangre' }; // cómo las guarda el registro
-const ID = location.hash.slice(1), campana = lee(CLAVE, null)?.campanas?.find(c => c.id === ID), aparte = lee(APARTE, {});
-if (!campana) { location.replace('./'); return; }
-$('volver').href = `./#/${ID}/bolsa`;
-const S = { bolsa: Object.fromEntries(ORDEN.map(k => [k, campana.bolsa?.[NOMBRE[k]] || 0])), modo: aparte.modo === 'agitar' ? 'agitar' : 'mano', sonido: aparte.sonido !== false, selladas: [] };
+// Bolsas iniciales de «La noche de la zelote», para montar la suelta de un toque
+const SIMB = { craneo: 2, sectario: 1, tablilla: 1, fallo: 1, arcano: 1 }, NIVELES = [
+  [L`Fácil`, { mas1: 2, 0: 3, menos1: 3, menos2: 2, ...SIMB }], [L`Normal`, { mas1: 1, 0: 2, menos1: 3, menos2: 2, menos3: 1, menos4: 1, ...SIMB }],
+  [L`Difícil`, { 0: 3, menos1: 2, menos2: 2, menos3: 2, menos4: 1, menos5: 1, ...SIMB }], [L`Experto`, { 0: 1, menos1: 2, menos2: 2, menos3: 2, menos4: 2, menos5: 1, menos6: 1, menos8: 1, ...SIMB }]];
+const ID = location.hash.slice(1), sinCampana = !ID, campana = lee(CLAVE, null)?.campanas?.find(c => c.id === ID), aparte = lee(APARTE, {});
+if (!campana && !sinCampana) { location.replace('./'); return; }
+$('volver').href = sinCampana ? './' : `./#/${ID}/bolsa`;
+const S = { bolsa: Object.fromEntries(ORDEN.map(k => [k, (sinCampana ? (aparte.suelta || NIVELES[1][1])[k] : campana.bolsa?.[NOMBRE[k]]) || 0])), modo: aparte.modo === 'agitar' ? 'agitar' : 'mano', sonido: aparte.sonido !== false, selladas: [] };
 /** Guarda la mesa, y solo si ha cambiado la bolsa, también la campaña (se vuelve a leer para no pisar nada del registro). */
 function guarda(bolsa) {
   try {
-    if (bolsa) { const D = lee(CLAVE, null), c = D?.campanas.find(c => c.id === ID); if (c) { c.bolsa = Object.fromEntries(ORDEN.filter(k => S.bolsa[k]).map(k => [NOMBRE[k], S.bolsa[k]])); c.tocada = Date.now(); localStorage.setItem(CLAVE, JSON.stringify(D)); } }
-    const vivas = new Set((lee(CLAVE, null)?.campanas || []).map(c => c.id)), mesas = Object.fromEntries(Object.entries(lee(APARTE, {}).mesas || {}).filter(([id]) => vivas.has(id)));
+    if (bolsa && !sinCampana) { const D = lee(CLAVE, null), c = D?.campanas.find(c => c.id === ID); if (c) { c.bolsa = Object.fromEntries(ORDEN.filter(k => S.bolsa[k]).map(k => [NOMBRE[k], S.bolsa[k]])); c.tocada = Date.now(); localStorage.setItem(CLAVE, JSON.stringify(D)); } }
+    const vivas = new Set(['', ...(lee(CLAVE, null)?.campanas || []).map(c => c.id)]), a = lee(APARTE, {}), mesas = Object.fromEntries(Object.entries(a.mesas || {}).filter(([id]) => vivas.has(id)));
     mesas[ID] = { fuera: fuera.filter(t => !t.vuelve).map(t => ({ k: t.k, cara: t.cara, ign: t.ign, lote: t.lote })), selladas: S.selladas };
-    localStorage.setItem(APARTE, JSON.stringify({ modo: S.modo, sonido: S.sonido, mesas }));
+    localStorage.setItem(APARTE, JSON.stringify({ modo: S.modo, sonido: S.sonido, suelta: sinCampana ? S.bolsa : a.suelta, mesas }));
   } catch { aviso = L`No se ha podido guardar: el móvil no deja más sitio. Guarda una copia.`; }
 }
 
@@ -403,6 +408,11 @@ function panel() {
 $('fichas').onclick = e => { const b = e.target.closest('button'); if (!b) return; const { k, d } = b.dataset; audio();
   if (d > 0) { S.bolsa[k]++; dentro.push(nueva(k, B.cx, B.y0 + 20)); } else { const i = dentro.findIndex(t => t.k === k); if (i < 0) return; S.bolsa[k]--; dentro.splice(i, 1); }
   clac(.4); aviso = ''; radio(); guarda(true); panel(); textos(); despierta(); $('fichas').querySelector(`[data-k="${k}"][data-d="${d}"]:not(:disabled)`)?.focus(); };
+if (sinCampana) {
+  $('dequien').textContent = L`Esta bolsa no es de ninguna campaña. Para empezar, pon la de «La noche de la zelote»:`; $('niveles').hidden = false;
+  $('niveles').innerHTML = NIVELES.map(([n], i) => `<button data-i="${i}">${n}</button>`).join('') + `<button data-i="-1">${L`Vaciar`}</button>`;
+  $('niveles').onclick = e => { const i = e.target.dataset.i; if (!i) return; const n = NIVELES[i]?.[1] || {}; for (const k of ORDEN) S.bolsa[k] = n[k] || 0; fuera = []; S.selladas = []; cuantas = 1; aviso = ''; llena(); coloca(); guarda(); panel(); textos(); despierta(); };
+}
 $('editar').onclick = () => { if (dedo || fuera.some(t => t.vuelo || t.vuelve)) return; panel(); $('panel').showModal(); };
 $('cerrar').onclick = () => $('panel').close();
 $('panel').onclick = e => { if (e.target === $('panel')) $('panel').close(); };
@@ -433,6 +443,7 @@ $('cera').onclick = e => { if (e.target === $('cera')) $('cera').close(); };
   fuera = (m.fuera || []).filter(t => cabe(t.k)).map((t, i) => ({ k: t.k, cara: !!t.cara, ign: !!t.ign, lote: t.lote ?? i, ang: t.cara ? Math.PI : 0, meta: t.cara ? Math.PI : 0, eje: 0, brillo: 0, x: 0, y: 0, r: 20 }));
 }
 lote = Math.max(0, ...fuera.map(t => t.lote)); llena(); coloca(true); verSonido(); modo(S.modo);
+if (sinCampana && !aparte.suelta) { aviso = L`Es la bolsa Normal de «La noche de la zelote». Cámbiala en «Fichas».`; textos(); }
 new ResizeObserver(mide).observe(cv);
 $('volver').onclick = e => { if (history.length > 1 && document.referrer.startsWith(location.origin)) { e.preventDefault(); history.back(); } }; // atrás de verdad, para no alargar el historial
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); addEventListener('hashchange', () => location.reload());
