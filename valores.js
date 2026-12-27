@@ -81,6 +81,12 @@ const VALORES = [
   ['Unión y desilusión', 'Union and Disillusion', [
     { craneo: { v: -2, t: 'En una acción Círculo, saca otra ficha.' }, sectario: { v: -3 }, tablilla: { v: -3 }, primigenio: { v: -3 } },
     { craneo: { v: -3, t: 'En una acción Círculo, saca otra ficha.' }, sectario: { v: -4 }, tablilla: { v: -4 }, primigenio: { v: -4 } }]],
+  ['En las garras del caos', 'In the Clutches of Chaos', [
+    { craneo: { x: 1, t: 'X: perdición y brechas en tu Lugar.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: 1 más la perdición y las brechas en tu Lugar.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -4 } }]],
+  ['Ante el trono negro', 'Before the Black Throne', [
+    { craneo: { x: 1, t: 'X: la mitad de la perdición sobre Azathoth, hacia arriba y 2 como mínimo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2 }, primigenio: { v: -4 } },
+    { craneo: { x: 1, t: 'X: la perdición sobre Azathoth, 2 como mínimo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -6 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
