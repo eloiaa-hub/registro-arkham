@@ -86,6 +86,11 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
 .elige button{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;min-height:56px}
 .elige img{width:44px;height:44px}
 .f.cero img{opacity:.35}.f.cero b{color:#8f8668}
+/* controles de debajo de la mesa: pequeños a la vista, con la zona de toque algo mayor que el dibujo */
+#tira{height:36px} #tira img{width:28px;height:28px}
+:is(#bajo,#mas,footer) button{min-height:34px;height:34px;padding:0 12px;font-size:16px;line-height:1;position:relative} :is(#bajo,#mas,footer) button::after{content:'';position:absolute;inset:-5px -3px}
+:is(#bajo,#mas) .paso button,#mini.ico{width:38px;padding:0;font-size:19px} #tira>button.crece{height:36px} #tira button span{font-size:18px}
+#bajo,#mas{padding-top:7px} footer{padding-top:7px;padding-bottom:calc(8px + env(safe-area-inset-bottom))} #mas>span,#cuenta{font-size:16px}
 @media(max-width:385px){h1{font-size:1.2rem}}
 @media(max-height:520px){#dicho{height:52px}#sale{font-size:1.25rem}}
 </style>
