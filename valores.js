@@ -37,6 +37,13 @@ const VALORES = [
   ['Perdidos en el tiempo y el espacio', 'Lost in Time and Space', [
     { craneo: { x: 1, t: 'X: Lugares Extradimensionales en juego, 5 como mucho.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { x: 1, t: 'X: el velo de tu Lugar.' } },
     { craneo: { x: 1, t: 'X: Lugares Extradimensionales en juego.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -5 }, primigenio: { x: 1, t: 'X: el doble del velo de tu Lugar.' } }]],
+  // El camino a Carcosa
+  ['El Último Rey', 'The Last King', [
+    { craneo: { v: 0, o: 1 }, sectario: { v: -2 }, tablilla: { v: -4 }, primigenio: { x: 1, t: 'X: el velo de tu Lugar.' } },
+    { craneo: { v: 0, o: 1 }, sectario: { v: -3 }, tablilla: { v: -4 }, primigenio: { x: 1, t: 'X: el velo de tu Lugar.' } }]],
+  ['La máscara pálida', 'The Pallid Mask', [
+    { craneo: { x: 1, t: 'X: Lugares de distancia hasta el Lugar inicial, 5 como mucho.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: Lugares de distancia hasta el Lugar inicial.' }, sectario: { v: -3 }, tablilla: { v: -3 }, primigenio: { v: -4 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número delante, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
