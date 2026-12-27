@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title data-t>Bolsa del caos</title>
+<link rel="icon" type="image/png" href="icono-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1210">
+<style>
+@font-face{font-family:Crimson;src:url(fuentes/CrimsonPro-Regular.ttf)}
+@font-face{font-family:Crimson;font-weight:700;src:url(fuentes/CrimsonPro-Bold.ttf)}
+@font-face{font-family:Teutonic;src:url(fuentes/Teutonic.ttf)}
+:root{--noche:#0c1210;--panel:#1b2421;--claro:#eadfc3;--claro2:#c9bd9f;--oro:#c9a961;--sangre:#7a1f18;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--noche);color:var(--claro);font:18px/1.35 Crimson,Georgia,serif;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#app{height:100%;height:100dvh;display:flex;flex-direction:column}
+h1,h2{font-family:Teutonic,serif;font-weight:400;line-height:1.1;margin:0;color:#f3e8cb}
+h1{flex:1;font-size:1.55rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0}
+a{color:inherit}
+h2{flex:1;font-size:1.5rem}
+button{font:inherit;color:inherit;min-height:44px;padding:4px 14px;border:1px solid #6b5a35;border-radius:9px;background:var(--panel);cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:is(button,canvas):focus-visible{outline:3px solid var(--oro);outline-offset:-3px}
+header,footer,#modos,#dicho{width:100%;max-width:620px;margin:0 auto;padding:0 12px}
+header{display:flex;align-items:center;gap:8px;padding-top:8px;padding-bottom:8px}
+.ico{width:44px;height:44px;flex:none;padding:0;display:grid;place-items:center}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#modos{display:flex}
+#modos button{flex:1;border-radius:0;color:var(--claro2);background:none}
+#modos button:first-child{border-radius:9px 0 0 9px;border-right:0}
+#modos button:last-child{border-radius:0 9px 9px 0}
+#modos [aria-pressed=true]{background:var(--sangre);color:#fff6df;font-weight:700;border-color:var(--oro)}
+#dicho{height:78px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+#sale{font:1.6rem/1.1 Teutonic,serif;color:#f3e8cb}
+#sale:empty{display:none}
+#pista{color:var(--claro2);font-size:17px;line-height:1.2;text-wrap:balance}
+canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+footer{display:flex;align-items:center;gap:8px;padding-top:8px;padding-bottom:10px}
+#cuenta{flex:1;color:var(--claro2);font-size:17px}
+#devolver{background:var(--sangre);border-color:var(--oro);color:#fff6df;font-weight:700}
+dialog{width:min(620px,100%);max-width:none;max-height:92dvh;margin:auto auto 0;padding:14px 16px 20px;overflow-y:auto;overscroll-behavior:contain;color:var(--claro);background:#121a17;border:1px solid var(--oro);border-bottom:0;border-radius:16px 16px 0 0}
+dialog::backdrop{background:#000a}
+.fila{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+dialog p{margin:0 0 6px;color:var(--claro2);font-size:17px}
+#fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:6px 12px}
+.f{display:flex;align-items:center}
+.f img{width:40px;height:40px;margin-right:4px}
+.f b{flex:1;text-align:center;font-size:20px}
+.f button{width:44px;padding:0;font-size:22px;line-height:1}
+#mas{display:flex;align-items:center;gap:8px;width:100%;max-width:620px;margin:0 auto;padding:8px 12px 0}
+#mas>span{color:var(--claro2);font-size:17px}
+#mas .paso{display:flex;align-items:center;margin-right:auto}
+.paso button{width:44px;padding:0;font-size:22px;line-height:1}
+.paso b{width:34px;text-align:center;font-size:20px}
+#selladas{display:flex;align-items:center;width:100%;max-width:620px;margin:0 auto;padding:4px 12px;border:0;background:none;overflow:hidden}
+#selladas[hidden]{display:none}
+#selladas span{color:var(--claro2);font-size:17px;margin-right:8px}
+#selladas img{width:34px;height:34px;flex:0 1 auto;border-radius:50%;box-shadow:0 0 0 2px var(--sangre)}
+#selladas img+img{margin-left:5px}
+h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
+.elige{display:flex;flex-wrap:wrap;gap:8px}
+.elige button{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;min-height:56px}
+.elige img{width:44px;height:44px}
+.f.cero img{opacity:.35}.f.cero b{color:#8f8668}
+@media(max-height:520px){#dicho{height:52px}#sale{font-size:1.25rem}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a id="volver" class="ico" href="./" data-l="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1 data-t>Bolsa del caos</h1>
+    <button id="movil" class="ico" hidden data-l="Usar el movimiento del móvil" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="1.500"/><path d="M4.500 8v8M1.800 10v4M19.500 8v8M22.200 10v4"/></svg></button>
+    <button id="sonido" class="ico" data-l="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="si" d="M15.500 9a4.500 4.500 0 010 6M18 6.500a8 8 0 010 11"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+    <button id="editar" data-t>Fichas</button>
+  </header>
+  <div id="modos"><button data-m="mano" aria-pressed="true" data-t>Meter la mano</button><button data-m="agitar" aria-pressed="false" data-t>Agitar la bolsa</button></div>
+  <div id="dicho"><div id="sale" aria-live="polite"></div><div id="pista"></div></div>
+  <canvas id="c" tabindex="0" role="button" data-l="Bolsa del caos. Con el teclado, Intro saca una ficha."></canvas>
+  <button id="selladas" hidden></button>
+  <div id="mas"><span id="tg" data-t>Sacar de golpe</span><div class="paso" role="group" aria-labelledby="tg"><button id="menos" data-l="Una menos">−</button><b id="cuantas" aria-live="polite">1</b><button id="una" data-l="Una más">+</button></div><button id="sellar" data-t>Sellar</button></div>
+  <footer><span id="cuenta"></span><button id="devolver">Devolver</button></footer>
+</div>
+<dialog id="panel" aria-labelledby="tp">
+  <div class="fila"><h2 id="tp" data-t>Fichas de la bolsa</h2><button id="cerrar" data-t>Listo</button></div>
+  <p data-t>Es la bolsa de la campaña: lo que cambies aquí cambia también en el registro.</p>
+  <div id="fichas"></div>
+</dialog>
+<dialog id="cera" aria-labelledby="tc">
+  <div class="fila"><h2 id="tc" data-t>Sellar fichas</h2><button id="cierra" data-t>Listo</button></div>
+  <p data-t>Una ficha sellada queda fuera de la bolsa hasta que la liberes.</p>
+  <div id="listas"></div>
+</dialog>
+<script src="idiomas.js"></script>
+<script src="bolsa.js"></script>
+</body>
+</html>
