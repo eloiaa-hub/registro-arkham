@@ -122,7 +122,7 @@ function hallado(c) {
   const q = clave(V.busca || ''), l = c.notas.filter(n => clave(n.texto).includes(q)); if (!q) return '';
   return l.length ? `<ul class="notas">${l.map(n => { const e = c.escenarios.find(x => x.id === n.esc); return `<li class="${n.tachada ? 'tach' : ''}"><div class="txt">${esc(n.texto)}<br><span class="suave">${esc(e ? nombreCorto(e) : L`Toda la campaña`)}</span></div></li>`; }).join('')}</ul>` : `<p>${L`Ninguna nota lo dice.`}</p>`;
 }
-const todosNombres = c => [...new Set([...c.investigadores.map(i => i.nombre), ...c.nombres].filter(Boolean))];
+const alfabeto = l => [...l].sort((a, b) => a.localeCompare(b, IDIOMA)), todosNombres = c => [...new Set([...c.investigadores.map(i => i.nombre), ...alfabeto(c.nombres)].filter(Boolean))];
 function redactor(c) {
   const a = escActual(c); if (!a) V.para = 'camp';
   return `<div class="comp"><div class="para" role="group" aria-label="${L`Para qué es la nota`}"><button data-a="para" data-p="camp" class="${V.para === 'camp' ? 'on' : ''}" aria-pressed="${V.para === 'camp'}">${L`Toda la campaña`}</button>${a ? `<button data-a="para" data-p="esc" class="${V.para === 'esc' ? 'on' : ''}" aria-pressed="${V.para === 'esc'}">${L`Solo ${esc(nombreCorto(a))}`}</button>` : ''}</div>
@@ -250,7 +250,7 @@ function menu(c) {
     <div class="lista"><button class="prim" data-a="pdf">${L`PDF o imprimir en A4`}</button><button data-a="cronica">${L`Crónica de la campaña en PDF`}</button><button data-a="pdfBlanco">${L`Hoja en blanco para escribir a mano`}</button>${botonesCopia(c)}<button data-a="borraCamp">${L`Borrar la campaña`}</button></div><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`, pinta);
 }
 function nombres(c) {
-  ventana(`<h2>${L`Nombres con un toque`}</h2><p class="suave">${L`Uno en cada línea. Los investigadores salen solos.`}</p><textarea id="lnom" rows="8" style="min-height:10em" aria-label="${L`Nombres`}" autocapitalize="words">${esc(c.nombres.join('\n'))}</textarea><div class="fila"><button class="prim" data-a="cierra">${L`Listo`}</button></div>`, () => { c.nombres = [...new Set($('#lnom').value.split('\n').map(x => x.trim()).filter(Boolean))]; guarda(); pinta(); });
+  ventana(`<h2>${L`Nombres con un toque`}</h2><p class="suave">${L`Uno en cada línea. Los investigadores salen solos.`}</p><textarea id="lnom" rows="8" style="min-height:10em" aria-label="${L`Nombres`}" autocapitalize="words">${esc(alfabeto(c.nombres).join('\n'))}</textarea><div class="fila"><button class="prim" data-a="cierra">${L`Listo`}</button></div>`, () => { c.nombres = [...new Set($('#lnom').value.split('\n').map(x => x.trim()).filter(Boolean))]; guarda(); pinta(); });
 }
 
 // ---------- dictado ----------
