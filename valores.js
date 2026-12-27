@@ -121,6 +121,9 @@ const VALORES = [
     { craneo: { x: 1, t: 'X: la mitad de la perdición sobre Azathoth, hacia arriba y 2 como mínimo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2 }, primigenio: { v: -4 } },
     { craneo: { x: 1, t: 'X: la perdición sobre Azathoth, 2 como mínimo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -6 } }]],
   // Los devoradores de sueños
+  ['Más allá de las Puertas del Sueño', 'Beyond the Gates of Sleep', [
+    { craneo: { x: 1, t: 'X: la mitad de las cartas de tu mano, hacia arriba.' }, sectario: { x: 1, t: 'X: Lugares «Bosque encantado» revelados.' }, tablilla: { v: -2 } },
+    { craneo: { x: 1, t: 'X: las cartas de tu mano.' }, sectario: { x: 1, t: 'X: Lugares con el rasgo Bosque revelados.' }, tablilla: { v: -2 } }]],
   ['Pesadilla consciente', 'Waking Nightmare', [
     { craneo: { v: -1, x: 1, t: '−1, o −3 si estás enfrentado a un enemigo Personal.' }, sectario: { v: 0, o: 1 }, primigenio: { x: 1, t: 'X: Lugares infestados.' } },
     { craneo: { v: -2, x: 1, t: '−2, o −4 si estás enfrentado a un enemigo Personal.' }, sectario: { v: 0, o: 1 }, primigenio: { x: 1, t: 'X: 1 más los Lugares infestados.' } }]],
