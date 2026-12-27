@@ -14,14 +14,17 @@ const VALORES = [
     { craneo: { v: -3 }, sectario: { v: -4 }, tablilla: { v: -5 }, primigenio: { v: -7, t: 'Si hay un enemigo Primigenio en juego, saca otra ficha.' } }]],
   // El legado de Dunwich
   ['El museo Miskatonic', 'The Miskatonic Museum', [
-    null,
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si el Horrendo cazador está en tu Lugar.' }, sectario: { v: -1 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
     { craneo: { v: -2, x: 1, t: '−2, o −4 si el Horrendo cazador está en tu Lugar.' }, sectario: { v: -3 }, tablilla: { v: -4 }, primigenio: { v: -5 } }]],
   ['El Essex County Express', 'The Essex County Express', [
     { craneo: { x: 1, t: 'X: el número del plan en curso.' }, sectario: { v: -1 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: el número del plan en curso más 1.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -4 }, primigenio: { v: -3 } }]],
+  ['Sangre en el altar', 'Blood on the Altar', [
+    { craneo: { x: 1, t: 'X: Lugares en juego sin carta de Encuentro debajo, 4 como mucho.' }, sectario: { v: -2 }, tablilla: { v: -2, t: 'Si estás en La cámara oculta, saca otra ficha.' }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: Lugares en juego sin carta de Encuentro debajo.' }, sectario: { v: -4 }, tablilla: { v: -3, o: 1 }, primigenio: { v: -3 } }]],
   ['Invisibles y sin dimensión', 'Undimensioned and Unseen', [
     { craneo: { x: 1, t: 'X: Progenies de Yog-Sothoth en juego.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0, x: 1, t: '0 si quitas todas las pistas de una Progenie de Yog-Sothoth en juego; si no, −4.' }, primigenio: { v: -3 } },
-    null]],
+    { craneo: { x: 1, t: 'X: 2 por cada Progenie de Yog-Sothoth en juego.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0, t: '0 si quitas todas las pistas de una Progenie de Yog-Sothoth en juego; si no, fallo automático.' }, primigenio: { v: -5 } }]],
   ['Donde aguarda la perdición', 'Where Doom Awaits', [
     { craneo: { v: -1, x: 1, t: '−1, o −3 si estás en un Lugar Alterado.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2, x: 1, t: '−2, o −4 si está en juego el plan 2.' }, primigenio: { x: 1, t: 'X: el coste total de las 2 primeras cartas de tu mazo, que se descartan.' } },
     { craneo: { v: -2, x: 1, t: '−2, o −5 si estás en un Lugar Alterado.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3, t: 'Con el plan 2 en juego, es fallo automático.' }, primigenio: { x: 1, t: 'X: el coste total de las 3 primeras cartas de tu mazo, que se descartan.' } }]],
