@@ -69,6 +69,12 @@ const VALORES = [
   ['La hora bruja', 'The Witching Hour', [
     { craneo: { v: -1 }, tablilla: { v: -1 }, primigenio: { v: -3 } },
     { craneo: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -4 } }]],
+  ['A las puertas de la muerte', 'At Death\'s Doorstep', [
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si tu Lugar está Embrujado.' }, tablilla: { v: -2 }, primigenio: { v: -2 } },
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si tu Lugar está Embrujado.' }, tablilla: { v: -3 }, primigenio: { v: -4 } }]],
+  ['La paga del pecado', 'The Wages of Sin', [
+    { craneo: { x: 1, t: 'X: 1 más las copias de Asuntos inacabados en la zona de victoria.' }, sectario: { v: -3 }, tablilla: { v: -3 }, primigenio: { v: -2 } },
+    { craneo: { x: 1, o: 1, t: 'X: copias de Asuntos inacabados en la zona de victoria. Saca otra ficha.' }, sectario: { v: -4 }, tablilla: { v: -4 }, primigenio: { v: -2 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
