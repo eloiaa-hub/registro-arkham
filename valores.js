@@ -47,6 +47,12 @@ const VALORES = [
   ['Ecos del pasado', 'Echoes of the Past', [
     { craneo: { x: 1, t: 'X: la perdición del enemigo que más tenga.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -2 } },
     { craneo: { x: 1, t: 'X: toda la perdición sobre enemigos en juego.' }, sectario: { v: -4 }, tablilla: { v: -4 }, primigenio: { v: -4 } }]],
+  ['El juramento inconfesable', 'The Unspeakable Oath', [
+    { craneo: { v: -1 }, sectario: { x: 1, t: 'X: tu horror.' }, tablilla: { x: 1, t: 'X: el velo básico de tu Lugar.' }, primigenio: { v: 0, t: '0 si pones un Monstruo bajo el mazo de Acto; si no, fallo automático.' } },
+    { craneo: { v: 0, o: 1, t: 'Saca otra ficha, solo una vez por prueba.' }, sectario: { x: 1, t: 'X: tu horror.' }, tablilla: { x: 1, t: 'X: el velo básico de tu Lugar.' }, primigenio: { v: 0, t: '0 si pones un Monstruo bajo el mazo de Acto; si no, fallo automático.' } }]],
+  ['El Fantasma de la Verdad', 'A Phantom of Truth', [
+    { craneo: { x: 1, t: 'X: toda la perdición en juego, 5 como mucho.' }, sectario: { v: -2 }, tablilla: { v: -3 }, primigenio: { v: -2 } },
+    { craneo: { x: 1, t: 'X: toda la perdición en juego.' }, sectario: { v: -2 }, tablilla: { v: -4 }, primigenio: { v: -3 } }]],
   ['La máscara pálida', 'The Pallid Mask', [
     { craneo: { x: 1, t: 'X: Lugares de distancia hasta el Lugar inicial, 5 como mucho.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: Lugares de distancia hasta el Lugar inicial.' }, sectario: { v: -3 }, tablilla: { v: -3 }, primigenio: { v: -4 } }]],
