@@ -23,7 +23,7 @@ const F = {
   bendicion: [L`Bendición`, 2, L`Suma 2 y saca otra ficha.`, '#e8b02a'], maldicion: [L`Maldición`, -2, L`Resta 2 y saca otra ficha.`, '#b03a78'],
   escarcha: [L`Escarcha`, -1, L`Resta 1 y saca otra. Con dos escarchas, fallo automático.`, '#6db9e6'], sangre: [L`Sangre`, null, L`Mira la guía de tu campaña.`, '#d11f2c'] };
 const ORDEN = ['mas1', '0', 'menos1', 'menos2', 'menos3', 'menos4', 'menos5', 'menos6', 'menos7', 'menos8', 'craneo', 'sectario', 'tablilla', 'primigenio', 'fallo', 'arcano', 'bendicion', 'maldicion', 'escarcha', 'sangre'];
-const TOPE = 60;
+const TOPE = 60, SIMBOLOS = ['craneo', 'sectario', 'tablilla', 'primigenio'];
 
 // ---------- campaña y estado guardado ----------
 const NOMBRE = { mas1: '+1', 0: '0', menos1: '−1', menos2: '−2', menos3: '−3', menos4: '−4', menos5: '−5', menos6: '−6', menos7: '−7', menos8: '−8', craneo: 'Cráneo', sectario: 'Sectario', tablilla: 'Tablilla', primigenio: 'Primigenio', fallo: 'Fallo automático', arcano: 'Símbolo arcano', bendicion: 'Bendición', maldicion: 'Maldición', escarcha: 'Escarcha', sangre: 'Sangre' }; // cómo las guarda el registro
@@ -35,12 +35,30 @@ const ID = location.hash.slice(1), sinCampana = !ID, campana = lee(CLAVE, null)?
 if (!campana && !sinCampana) { location.replace('./'); return; }
 $('volver').href = sinCampana ? './' : `./#/${ID}/bolsa`;
 const S = { bolsa: Object.fromEntries(ORDEN.map(k => [k, (sinCampana ? (aparte.suelta || NIVELES[1][1])[k] : campana.bolsa?.[NOMBRE[k]]) || 0])), modo: aparte.modo === 'agitar' ? 'agitar' : 'mano', sonido: aparte.sonido !== false, diseno: BOLSAS[aparte.diseno] ? aparte.diseno : 'granate', selladas: [] };
+// Valor de los símbolos, que cambia en cada escenario: { craneo: { v: −2 o null si no se sabe, x: cambia durante la partida, o: pide sacar otra } }.
+// Se guarda en el escenario que se está jugando («simb»); sin campaña o sin escenarios, con la mesa.
+let esc = campana ? campana.escenarios.find(e => e.id === campana.ahora) || campana.escenarios.find(e => !e.hecho && !e.int) || campana.escenarios.findLast(e => !e.int) || null : null;
+const leeSimb = s => Object.fromEntries(SIMBOLOS.map(k => [k, { v: Number.isInteger(s?.[k]?.v) ? s[k].v : null, x: !!s?.[k]?.x, o: !!s?.[k]?.o }]));
+// La carta del escenario, si está en valores.js. En la bolsa suelta se elige a mano: elegida = 'número de la carta/cara'
+let elegida = sinCampana ? aparte.mesas?.['']?.carta || '' : '';
+const cartaSuelta = () => { const [i, c] = elegida.split('/'); return elegida && VALORES[i]?.[2][c] || null; };
+let hoja = sinCampana ? cartaSuelta() : cartaDe(esc?.nombre, campana.dificultad);
+S.simb = leeSimb((esc ? esc.simb : aparte.mesas?.[ID]?.simb) || hoja);
+const enTira = k => valor(k) !== null ? signo(valor(k)) : S.simb[k].x ? 'X' : hoja && !hoja[k] ? '—' : '?';
+const valor = k => S.simb[k] ? S.simb[k].v : F[k][1], pideOtra = k => S.simb[k] ? S.simb[k].o : ['bendicion', 'maldicion', 'escarcha'].includes(k), signo = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+/** Guarda en la campaña el escenario que se juega y sus valores (se vuelve a leer para no pisar nada del registro). */
+function guardaSimb() {
+  if (!esc) return guarda(); esc.simb = S.simb;
+  try { const D = lee(CLAVE, null), c = D?.campanas.find(c => c.id === ID), e = c?.escenarios.find(e => e.id === esc.id); if (!e) return; e.simb = S.simb; if (c.ahora !== e.id && elegido) c.ahora = e.id; c.tocada = Date.now(); localStorage.setItem(CLAVE, JSON.stringify(D)); }
+  catch { aviso = L`No se ha podido guardar: el móvil no deja más sitio. Guarda una copia.`; }
+}
+let elegido = false; // si se ha cambiado de escenario desde aquí
 /** Guarda la mesa, y solo si ha cambiado la bolsa, también la campaña (se vuelve a leer para no pisar nada del registro). */
 function guarda(bolsa) {
   try {
     if (bolsa && !sinCampana) { const D = lee(CLAVE, null), c = D?.campanas.find(c => c.id === ID); if (c) { c.bolsa = Object.fromEntries(ORDEN.filter(k => S.bolsa[k]).map(k => [NOMBRE[k], S.bolsa[k]])); c.tocada = Date.now(); localStorage.setItem(CLAVE, JSON.stringify(D)); } }
     const vivas = new Set(['', ...(lee(CLAVE, null)?.campanas || []).map(c => c.id)]), a = lee(APARTE, {}), mesas = Object.fromEntries(Object.entries(a.mesas || {}).filter(([id]) => vivas.has(id)));
-    mesas[ID] = { fuera: fuera.filter(t => !t.vuelve).map(t => ({ k: t.k, cara: t.cara, ign: t.ign, lote: t.lote })), selladas: S.selladas };
+    mesas[ID] = { fuera: fuera.filter(t => !t.vuelve).map(t => ({ k: t.k, cara: t.cara, ign: t.ign, lote: t.lote })), selladas: S.selladas, ...(esc ? {} : { simb: S.simb, carta: elegida }) };
     localStorage.setItem(APARTE, JSON.stringify({ modo: S.modo, sonido: S.sonido, diseno: S.diseno, suelta: sinCampana ? S.bolsa : a.suelta, mesas }));
   } catch { aviso = L`No se ha podido guardar: el móvil no deja más sitio. Guarda una copia.`; }
 }
@@ -322,12 +340,12 @@ function dibuja() {
 // ---------- textos ----------
 function textos() {
   const v = fuera.filter(t => !t.vuelve), vistas = v.filter(t => t.cara && !t.ign), ocultas = v.filter(t => !t.cara), ult = v.at(-1); let sale = '', pista = '';
-  if (vistas.length === 1) sale = F[vistas[0].k][0];
+  if (vistas.length === 1) { const { k } = vistas[0]; sale = F[k][0]; if (S.simb[k] && valor(k) !== null) sale += ': ' + signo(valor(k)); }
   else if (vistas.length) {
-    const num = vistas.filter(t => F[t.k][1] !== null), sim = vistas.filter(t => F[t.k][1] === null).map(t => F[t.k][0]), n = num.reduce((a, t) => a + F[t.k][1], 0), total = (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+    const num = vistas.filter(t => valor(t.k) !== null), sim = vistas.filter(t => valor(t.k) === null).map(t => F[t.k][0]), total = signo(num.reduce((a, t) => a + valor(t.k), 0));
     sale = vistas.some(t => t.k === 'fallo') || vistas.filter(t => t.k === 'escarcha').length > 1 ? L`Fallo automático` : [...(num.length ? [total] : []), ...sim].join(', ').replace(/, ([^,]*)$/, (_, x) => L` y ` + x);
   }
-  const N = quiere(), c = cogidas.length, juntas = v.filter(t => t.lote === ult?.lote), piden = juntas.filter(t => !t.ign && ['bendicion', 'maldicion', 'escarcha'].includes(t.k)).length;
+  const N = quiere(), c = cogidas.length, juntas = v.filter(t => t.lote === ult?.lote), piden = juntas.filter(t => !t.ign && pideOtra(t.k)).length;
   if (c && cogidas[0].arriba) pista = c > 1 ? L`Suéltalas en la mesa.` : L`Suéltala en la mesa.`;
   else if (c && c < N) pista = L`Llevas ${c} de ${N}.` + ' ' + (agarre ? L`Quieto, estás agarrando otra.` : L`Toca otra y deja el dedo quieto.`);
   else if (c) pista = c > 1 ? L`Tienes las ${c}. Súbelas y sácalas de la bolsa.` : L`La tienes. Súbela y sácala de la bolsa.`;
@@ -340,12 +358,13 @@ function textos() {
   else if (ocultas.length) pista = L`Toca las que quedan boca abajo para verlas.`;
   else if (cuantas > 1 && dentro.length) pista = S.modo === 'mano' ? L`Mete la mano para sacar ${N} de golpe.` : L`Agita para sacar ${N} de golpe.`;
   else if (juntas.length > 1 && piden) pista = piden === 1 ? L`Una de ellas pide sacar otra ficha.` : L`${piden} de ellas piden sacar otra ficha cada una.`;
-  else if (ult) pista = (juntas.length === 1 && !ult.ign && F[ult.k][2]) || (v.length > 1 ? L`Toca una ficha para no contarla.` : S.modo === 'mano' ? L`Mete la mano para sacar otra.` : L`Agita para sacar otra.`);
+  else if (ult) pista = (juntas.length === 1 && !ult.ign && (S.simb[ult.k] && hoja?.[ult.k]?.t ? L(hoja[ult.k].t) : S.simb[ult.k]?.o ? L`Mira la carta de escenario y saca otra ficha.` : F[ult.k][2])) || (v.length > 1 ? L`Toca una ficha para no contarla.` : S.modo === 'mano' ? L`Mete la mano para sacar otra.` : L`Agita para sacar otra.`);
   else if (!dentro.length) pista = fuera.length ? '' : L`La bolsa está vacía. Pon fichas en «Fichas».`;
   else pista = S.modo === 'mano' ? L`Mete el dedo en la bolsa y remueve.` : movil.va ? L`Agita el móvil o la bolsa hasta que caiga una ficha.` : L`Agarra la bolsa y agítala hasta que caiga una ficha.`;
   if ($('sale').textContent !== sale) $('sale').textContent = sale; if ($('pista').textContent !== pista) $('pista').textContent = pista;
   const n = dentro.length + cogidas.length; $('cuenta').textContent = n === 1 ? L`1 ficha en la bolsa` : L`${n} fichas en la bolsa`; $('devolver').disabled = !v.length || v.some(t => t.vuelo); $('devolver').textContent = v.length > 1 ? L`Devolver las ${v.length}` : L`Devolver`;
   $('cuantas').textContent = N; $('menos').disabled = N < 2; $('una').disabled = N >= Math.min(10, n);
+  tira(vistas);
   const w = $('selladas'), clave = S.selladas.join(); w.hidden = !clave; if (w.dataset.v !== clave) { w.dataset.v = clave; w.innerHTML = `<span>${S.selladas.length === 1 ? L`Sellada` : L`Selladas`}</span>` + S.selladas.map(k => `<img src="fichas/${k}.webp" alt="${F[k][0]}">`).join(''); }
 }
 
@@ -416,6 +435,60 @@ $('telas').onclick = e => { const k = e.target.closest('button')?.dataset.b; if 
 $('vestir').onclick = () => { if (dedo) return; telas(); $('ropero').showModal(); };
 $('colgar').onclick = () => $('ropero').close();
 $('ropero').onclick = e => { if (e.target === $('ropero')) $('ropero').close(); };
+
+// ---------- valor de los símbolos ----------
+const retoque = new Set(), cambiaValor = (k, d) => { const s = S.simb[k]; s.v = s.v === null ? Math.min(0, d) : limita(s.v + d, -30, 10); }; // retoque: los que se están corrigiendo desde la tira
+const pasoValor = k => { const n = F[k][0], v = valor(k); return `<span class="paso"><button data-k="${k}" data-d="-1" aria-label="${L`Restar 1 a ${n}`}">−</button><b>${v === null ? '?' : signo(v)}</b><button data-k="${k}" data-d="1" aria-label="${L`Sumar 1 a ${n}`}">+</button></span>`; };
+/** La tira de debajo de la mesa: los cuatro valores o, si ha salido un símbolo sin apuntar o que cambia, el suyo para ponerlo al momento. */
+function tira(vistas) {
+  const ks = [...new Set(vistas.map(t => t.k))].filter(k => S.simb[k]).reverse(); for (const k of retoque) if (!ks.includes(k)) retoque.delete(k);
+  const k = ks.find(k => valor(k) === null) || ks.find(k => retoque.has(k)) || ks.find(k => S.simb[k].x), w = $('tira');
+  const h = k ? `<img src="fichas/${k}.webp" alt=""><span class="crece">${L`${F[k][0]} vale`}</span>${pasoValor(k)}<button data-abre>${L`Todos`}</button>`
+    : `<button data-abre class="crece" aria-label="${L`Valor de los símbolos`}: ${SIMBOLOS.map(k => `${F[k][0]} ${enTira(k)}`).join(', ')}">${SIMBOLOS.map(k => `<span><img src="fichas/${k}.webp" alt="">${enTira(k)}</span>`).join('')}</button>`;
+  if (w.dataset.v === h) return; w.dataset.v = h; const f = w.contains(document.activeElement) ? document.activeElement.dataset : null; w.innerHTML = h; if (f) (w.querySelector(`[data-k="${f.k}"][data-d="${f.d}"]`) || w.querySelector('[data-abre]')).focus();
+}
+$('tira').onclick = e => { const b = e.target.closest('button'); if (!b || dedo) return; if (!b.dataset.k) { simbolos(); $('valores').showModal(); return; } audio(); retoque.add(b.dataset.k); cambiaValor(b.dataset.k, +b.dataset.d); guardaSimb(); textos(); };
+function simbolos() {
+  const op = (v, t, si) => { const o = new Option(t, v, si, si); return o; }; $('donde').hidden = !esc && !sinCampana;
+  if (esc) $('cual').replaceChildren(...campana.escenarios.filter(e => !e.int || e === esc).map(e => op(e.id, e.nombre, e === esc)));
+  if (sinCampana) $('cual').replaceChildren(op('', L`Otro`, !elegida), ...VALORES.flatMap((c, i) => [L`Fácil` + ' / ' + L`Normal`, L`Difícil` + ' / ' + L`Experto`].map((d, k) => op(`${i}/${k}`, `${c[IDIOMA === 'en' ? 1 : 0]}, ${d}`, elegida === `${i}/${k}`))));
+  $('queescribo').textContent = hoja ? L`Son los de la carta de este escenario, en vuestra dificultad. Cámbialos si jugáis con otra. El total de la mesa los cuenta.` : L`Copia lo que pone en la carta de escenario, en vuestra dificultad. El total de la mesa los cuenta.`;
+  $('limpia').textContent = hoja ? L`Volver a los de la carta` : L`Borrar los valores`;
+  $('cuatro').innerHTML = SIMBOLOS.map(k => `<div class="s"><img src="fichas/${k}.webp" alt=""><span class="crece">${F[k][0]}</span>${pasoValor(k)}<div class="ops"><button data-k="${k}" data-o="x" aria-pressed="${S.simb[k].x}">${L`Cambia (X)`}</button><button data-k="${k}" data-o="o" aria-pressed="${S.simb[k].o}">${L`Saca otra ficha`}</button></div>${hoja?.[k]?.t ? `<p>${L(hoja[k].t)}</p>` : ''}</div>`).join('');
+}
+$('cuatro').onclick = e => { const b = e.target.closest('button'); if (!b) return; const { k, d, o } = b.dataset; if (d) cambiaValor(k, +d); else S.simb[k][o] = !S.simb[k][o]; guardaSimb(); simbolos(); textos(); $('cuatro').querySelector(d ? `[data-k="${k}"][data-d="${d}"]` : `[data-k="${k}"][data-o="${o}"]`).focus(); };
+$('cual').onchange = e => {
+  if (sinCampana) { elegida = e.target.value; hoja = cartaSuelta(); S.simb = leeSimb(hoja); } else { esc = campana.escenarios.find(x => x.id === e.target.value); elegido = true; hoja = cartaDe(esc.nombre, campana.dificultad); S.simb = leeSimb(esc.simb || hoja); }
+  guardaSimb(); simbolos(); textos(); traeFoto();
+};
+$('limpia').onclick = () => { S.simb = leeSimb(hoja); guardaSimb(); simbolos(); textos(); };
+$('hecho').onclick = () => $('valores').close();
+$('valores').onclick = e => { if (e.target === $('valores')) $('valores').close(); };
+
+// ---------- foto de la carta de escenario ----------
+// Una por escenario, en IndexedDB y solo en este móvil: no entra en las copias ni sale de aquí. Clave: «campaña/escenario».
+const almacen = (modo, haz) => new Promise((ok, mal) => { const p = indexedDB.open('arkham-registro', 1); p.onupgradeneeded = () => p.result.createObjectStore('fotos'); p.onerror = () => mal(p.error);
+  p.onsuccess = () => { const t = p.result.transaction('fotos', modo), q = haz(t.objectStore('fotos')); t.oncomplete = () => { p.result.close(); ok(q.result); }; t.onerror = t.onabort = () => { p.result.close(); mal(t.error); }; }; });
+const claveFoto = () => `${ID}/${esc?.id || ''}`; let foto = '';
+function ponFoto(b) { if (foto) URL.revokeObjectURL(foto); foto = b ? URL.createObjectURL(b) : ''; for (const i of ['mini', 'grande', 've']) $(i).hidden = !foto; $('quita').hidden = !foto; if (foto) for (const i of ['mini', 'grande', 've']) $(i).querySelector('img').src = foto; }
+async function traeFoto() { const k = claveFoto(); let b = null; try { b = await almacen('readonly', s => s.get(k)); } catch {} if (k === claveFoto()) ponFoto(b); }
+async function guardaFoto(archivo) {
+  const k = claveFoto(); $('avisofoto').textContent = '';
+  try {
+    const m = await createImageBitmap(archivo), e = Math.min(1, 1500 / Math.max(m.width, m.height)), c = document.createElement('canvas'); c.width = Math.round(m.width * e); c.height = Math.round(m.height * e); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height); m.close();
+    const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82)); await almacen('readwrite', s => s.put(b, k)); if (k === claveFoto()) ponFoto(b);
+  } catch { $('avisofoto').textContent = L`No se ha podido guardar la foto.`; }
+}
+const pide = camara => { const i = $('archivo'); i.toggleAttribute('capture', camara); if (camara) i.setAttribute('capture', 'environment'); i.value = ''; i.click(); };
+$('camara').onclick = () => pide(true); $('galeria').onclick = () => pide(false);
+$('archivo').onchange = e => { if (e.target.files[0]) guardaFoto(e.target.files[0]); };
+$('quita').onclick = async () => { try { await almacen('readwrite', s => s.delete(claveFoto())); ponFoto(null); } catch {} $('camara').focus(); };
+$('mini').onclick = $('ve').onclick = () => { if (dedo) return; $('grande').classList.remove('cerca'); $('carta').showModal(); };
+$('grande').onclick = () => $('grande').classList.toggle('cerca');
+$('guardada').onclick = () => $('carta').close();
+$('carta').onclick = e => { if (e.target === $('carta')) $('carta').close(); };
+// las fotos de campañas y escenarios que ya no están se borran
+(async () => { try { const D = lee(CLAVE, null), vivas = new Set(['/', ...(D?.campanas || []).flatMap(c => [`${c.id}/`, ...c.escenarios.map(e => `${c.id}/${e.id}`)])]), sobran = D ? (await almacen('readonly', s => s.getAllKeys())).filter(k => !vivas.has(k)) : []; if (sobran.length) await almacen('readwrite', s => { for (const k of sobran) s.delete(k); return {}; }); } catch {} traeFoto(); })();
 
 // ---------- sellar ----------
 $('menos').onclick = () => { cuantas = Math.max(1, quiere() - 1); aviso = ''; textos(); };
