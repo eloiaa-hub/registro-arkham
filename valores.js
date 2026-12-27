@@ -155,6 +155,16 @@ const VALORES = [
   ['Dinero de sangre', 'Blood Money', [
     { craneo: { x: 1, t: 'X: 1 más las Sangres selladas en ti.' }, sectario: { v: -2 }, tablilla: { v: -3 }, primigenio: { v: -4 } },
     { craneo: { x: 1, t: 'X: 2 más las Sangres selladas en ti.' }, sectario: { v: -3 }, tablilla: { v: -4 }, primigenio: { v: -5 } }]],
+  // Hermanos de las cenizas
+  ['Las llamas se propagan', 'Spreading Flames', [
+    { craneo: { x: 1, t: 'X: el número del acto en curso.' }, tablilla: { v: -1, o: 1 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: el número del acto en curso más 1.' }, tablilla: { v: -2, o: 1 }, primigenio: { v: -4 } }]],
+  ['Humo y espejos', 'Smoke and Mirrors', [
+    { craneo: { x: 1, t: 'X: enemigos Élite en la zona de victoria y bajo el acto.' }, sectario: { v: -1, t: 'Contra un enemigo Élite, saca otra ficha.' }, tablilla: { v: -3 }, primigenio: { x: 1, t: '−1 por cada pista que controles.' } },
+    { craneo: { x: 1, t: 'X: 2 más los enemigos Élite en la zona de victoria y bajo el acto.' }, sectario: { v: -3, t: 'Contra un enemigo Élite, saca otra ficha.' }, tablilla: { v: -4 }, primigenio: { x: 1, t: '−2 por cada pista que controles.' } }]],
+  ['Reina de las cenizas', 'Queen of Ash', [
+    { craneo: { x: 1, t: 'X: Traiciones ¡Fuego! en juego.' }, sectario: { v: -2, t: 'Si atacas o evitas a un enemigo Sectario, saca otra ficha.' }, tablilla: { v: -2, x: 1, t: '−2, o −4 si estás en un Lugar del ritual.' }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: el doble de las Traiciones ¡Fuego! en juego.' }, sectario: { v: -3, t: 'Si atacas o evitas a un enemigo Sectario, saca otra ficha.' }, tablilla: { v: -4, t: 'Si estás en un Lugar del ritual, es fallo automático.' }, primigenio: { v: -5 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante y «primera parte» detrás, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
