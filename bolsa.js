@@ -206,8 +206,9 @@ function salta(i, l = ++lote, orden = 0) {
 }
 /** Saltan de golpe las que se hayan pedido; la primera es la i. */
 function saltan(i) { const n = quiere(), l = ++lote; for (let j = 0; j < n; j++) salta(j ? azar(dentro.length) : i, l, j); cuantas = 1; textos(); }
-function devuelve() {
-  const v = fuera.filter(t => !t.vuelve); let res = 0;
+/** Devuelve a la bolsa todas las fichas de la mesa, o solo las que se le den. */
+function devuelve(v = fuera.filter(t => !t.vuelve)) {
+  let res = 0;
   v.forEach((t, i) => { const reserva = t.cara && (t.k === 'bendicion' || t.k === 'maldicion'); if (reserva) { res++; S.bolsa[t.k]--; } t.vuelo = null; t.meta = 0; t.vuelve = { t: -i * .07, x: t.x, y: t.y, r: t.r, reserva }; });
   aviso = !res ? '' : res > 1 ? L`Las bendiciones y maldiciones vuelven a la reserva, no a la bolsa.` : v.find(t => t.vuelve.reserva).k === 'bendicion' ? L`La bendición vuelve a la reserva, no a la bolsa.` : L`La maldición vuelve a la reserva, no a la bolsa.`;
   guarda(res > 0); textos(); despierta();
@@ -227,7 +228,11 @@ function muevePuestas(dt) {
       const w = limita(v.t / (v.caida + v.baile), 0, 1), e = 1 - (1 - w) ** 2.400, a = e * v.giros * Math.PI, c = Math.floor(a / Math.PI + .5); if (c !== v.n) { v.n = c; clac(.12 + .3 * (1 - w), 1.300); if (u >= 1) vibra(6, 40); }
       t.ang = a; t.eje = v.eje + w * 2.500; if (w >= 1) { t.vuelo = null; t.ang = t.meta = Math.PI; clac(.7, .7, .06); revela(t); } continue;
     }
-    if (t !== dedo?.t) {
+    if (t === dedo?.t) {
+      if (llevada()) { // va con el dedo, y encoge al llegar a la bolsa
+        const en = sobreBolsa(), q = 1 - Math.exp(-dt * 24); t.x += (dedo.x + (en ? 0 : dedo.dx) - t.x) * q; t.y += (dedo.y + (en ? 0 : dedo.dy) - t.y) * q; t.r += ((en ? Math.min(t.tr, B.rf * 1.500) : t.tr) - t.r) * k; vivo = true;
+      }
+    } else {
       const d = t.meta - t.ang; if (Math.abs(d) > .004) { t.ang += d * k; vivo = true; if (t.meta && Math.abs(t.meta - t.ang) < .12) revela(t); } else t.ang = t.meta;
       if (Math.abs(t.tx - t.x) + Math.abs(t.ty - t.y) + Math.abs(t.tr - t.r) > .3) { t.x += (t.tx - t.x) * k; t.y += (t.ty - t.y) * k; t.r += (t.tr - t.r) * k; vivo = true; }
     }
@@ -258,24 +263,29 @@ function mueveSaco(dt) {
 // ---------- dedo ----------
 let dedo = null, cogidas = [], abre = 0, agarre = 0, aviso = '';
 const enBolsa = (x, y) => y > B.my - 26 && Math.abs(x - B.cx) < B.w / 2 + 12;
+// Una ficha que ya se ha visto se puede llevar con el dedo; si se suelta en la bolsa, vuelve dentro. Boca abajo, arrastrarla le da la vuelta.
+const llevada = () => dedo?.tipo === 'ficha' && dedo.t.cara && !dedo.t.vuelve && dedo.camino >= 9, sobreBolsa = () => llevada() && enBolsa(dedo.x, dedo.y);
 const donde = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 cv.addEventListener('pointerdown', e => {
   if (dedo) return; audio(); try { cv.setPointerCapture(e.pointerId); } catch {}
   const [x, y] = donde(e), t = fuera.findLast(t => !t.vuelve && !t.vuelo && Math.hypot(t.x - x, t.y - y) < Math.max(t.r, 24));
   dedo = { id: e.pointerId, x, y, x0: x, y0: y, v: 0, camino: 0, quieto: 0, tactil: e.pointerType !== 'mouse' };
-  if (t) { dedo.tipo = 'ficha'; dedo.t = t; }
+  if (t) { dedo.tipo = 'ficha'; dedo.t = t; dedo.dx = t.x - x; dedo.dy = t.y - y; }
   else if (enBolsa(x, y)) { dedo.tipo = S.modo === 'mano' ? 'bolsa' : 'saco'; if (dedo.tipo === 'bolsa') { aviso = ''; baraja(); } }
   textos(); despierta();
 });
 cv.addEventListener('pointermove', e => {
   if (e.pointerId !== dedo?.id) return; const [x, y] = donde(e), l = Math.hypot(x - dedo.x, y - dedo.y); dedo.camino += l; dedo.mov = (dedo.mov || 0) + l; dedo.x = x; dedo.y = y;
   if (dedo.tipo === 'ficha' && !dedo.t.cara) { const t = dedo.t, dx = x - dedo.x0, dy = y - dedo.y0, q = Math.hypot(dx, dy); if (q > 4) { t.eje = Math.atan2(dy, dx); t.ang = Math.min(Math.PI * .97, q / (t.r * 2) * Math.PI); } }
+  if (llevada()) { const en = sobreBolsa(); if (en !== dedo.en) { dedo.en = en; if (en) vibra(12); textos(); } }
   despierta();
 });
 const suelta = e => {
-  if (e.pointerId !== dedo?.id) return; audio(); const d = dedo; dedo = null; agarre = 0;
+  if (e.pointerId !== dedo?.id) return; audio(); const d = dedo, dentroYa = e.type === 'pointerup' && sobreBolsa(); dedo = null; agarre = 0;
   if (d.tipo === 'ficha') { const t = d.t;
-    if (!t.cara) { const w = fuera.filter(q => !q.vuelve), fila = t.lote !== w.at(-1).lote || w.filter(q => q.lote === t.lote).length > 1; if (d.camino < 7 && fila) t.meta = Math.PI; else if (d.camino < 7) { t.ang = .5; t.eje = 0; t.meta = 0; aviso = L`Arrástrala con el dedo para darle la vuelta.`; } else t.meta = e.type === 'pointerup' && t.ang > Math.PI * .52 ? Math.PI : 0; }
+    if (t.vuelve) ; // ya iba de vuelta con el botón
+    else if (dentroYa) return devuelve([t]);
+    else if (!t.cara) { const w = fuera.filter(q => !q.vuelve), fila = t.lote !== w.at(-1).lote || w.filter(q => q.lote === t.lote).length > 1; if (d.camino < 7 && fila) t.meta = Math.PI; else if (d.camino < 7) { t.ang = .5; t.eje = 0; t.meta = 0; aviso = L`Arrástrala con el dedo para darle la vuelta.`; } else t.meta = e.type === 'pointerup' && t.ang > Math.PI * .52 ? Math.PI : 0; }
     else if (d.camino < 9) { t.ign = !t.ign; clac(.3); vibra(10); guarda(); }
   } else if (cogidas.length) { const v = cogidas, sale = d.y - (d.tactil ? 34 : 0) < B.my - 4 && v[0].y < B.my + 10; cogidas = [];
     if (sale) { cuantas = Math.max(1, cuantas - v.length); lote++; for (const t of v) aMesa(t, lote); clac(.7, .7, .06); vibra(18); }
@@ -288,7 +298,7 @@ cv.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') &
 
 function mueveMano(dt) {
   const d = dedo; if (d) { d.v = mezcla(d.v, (d.mov || 0) / dt, .35); d.mov = 0; }
-  const en = S.modo === 'mano' && (d?.tipo === 'bolsa'); abre += ((en ? 1 : 0) - abre) * Math.min(1, dt * 9);
+  const en = S.modo === 'mano' && (d?.tipo === 'bolsa'); abre += ((en || S.modo === 'mano' && sobreBolsa() ? 1 : 0) - abre) * Math.min(1, dt * 9);
   if (en && cogidas.length < quiere()) {
     let t = null, m = 22 + B.rf + (cogidas.length ? 26 : 12); if (enBolsa(d.x, d.y)) for (const q of dentro) { const l = Math.hypot(q.x - d.x, q.y - d.y); if (l < m) { m = l; t = q; } }
     const antes = agarre; agarre = t && d.v < 45 && d.camino > 90 ? agarre + dt / .5 : 0; if (!antes && agarre) textos();
@@ -333,7 +343,8 @@ function dibuja() {
     g.restore();
   }
   const f = fuera.find(t => t.k === 'fallo' && t.brillo > 0); if (f) { g.fillStyle = `rgba(120,8,10,${f.brillo * .4})`; g.fillRect(0, 0, W, H); }
-  for (const t of fuera) if (!(t.vuelo?.t < 0)) ficha(t);
+  for (const t of fuera) if (!(t.vuelo?.t < 0) && t !== dedo?.t) ficha(t);
+  if (dedo?.t) ficha(dedo.t); // la que se lleva, encima de las demás
   for (const t of cogidas) ficha(t, t.arriba ? 1 : .55);
 }
 
@@ -349,6 +360,7 @@ function textos() {
   if (c && cogidas[0].arriba) pista = c > 1 ? L`Suéltalas en la mesa.` : L`Suéltala en la mesa.`;
   else if (c && c < N) pista = L`Llevas ${c} de ${N}.` + ' ' + (agarre ? L`Quieto, estás agarrando otra.` : L`Toca otra y deja el dedo quieto.`);
   else if (c) pista = c > 1 ? L`Tienes las ${c}. Súbelas y sácalas de la bolsa.` : L`La tienes. Súbela y sácala de la bolsa.`;
+  else if (llevada()) pista = sobreBolsa() ? L`Suéltala para devolverla a la bolsa.` : L`Llévala a la bolsa para devolverla.`;
   else if (dedo?.tipo === 'bolsa') pista = agarre ? L`Quieto, la estás agarrando.` : N > 1 ? L`Remueve. Para agarrar las ${N}, deja el dedo quieto encima.` : L`Remueve. Cuando quieras una, deja el dedo quieto encima.`;
   else if (aviso) pista = aviso;
   else if (saca.i >= 0) pista = L`Ya asoma una. Sigue.`;
@@ -359,7 +371,7 @@ function textos() {
   else if (cuantas > 1 && dentro.length) pista = S.modo === 'mano' ? L`Mete la mano para sacar ${N} de golpe.` : L`Agita para sacar ${N} de golpe.`;
   else if (k && hoja?.[k]?.t && !piden && (v.length > 1 || ult.ign)) pista = `${F[k][0]}. ${L(hoja[k].t)}`;
   else if (juntas.length > 1 && piden) pista = piden === 1 ? L`Una de ellas pide sacar otra ficha.` : L`${piden} de ellas piden sacar otra ficha cada una.`;
-  else if (ult) pista = (juntas.length === 1 && !ult.ign && (S.simb[ult.k] && hoja?.[ult.k]?.t ? L(hoja[ult.k].t) : S.simb[ult.k]?.o ? L`Mira la carta de escenario y saca otra ficha.` : F[ult.k][2])) || (v.length > 1 ? L`Toca una ficha para no contarla.` : S.modo === 'mano' ? L`Mete la mano para sacar otra.` : L`Agita para sacar otra.`);
+  else if (ult) pista = (juntas.length === 1 && !ult.ign && (S.simb[ult.k] && hoja?.[ult.k]?.t ? L(hoja[ult.k].t) : S.simb[ult.k]?.o ? L`Mira la carta de escenario y saca otra ficha.` : F[ult.k][2])) || (v.length > 1 ? L`Toca una ficha para no contarla, o arrástrala a la bolsa.` : S.modo === 'mano' ? L`Mete la mano para sacar otra.` : L`Agita para sacar otra.`);
   else if (!dentro.length) pista = fuera.length ? '' : L`La bolsa está vacía. Pon fichas en «Fichas».`;
   else pista = S.modo === 'mano' ? L`Mete el dedo en la bolsa y remueve.` : movil.va ? L`Agita el móvil o la bolsa hasta que caiga una ficha.` : L`Agarra la bolsa y agítala hasta que caiga una ficha.`;
   if ($('sale').textContent !== sale) $('sale').textContent = sale; if ($('pista').textContent !== pista) $('pista').textContent = pista;
