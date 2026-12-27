@@ -30,6 +30,7 @@ function guarda() {
   try { localStorage.setItem(CLAVE, JSON.stringify(D)); return true; } catch { aviso(L`No se ha podido guardar: el móvil no deja más sitio. Guarda una copia.`); return false; }
 }
 window.addEventListener('storage', e => { if (e.key === CLAVE && e.newValue) { D = JSON.parse(e.newValue); ponAlDia(); pinta(); } });
+window.addEventListener('pageshow', e => { if (e.persisted) { D = lee(CLAVE, D); ponAlDia(); pinta(); } }); // al volver de bolsa.html, que puede haber cambiado las fichas
 
 // ---------- piezas ----------
 const TRAZO = {
@@ -154,7 +155,7 @@ function antes(c, id) { // lo que hay que repasar antes de jugar, en una pantall
     <h3>${L`Para recordar`}</h3>${camp.length ? l(camp) : `<p class="suave">${L`No hay notas de campaña sin tachar.`}</p>`}${suyas.length ? `<h3>${L`Notas de este escenario`}</h3>${l(suyas)}` : ''}
     <h3>${L`Investigadores`}</h3>${vivos.length ? `<ul class="repaso inv2">${vivos.map(i => `<li${CLASES[i.clase] ? ` style="--clase:${CLASES[i.clase][2]}"` : ''}><b>${CLASES[i.clase] ? `<i>${CLASES[i.clase][1]}</i> ` : ''}${esc(i.nombre)}${c.jefe === i.id ? ' ★' : ''}</b><span>${trauma(i) ? L`Trauma: ${trauma(i)}` : L`Sin traumas`} · ${L`${saldo(i.xp)} de experiencia sin gastar`}</span>${enMazo(i).length || i.historia ? `<span>${esc([...enMazo(i).map(x => x.nombre + (x.tipo === 'debilidad' ? ` (${CARTAS.debilidad.toLowerCase()})` : '')), i.historia].filter(Boolean).join(', '))}</span>` : ''}</li>`).join('')}</ul>` : `<p class="suave">${L`Todavía no hay investigadores.`}</p>`}
     ${vivos.length ? faltan.map(x => `<p class="falta">${L`Falta sumar la experiencia de ${`<a href="#/${c.id}/esc/${x.id}">${esc(nombreCorto(x))}</a>`}.`}</p>`).join('') : ''}
-    <h3>${L`Bolsa del caos`}</h3>${fichas.length ? `<div class="mini">${fichas.map(f => `<span title="${L(f[0])}">${disco(f)}× ${c.bolsa[f[0]]}</span>`).join('')}</div>` : `<p class="suave">${L`Está vacía.`}</p>`}
+    <h3>${L`Bolsa del caos`}</h3>${fichas.length ? `<div class="mini">${fichas.map(f => `<span title="${L(f[0])}">${disco(f)}× ${c.bolsa[f[0]]}</span>`).join('')}</div>${sacar(c, '')}` : `<p class="suave">${L`Está vacía.`}</p>`}
     <button class="prim" data-a="empieza" data-e="${e.id}" style="width:100%;min-height:56px;margin-top:18px">${L`Empezar`}</button>`;
 }
 const opcionesEsc = (c, id) => `<option value="">${L`Ninguno en concreto`}</option>${c.escenarios.map(x => `<option value="${x.id}"${x.id === id ? ' selected' : ''}>${esc(nombreCorto(x))}</option>`).join('')}`;
@@ -183,9 +184,10 @@ function investigadores(c) {
     <button class="prim" data-a="masInv" style="width:100%">${L`Añadir un investigador`}</button>`;
 }
 const disco = ([t, f]) => `<img class="disco" src="fichas/${f}.webp" alt="${L(t)}">`, conNombre = f => /[a-z]/i.test(f[0]); // las de número no necesitan el nombre debajo
+const sacar = (c, x = 'prim') => `<a class="boton ${x}" href="bolsa.html#${c.id}">${L`Sacar fichas`}</a>`; // bolsa.html, la bolsa para jugar
 function bolsa(c) {
   const n = Object.values(c.bolsa).reduce((a, b) => a + b, 0);
-  return `<p>${n ? (n === 1 ? L`La bolsa tiene 1 ficha.` : L`La bolsa tiene ${n} fichas.`) : L`Pon las fichas con las que empieza la campaña según su guía.`}</p><div class="bolsa">${FICHAS.map(f => `<div class="ficha${c.bolsa[f[0]] ? '' : ' cero'}">${disco(f)}${conNombre(f) ? `<span class="suave">${L(f[0])}</span>` : ''}<span class="paso"><button data-a="ficha" data-k="${f[0]}" data-d="-1" aria-label="${L`Quitar una ficha ${L(f[0])}`}">−</button><b>${c.bolsa[f[0]] || 0}</b><button data-a="ficha" data-k="${f[0]}" data-d="1" aria-label="${L`Añadir una ficha ${L(f[0])}`}">+</button></span></div>`).join('')}</div>`;
+  return `<p>${n ? (n === 1 ? L`La bolsa tiene 1 ficha.` : L`La bolsa tiene ${n} fichas.`) : L`Pon las fichas con las que empieza la campaña según su guía.`}</p>${n ? sacar(c) : ''}<div class="bolsa">${FICHAS.map(f => `<div class="ficha${c.bolsa[f[0]] ? '' : ' cero'}">${disco(f)}${conNombre(f) ? `<span class="suave">${L(f[0])}</span>` : ''}<span class="paso"><button data-a="ficha" data-k="${f[0]}" data-d="-1" aria-label="${L`Quitar una ficha ${L(f[0])}`}">−</button><b>${c.bolsa[f[0]] || 0}</b><button data-a="ficha" data-k="${f[0]}" data-d="1" aria-label="${L`Añadir una ficha ${L(f[0])}`}">+</button></span></div>`).join('')}</div>`;
 }
 
 // ---------- ventanas ----------
