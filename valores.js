@@ -62,9 +62,37 @@ const VALORES = [
   ['Penumbrosa Carcosa', 'Dim Carcosa', [
     { craneo: { v: -2, x: 1, t: '−2, o −4 si no te queda cordura.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: tu horror.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -5 }, primigenio: { v: -5 } }]],
+  // El círculo roto
+  ['Desaparición en la finca del Crepúsculo', 'Disappearance at the Twilight Estate', [
+    { craneo: { v: -3 } },
+    { craneo: { v: -5 } }]],
+  ['La hora bruja', 'The Witching Hour', [
+    { craneo: { v: -1 }, tablilla: { v: -1 }, primigenio: { v: -3 } },
+    { craneo: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -4 } }]],
+  ['A las puertas de la muerte', 'At Death\'s Doorstep', [
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si tu Lugar está Embrujado.' }, tablilla: { v: -2 }, primigenio: { v: -2 } },
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si tu Lugar está Embrujado.' }, tablilla: { v: -3 }, primigenio: { v: -4 } }]],
+  ['El nombre secreto', 'The Secret Name', [
+    { craneo: { v: -1, x: 1, t: '−1, o −3 si estás en un Lugar Extradimensional.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si estás en un Lugar Extradimensional.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -4 } }]],
+  ['La paga del pecado', 'The Wages of Sin', [
+    { craneo: { x: 1, t: 'X: 1 más las copias de Asuntos inacabados en la zona de victoria.' }, sectario: { v: -3 }, tablilla: { v: -3 }, primigenio: { v: -2 } },
+    { craneo: { x: 1, o: 1, t: 'X: copias de Asuntos inacabados en la zona de victoria. Saca otra ficha.' }, sectario: { v: -4 }, tablilla: { v: -4 }, primigenio: { v: -2 } }]],
+  ['Por el bien común', 'For the Greater Good', [
+    { craneo: { x: 1, t: 'X: la perdición del enemigo Sectario que más tenga.' }, sectario: { v: -2, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: toda la perdición sobre enemigos Sectario en juego.' }, sectario: { v: -2, o: 1 }, tablilla: { v: -3, t: 'Si no hay enemigos Sectario en juego, saca otra ficha.' }, primigenio: { v: -3, t: 'Si ningún enemigo Sectario en juego tiene perdición, saca otra ficha.' } }]],
+  ['Unión y desilusión', 'Union and Disillusion', [
+    { craneo: { v: -2, t: 'En una acción Círculo, saca otra ficha.' }, sectario: { v: -3 }, tablilla: { v: -3 }, primigenio: { v: -3 } },
+    { craneo: { v: -3, t: 'En una acción Círculo, saca otra ficha.' }, sectario: { v: -4 }, tablilla: { v: -4 }, primigenio: { v: -4 } }]],
+  ['En las garras del caos', 'In the Clutches of Chaos', [
+    { craneo: { x: 1, t: 'X: perdición y brechas en tu Lugar.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: 1 más la perdición y las brechas en tu Lugar.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -4 } }]],
+  ['Ante el trono negro', 'Before the Black Throne', [
+    { craneo: { x: 1, t: 'X: la mitad de la perdición sobre Azathoth, hacia arriba y 2 como mínimo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -2 }, primigenio: { v: -4 } },
+    { craneo: { x: 1, t: 'X: la perdición sobre Azathoth, 2 como mínimo.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { v: -6 } }]],
 ];
-/** La carta de un escenario por su nombre, en español o en inglés y con o sin número delante, o null si no la tenemos. */
+/** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
-  const limpio = t => t.replace(/^[IVX\d]+(-[AB])?: /, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), n = limpio(nombre || '');
+  const limpio = t => t.replace(/^(Prólogo|Prologue|[IVX\d]+(-[AB])?): /, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), n = limpio(nombre || '');
   return VALORES.find(([es, en]) => limpio(es) === n || limpio(en) === n)?.[2][dificultad > 1 ? 1 : 0] || null;
 }
