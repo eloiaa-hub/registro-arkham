@@ -79,6 +79,12 @@ const VALORES = [
   ['El corazón de los ancianos', 'Heart of the Elders', [
     { craneo: { v: -1, x: 1, t: '−1, o −3 si estás en un Lugar Cueva.' }, sectario: { v: -2 }, tablilla: { v: -2, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -3 } },
     { craneo: { v: -2, x: 1, t: '−2, o −4 si estás en un Lugar Cueva.' }, sectario: { v: -3 }, tablilla: { v: -3, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -4 } }]],
+  ['Las profundidades de Yoth', 'The Depths of Yoth', [
+    { craneo: { x: 1, t: 'X: el nivel de profundidad actual.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0, o: 1 }, primigenio: { v: -2, t: 'Con 3 puntos de venganza o más en la zona de victoria, es fallo automático.' } },
+    { craneo: { x: 1, t: 'X: el nivel de profundidad actual.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0, o: 1 }, primigenio: { v: -4, t: 'Con 3 puntos de venganza o más en la zona de victoria, es fallo automático.' } }]],
+  ['Eones destrozados', 'Shattered Aeons', [
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si la Reliquia de las eras está en tu Lugar.' }, sectario: { v: -2 }, tablilla: { v: -2, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -2 } },
+    { craneo: { v: -3, x: 1, t: '−3, o −5 si la Reliquia de las eras está en tu Lugar.' }, sectario: { v: -3 }, tablilla: { v: -3, t: 'Si estás envenenado, es fallo automático.' }, primigenio: { v: -3 } }]],
   // El círculo roto
   ['Desaparición en la finca del Crepúsculo', 'Disappearance at the Twilight Estate', [
     { craneo: { v: -3 } },
