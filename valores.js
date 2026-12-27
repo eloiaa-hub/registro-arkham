@@ -1,10 +1,10 @@
 // Valor de los símbolos en la carta de cada escenario: solo cifras y, si hace falta, de qué depende. Los textos de las cartas no van aquí.
-// Una línea por escenario: nombre en español y en inglés, y sus dos caras, [Fácil / Normal, Difícil / Experto].
+// Una línea por escenario: nombre en español y en inglés, y sus dos caras, [Fácil / Normal, Difícil / Experto]; null si falta esa cara.
 // En cada símbolo: v, lo que suma o resta; x, el valor cambia durante la partida; o, pide sacar otra ficha; t, de qué depende (traducciones en idiomas.js).
 // El símbolo que no está es que no sale en la carta.
 const VALORES = [
   ['El encuentro', 'The Gathering', [
-    { craneo: { x: 1, t: 'X: enemigos Ghoul en tu lugar.' }, sectario: { v: -1 }, tablilla: { v: -2 } },
+    { craneo: { x: 1, t: 'X: enemigos Ghoul en tu Lugar.' }, sectario: { v: -1 }, tablilla: { v: -2 } },
     { craneo: { v: -2 }, sectario: { v: 0, o: 1 }, tablilla: { v: -4 } }]],
   ['Las máscaras de medianoche', 'The Midnight Masks', [
     { craneo: { x: 1, t: 'X: la perdición del enemigo Sectario que más tenga.' }, sectario: { v: -2 }, tablilla: { v: -3 } },
@@ -12,6 +12,22 @@ const VALORES = [
   ['El Devorador de las Profundidades', 'The Devourer Below', [
     { craneo: { x: 1, t: 'X: enemigos Monstruo en juego.' }, sectario: { v: -2 }, tablilla: { v: -3 }, primigenio: { v: -5, t: 'Si hay un enemigo Primigenio en juego, saca otra ficha.' } },
     { craneo: { v: -3 }, sectario: { v: -4 }, tablilla: { v: -5 }, primigenio: { v: -7, t: 'Si hay un enemigo Primigenio en juego, saca otra ficha.' } }]],
+  // El legado de Dunwich
+  ['El museo Miskatonic', 'The Miskatonic Museum', [
+    null,
+    { craneo: { v: -2, x: 1, t: '−2, o −4 si el Horrendo cazador está en tu Lugar.' }, sectario: { v: -3 }, tablilla: { v: -4 }, primigenio: { v: -5 } }]],
+  ['El Essex County Express', 'The Essex County Express', [
+    { craneo: { x: 1, t: 'X: el número del plan en curso.' }, sectario: { v: -1 }, tablilla: { v: -2 }, primigenio: { v: -3 } },
+    { craneo: { x: 1, t: 'X: el número del plan en curso más 1.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -4 }, primigenio: { v: -3 } }]],
+  ['Invisibles y sin dimensión', 'Undimensioned and Unseen', [
+    { craneo: { x: 1, t: 'X: Progenies de Yog-Sothoth en juego.' }, sectario: { v: 0, o: 1 }, tablilla: { v: 0, x: 1, t: '0 si quitas todas las pistas de una Progenie de Yog-Sothoth en juego; si no, −4.' }, primigenio: { v: -3 } },
+    null]],
+  ['Donde aguarda la perdición', 'Where Doom Awaits', [
+    null,
+    { craneo: { v: -2, x: 1, t: '−2, o −5 si estás en un Lugar Alterado.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3, t: 'Con el plan 2 en juego, es fallo automático.' }, primigenio: { x: 1, t: 'X: el coste total de las 3 primeras cartas de tu mazo, que se descartan.' } }]],
+  ['Perdidos en el tiempo y el espacio', 'Lost in Time and Space', [
+    { craneo: { x: 1, t: 'X: Lugares Extradimensionales en juego, 5 como mucho.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -3 }, primigenio: { x: 1, t: 'X: el velo de tu Lugar.' } },
+    { craneo: { x: 1, t: 'X: Lugares Extradimensionales en juego.' }, sectario: { v: 0, o: 1 }, tablilla: { v: -5 }, primigenio: { x: 1, t: 'X: el doble del velo de tu Lugar.' } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número delante, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {

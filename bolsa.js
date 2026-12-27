@@ -21,7 +21,7 @@ const F = {
   craneo: [L`Cráneo`, null, VE, '#c2553a'], sectario: [L`Sectario`, null, VE, '#3f9a5d'], tablilla: [L`Tablilla`, null, VE, '#3b7fc0'], primigenio: [L`Primigenio`, null, VE, '#9457b5'],
   fallo: [L`Fallo automático`, null, L`La prueba falla.`, '#e0252f'], arcano: [L`Símbolo arcano`, null, L`Mira tu carta de investigador.`, '#22bcc0'],
   bendicion: [L`Bendición`, 2, L`Suma 2 y saca otra ficha.`, '#e8b02a'], maldicion: [L`Maldición`, -2, L`Resta 2 y saca otra ficha.`, '#b03a78'],
-  escarcha: [L`Escarcha`, -1, L`Resta 1 y saca otra. Con dos escarchas, fallo automático.`, '#6db9e6'], sangre: [L`Sangre`, null, L`Mira la guía de tu campaña.`, '#d11f2c'] };
+  escarcha: [L`Escarcha`, -1, L`Resta 1 y saca otra. Con dos heladas, fallo automático.`, '#6db9e6'], sangre: [L`Sangre`, null, L`Mira la guía de tu campaña.`, '#d11f2c'] };
 const ORDEN = ['mas1', '0', 'menos1', 'menos2', 'menos3', 'menos4', 'menos5', 'menos6', 'menos7', 'menos8', 'craneo', 'sectario', 'tablilla', 'primigenio', 'fallo', 'arcano', 'bendicion', 'maldicion', 'escarcha', 'sangre'];
 const TOPE = 60, SIMBOLOS = ['craneo', 'sectario', 'tablilla', 'primigenio'];
 
@@ -451,7 +451,7 @@ $('tira').onclick = e => { const b = e.target.closest('button'); if (!b || dedo)
 function simbolos() {
   const op = (v, t, si) => { const o = new Option(t, v, si, si); return o; }; $('donde').hidden = !esc && !sinCampana;
   if (esc) $('cual').replaceChildren(...campana.escenarios.filter(e => !e.int || e === esc).map(e => op(e.id, e.nombre, e === esc)));
-  if (sinCampana) $('cual').replaceChildren(op('', L`Otro`, !elegida), ...VALORES.flatMap((c, i) => [L`Fácil` + ' / ' + L`Normal`, L`Difícil` + ' / ' + L`Experto`].map((d, k) => op(`${i}/${k}`, `${c[IDIOMA === 'en' ? 1 : 0]}, ${d}`, elegida === `${i}/${k}`))));
+  if (sinCampana) $('cual').replaceChildren(op('', L`Otro`, !elegida), ...VALORES.flatMap((c, i) => [L`Fácil` + ' / ' + L`Normal`, L`Difícil` + ' / ' + L`Experto`].map((d, k) => c[2][k] && op(`${i}/${k}`, `${c[IDIOMA === 'en' ? 1 : 0]}, ${d}`, elegida === `${i}/${k}`))).filter(Boolean));
   $('queescribo').textContent = hoja ? L`Son los de la carta de este escenario, en vuestra dificultad. Cámbialos si jugáis con otra. El total de la mesa los cuenta.` : L`Copia lo que pone en la carta de escenario, en vuestra dificultad. El total de la mesa los cuenta.`;
   $('limpia').textContent = hoja ? L`Volver a los de la carta` : L`Borrar los valores`;
   $('cuatro').innerHTML = SIMBOLOS.map(k => `<div class="s"><img src="fichas/${k}.webp" alt=""><span class="crece">${F[k][0]}</span>${pasoValor(k)}<div class="ops"><button data-k="${k}" data-o="x" aria-pressed="${S.simb[k].x}">${L`Cambia (X)`}</button><button data-k="${k}" data-o="o" aria-pressed="${S.simb[k].o}">${L`Saca otra ficha`}</button></div>${hoja?.[k]?.t ? `<p>${L(hoja[k].t)}</p>` : ''}</div>`).join('');
