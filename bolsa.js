@@ -34,14 +34,14 @@ const SIMB = { craneo: 2, sectario: 1, tablilla: 1, fallo: 1, arcano: 1 }, NIVEL
 const ID = location.hash.slice(1), sinCampana = !ID, campana = lee(CLAVE, null)?.campanas?.find(c => c.id === ID), aparte = lee(APARTE, {});
 if (!campana && !sinCampana) { location.replace('./'); return; }
 $('volver').href = sinCampana ? './' : `./#/${ID}/bolsa`;
-const S = { bolsa: Object.fromEntries(ORDEN.map(k => [k, (sinCampana ? (aparte.suelta || NIVELES[1][1])[k] : campana.bolsa?.[NOMBRE[k]]) || 0])), modo: aparte.modo === 'agitar' ? 'agitar' : 'mano', sonido: aparte.sonido !== false, selladas: [] };
+const S = { bolsa: Object.fromEntries(ORDEN.map(k => [k, (sinCampana ? (aparte.suelta || NIVELES[1][1])[k] : campana.bolsa?.[NOMBRE[k]]) || 0])), modo: aparte.modo === 'agitar' ? 'agitar' : 'mano', sonido: aparte.sonido !== false, diseno: BOLSAS[aparte.diseno] ? aparte.diseno : 'granate', selladas: [] };
 /** Guarda la mesa, y solo si ha cambiado la bolsa, también la campaña (se vuelve a leer para no pisar nada del registro). */
 function guarda(bolsa) {
   try {
     if (bolsa && !sinCampana) { const D = lee(CLAVE, null), c = D?.campanas.find(c => c.id === ID); if (c) { c.bolsa = Object.fromEntries(ORDEN.filter(k => S.bolsa[k]).map(k => [NOMBRE[k], S.bolsa[k]])); c.tocada = Date.now(); localStorage.setItem(CLAVE, JSON.stringify(D)); } }
     const vivas = new Set(['', ...(lee(CLAVE, null)?.campanas || []).map(c => c.id)]), a = lee(APARTE, {}), mesas = Object.fromEntries(Object.entries(a.mesas || {}).filter(([id]) => vivas.has(id)));
     mesas[ID] = { fuera: fuera.filter(t => !t.vuelve).map(t => ({ k: t.k, cara: t.cara, ign: t.ign, lote: t.lote })), selladas: S.selladas };
-    localStorage.setItem(APARTE, JSON.stringify({ modo: S.modo, sonido: S.sonido, suelta: sinCampana ? S.bolsa : a.suelta, mesas }));
+    localStorage.setItem(APARTE, JSON.stringify({ modo: S.modo, sonido: S.sonido, diseno: S.diseno, suelta: sinCampana ? S.bolsa : a.suelta, mesas }));
   } catch { aviso = L`No se ha podido guardar: el móvil no deja más sitio. Guarda una copia.`; }
 }
 
@@ -90,31 +90,13 @@ function pinta_fijos() {
   let q = x.createRadialGradient(W / 2, H * .24, 10, W / 2, H * .3, Math.max(W, H) * .8);
   q.addColorStop(0, '#2f5b4b'); q.addColorStop(.45, '#1a382f'); q.addColorStop(1, '#0a1411'); x.fillStyle = q; x.fillRect(0, 0, W, H);
   for (let i = 0; i < W * H / 26; i++) { x.fillStyle = R() < .5 ? '#ffffff09' : '#0000001c'; x.fillRect(R() * W, R() * H, 1 + R() * 2.500, 1); }
-  // bolsa por fuera: terciopelo granate con pliegues y cordón
-  const { cx, w, n, my, by, h } = B;
-  const hazTela = estampa => {
-    const [c, x] = lienzo(W, H); x.save(); saco(x); x.closePath(); x.clip();
-    const q = x.createRadialGradient(cx - w * .15, my + h * .38, 8, cx, my + h * .5, w * .68); q.addColorStop(0, '#9a3a2f'); q.addColorStop(.5, '#6d211b'); q.addColorStop(1, '#2c0c0b'); x.fillStyle = q; x.fillRect(0, my - 40, W, h + 60);
-    x.lineCap = 'round';
-    for (let i = -7; i <= 7; i++) for (const [col, dx, an] of [['#1f0707', 0, 7], ['#d0705a', 5, 3]]) {   // pliegues que salen del cuello
-      const u = i / 7, largo = h * (.34 + .28 * Math.abs(Math.sin(i * 2.300))); const d = x.createLinearGradient(0, my, 0, my + largo); d.addColorStop(0, col + (dx ? '38' : '78')); d.addColorStop(.45, col + (dx ? '26' : '58')); d.addColorStop(1, col + '00'); x.strokeStyle = d; x.lineWidth = an; x.beginPath(); x.moveTo(cx + u * n * .95 + dx, my - 26); x.lineTo(cx + u * n * .84 + dx, my + 10);
-      x.quadraticCurveTo(cx + u * w * .36 + dx, my + largo * .4, cx + u * w * .47 + dx, my + largo); x.stroke(); }
-    for (let i = 0; i < 2600; i++) { x.fillStyle = R() < .5 ? '#ffb9a009' : '#00000018'; x.fillRect(cx + (R() - .5) * w, my + R() * h, 2, 1); }
-    if (estampa && logo.naturalWidth) { const hueco = by - my - 41, al = hueco * .8, y0 = my + 27 + (hueco - al) / 2, an = al * logo.naturalWidth / logo.naturalHeight; x.globalAlpha = .9; x.drawImage(logo, cx - an / 2, y0, an, al); x.globalAlpha = 1;
-      for (let i = 0; i < 1500; i++) { x.fillStyle = '#6d211b38'; x.fillRect(cx + (R() - .5) * an, y0 + R() * al, 2, 1); } }
-    const s = x.createLinearGradient(0, by - h * .3, 0, by); s.addColorStop(0, '#0000'); s.addColorStop(1, estampa ? '#0007' : '#0009'); x.fillStyle = s; x.fillRect(0, by - h * .3, W, h * .3);
-    x.restore(); return [c, x];
+  // la bolsa por fuera, con el diseño elegido (bolsas.js), y la misma abierta por delante, de la que solo queda el borde
+  const d = BOLSAS[S.diseno], bolsa = entera => {
+    let semilla = 7; const [c, x] = lienzo(W, H), p = { x, W, H, ...B, e: B.w / 440, logo, lienzo, R: () => (semilla = semilla * 16807 % 2147483647) / 2147483647 };
+    x.save(); saco(x); x.closePath(); x.clip(); d.tela(p, entera); x.restore(); if (entera) d.cierre(p); return [c, x];
   };
-  const cordon = x => {
-    for (const [col, an] of [['#2a1a08', 9], ['#c9a961', 5.500], ['#f0dca0', 1.500]]) {
-      x.strokeStyle = col; x.lineWidth = an; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx - n * .9 + 3, my + 11); x.quadraticCurveTo(cx, my + 23, cx + n * .9 - 3, my + 11); x.stroke();
-      x.beginPath(); x.moveTo(cx + n * .8, my + 14); x.quadraticCurveTo(cx + n * 1.120, my + 32, cx + n * 1.100, my + 54); x.moveTo(cx + n * .8, my + 14); x.quadraticCurveTo(cx + n * .94, my + 26, cx + n * .92, my + 42); x.stroke(); }
-  };
-  const boca = x => { x.fillStyle = '#120505'; x.beginPath(); x.ellipse(cx, my - 17, n * .9 + 6, 9, 0, 0, 7); x.fill(); x.strokeStyle = '#a3473a'; x.lineWidth = 3; x.beginPath(); x.ellipse(cx, my - 17, n * .9 + 8, 10, 0, 0, 7); x.stroke(); };
-  [tela, x] = hazTela(true); boca(x); cordon(x);
-  // la misma bolsa abierta por delante: solo queda el borde de tela
-  [telaSin, x] = hazTela(); x.save(); x.globalCompositeOperation = 'destination-out'; saco(x, 15); x.closePath(); x.fill(); x.restore();
-  x.strokeStyle = '#1a0606'; x.lineWidth = 2; saco(x, 15); x.stroke();
+  [tela] = bolsa(true); [telaSin, x] = bolsa(false); x.save(); x.globalCompositeOperation = 'destination-out'; saco(x, 15); x.closePath(); x.fill(); x.restore();
+  x.strokeStyle = '#140606'; x.lineWidth = 2; saco(x, 15); x.stroke();
   // reverso de las fichas: el medallón sin símbolo
   const L = 128; [reverso, x] = lienzo(L * 2, L * 2); x.translate(L, L); const disco = (r, c) => { x.fillStyle = c; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); };
   disco(127, '#1e1f1e'); q = x.createRadialGradient(0, 0, 0, 0, 0, 116); q.addColorStop(0, '#f1e3bd'); q.addColorStop(.85, '#cfb67c'); q.addColorStop(1, '#8f7a45'); disco(116, q);
@@ -416,6 +398,13 @@ if (sinCampana) {
 $('editar').onclick = () => { if (dedo || fuera.some(t => t.vuelo || t.vuelve)) return; panel(); $('panel').showModal(); };
 $('cerrar').onclick = () => $('panel').close();
 $('panel').onclick = e => { if (e.target === $('panel')) $('panel').close(); };
+
+// ---------- elegir la bolsa ----------
+function telas() { $('telas').innerHTML = Object.entries(BOLSAS).map(([k, d]) => `<button data-b="${k}" aria-pressed="${k === S.diseno}"><img src="bolsas/${k}.webp" alt="" width="110" height="110">${L(d.nombre)}</button>`).join(''); }
+$('telas').onclick = e => { const k = e.target.closest('button')?.dataset.b; if (!k) return; S.diseno = k; guarda(); pinta_fijos(); $('ropero').close(); despierta(); };
+$('vestir').onclick = () => { if (dedo) return; telas(); $('ropero').showModal(); };
+$('colgar').onclick = () => $('ropero').close();
+$('ropero').onclick = e => { if (e.target === $('ropero')) $('ropero').close(); };
 
 // ---------- sellar ----------
 $('menos').onclick = () => { cuantas = Math.max(1, quiere() - 1); aviso = ''; textos(); };

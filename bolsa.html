@@ -35,7 +35,12 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 #sale{font:1.6rem/1.1 Teutonic,serif;color:#f3e8cb}
 #sale:empty{display:none}
 #pista{color:var(--claro2);font-size:17px;line-height:1.2;text-wrap:balance}
-canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+#mesa{flex:1;min-height:0;position:relative}
+#vestir{position:absolute;right:max(6px,calc(50% - 306px));bottom:6px;border-radius:50%;background:#0c1210cc}
+#telas{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+#telas button{display:flex;flex-direction:column;align-items:center;padding:8px 6px 10px;font-size:17px;line-height:1.15}
+#telas [aria-pressed=true]{border-color:var(--oro);box-shadow:inset 0 0 0 2px var(--oro);color:#fff6df;font-weight:700}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
 footer{display:flex;align-items:center;gap:8px;padding-top:8px;padding-bottom:10px}
 #cuenta{flex:1;color:var(--claro2);font-size:17px}
 #devolver{background:var(--sangre);border-color:var(--oro);color:#fff6df;font-weight:700}
@@ -78,7 +83,8 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
   </header>
   <div id="modos"><button data-m="mano" aria-pressed="true" data-t>Meter la mano</button><button data-m="agitar" aria-pressed="false" data-t>Agitar la bolsa</button></div>
   <div id="dicho"><div id="sale" aria-live="polite"></div><div id="pista"></div></div>
-  <canvas id="c" tabindex="0" role="button" data-l="Bolsa del caos. Con el teclado, Intro saca una ficha."></canvas>
+  <div id="mesa"><canvas id="c" tabindex="0" role="button" data-l="Bolsa del caos. Con el teclado, Intro saca una ficha."></canvas>
+    <button id="vestir" class="ico" data-l="Elegir la bolsa"><svg viewBox="0 0 24 24"><path d="M8.500 8C4 12 4 20.500 8 20.500h8c4 0 4-8.500-.5-12.500zM8.500 8h7M9 8L7 3.500h10L15 8M12 12v5M9.500 14.500h5"/></svg></button></div>
   <button id="selladas" hidden></button>
   <div id="mas"><span id="tg" data-t>Sacar de golpe</span><div class="paso" role="group" aria-labelledby="tg"><button id="menos" data-l="Una menos">−</button><b id="cuantas" aria-live="polite">1</b><button id="una" data-l="Una más">+</button></div><button id="sellar" data-t>Sellar</button></div>
   <footer><span id="cuenta"></span><button id="devolver">Devolver</button></footer>
@@ -89,12 +95,17 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
   <div id="niveles" hidden></div>
   <div id="fichas"></div>
 </dialog>
+<dialog id="ropero" aria-labelledby="tr">
+  <div class="fila"><h2 id="tr" data-t>Elegir la bolsa</h2><button id="colgar" data-t>Listo</button></div>
+  <div id="telas"></div>
+</dialog>
 <dialog id="cera" aria-labelledby="tc">
   <div class="fila"><h2 id="tc" data-t>Sellar fichas</h2><button id="cierra" data-t>Listo</button></div>
   <p data-t>Una ficha sellada queda fuera de la bolsa hasta que la liberes.</p>
   <div id="listas"></div>
 </dialog>
 <script src="idiomas.js"></script>
+<script src="bolsas.js"></script>
 <script src="bolsa.js"></script>
 </body>
 </html>
