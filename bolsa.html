@@ -86,6 +86,14 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
 .elige button{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;min-height:56px}
 .elige img{width:44px;height:44px}
 .f.cero img{opacity:.35}.f.cero b{color:#8f8668}
+#historia{position:absolute;left:max(6px,calc(50% - 306px));bottom:6px;border-radius:50%;background:#0c1210cc}
+#prob.ico{width:40px;font-weight:700;font-size:18px}
+.s.q{grid-template-columns:1fr auto;border:0;padding:4px 0;font-size:20px}
+#resultado{font:3.200rem/1.1 Teutonic,serif;color:#f3e8cb;text-align:center;margin:8px 0 2px} #conque{text-align:center;text-wrap:balance}
+#mejora{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:10px 0 14px;font-size:19px} #mejora>span:first-child{flex-basis:100%;text-align:center;color:var(--claro2);font-size:17px} #mejora b{color:var(--oro)}
+#marcador{display:flex;gap:8px;margin:4px 0 10px} #marcador div{flex:1;text-align:center;padding:8px 4px;border:1px solid #6b5a35;border-radius:9px;font-size:16px;line-height:1.15} #marcador b{display:block;font:2rem/1.1 Teutonic,serif;color:#f3e8cb}
+#gracia{text-align:center;color:var(--oro)}
+#salidas{list-style:none;margin:0 0 12px;padding:0} #salidas li{display:flex;align-items:center;gap:12px;padding:6px 0;border-top:1px solid #6b5a3566} #salidas time{flex:none;min-width:52px;color:var(--claro2);font-size:17px} #salidas span{display:flex;flex-wrap:wrap;gap:5px} #salidas img{width:38px;height:38px;display:block} #salidas .mal time{color:#ff8b7a;font-weight:700}
 /* controles de debajo de la mesa: pequeños a la vista, con la zona de toque algo mayor que el dibujo */
 #tira{height:36px} #tira img{width:28px;height:28px}
 :is(#bajo,#mas,footer) button{min-height:34px;height:34px;padding:0 12px;font-size:16px;line-height:1;position:relative} :is(#bajo,#mas,footer) button::after{content:'';position:absolute;inset:-5px -3px}
@@ -107,11 +115,12 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
   <div id="modos"><button data-m="mano" aria-pressed="true" data-t>Meter la mano</button><button data-m="agitar" aria-pressed="false" data-t>Agitar la bolsa</button></div>
   <div id="dicho"><div id="sale" aria-live="polite"></div><div id="pista"></div></div>
   <div id="mesa"><canvas id="c" tabindex="0" role="button" data-l="Bolsa del caos. Con el teclado, Intro saca una ficha."></canvas>
+    <button id="historia" class="ico" data-l="Historial de fichas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.300l3.500 2"/></svg></button>
     <button id="vestir" class="ico" data-l="Elegir la bolsa"><svg viewBox="0 0 24 24"><path d="M8.500 8C4 12 4 20.500 8 20.500h8c4 0 4-8.500-.5-12.500zM8.500 8h7M9 8L7 3.500h10L15 8M12 12v5M9.500 14.500h5"/></svg></button></div>
   <div id="bajo"><div id="tira"></div><button id="mini" class="ico" hidden data-l="Ver la foto de la carta"><img alt=""></button></div>
   <button id="selladas" hidden></button>
   <div id="mas"><span id="tg" data-t>Sacar de golpe</span><div class="paso" role="group" aria-labelledby="tg"><button id="menos" data-l="Una menos">−</button><b id="cuantas" aria-live="polite">1</b><button id="una" data-l="Una más">+</button></div><button id="sellar" data-t>Sellar</button></div>
-  <footer><span id="cuenta"></span><button id="devolver">Devolver</button></footer>
+  <footer><span id="cuenta"></span><button id="prob" class="ico" data-l="Probabilidad de superar la prueba">%</button><button id="devolver">Devolver</button></footer>
 </div>
 <dialog id="panel" aria-labelledby="tp">
   <div class="fila"><h2 id="tp" data-t>Fichas de la bolsa</h2><button id="cerrar" data-t>Listo</button></div>
@@ -140,6 +149,22 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
   <div class="fila"><h2 id="tf" data-t>Carta de escenario</h2><button id="guardada" data-t>Listo</button></div>
   <div id="grande" hidden><img alt=""></div>
 </dialog>
+<dialog id="dado" aria-labelledby="td">
+  <div class="fila"><h2 id="td" data-t>Probabilidad de superar la prueba</h2><button id="sabido" data-t>Listo</button></div>
+  <div id="prueba"></div>
+  <div id="resultado" role="status"></div>
+  <p id="conque"></p>
+  <div id="mejora"></div>
+  <div id="segun"></div>
+</dialog>
+<dialog id="diario" aria-labelledby="ti">
+  <div class="fila"><h2 id="ti" data-t>Historial de fichas</h2><button id="leido" data-t>Listo</button></div>
+  <p id="dequepartida"></p>
+  <div id="marcador"></div>
+  <p id="gracia"></p>
+  <ol id="salidas"></ol>
+  <button id="olvida"></button>
+</dialog>
 <dialog id="cera" aria-labelledby="tc">
   <div class="fila"><h2 id="tc" data-t>Sellar fichas</h2><button id="cierra" data-t>Listo</button></div>
   <p data-t>Una ficha sellada queda fuera de la bolsa hasta que la liberes.</p>
@@ -149,6 +174,7 @@ h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
 <script src="bolsas.js"></script>
 <script src="sonidos.js"></script>
 <script src="valores.js"></script>
+<script src="cuentas.js"></script>
 <script src="bolsa.js"></script>
 </body>
 </html>
