@@ -24,7 +24,6 @@ const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice
 const lee = (k, si) => { try { return JSON.parse(localStorage.getItem(k)) || si; } catch { return si; } };
 let D = lee(CLAVE, null) || { v: 1, campanas: [] };
 let ICONOS = lee(CLAVE + '.iconos', {}); // iconos de los escenarios: archivo aparte que carga cada persona
-let ICONOS_MESA = lee(CLAVE + '.iconosMesa', {}); // y los de los conjuntos de encuentros, del mismo archivo
 const V = { para: 'camp', edita: '', busca: null, borrador: '' };
 
 function guarda() {
@@ -59,7 +58,7 @@ const actual = () => D.campanas.find(c => c.id === ruta()[0]);
 const escActual = c => c.escenarios.find(e => e.id === c.ahora) || c.escenarios.find(e => !e.hecho && !e.int) || null;
 const nombreCorto = e => e.nombre.replace(/^((Interlud(?:io|e) )?[IVX\d]+(-[AB])?): /, '');
 const clave = t => nombreCorto({ nombre: t }).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const icono = e => { const k = clave(aEspanol(e.nombre)), u = ICONOS[k] || ICONOS[k.replace(/^regreso a /, '')]; return u ? `<img class="simbolo" src="${esc(u)}" alt="">` : ''; };
+const icono = e => { const k = clave(aEspanol(e.nombre)), u = ICONOS[k] || ICONOS[k.replace(/^regreso a /, '')] || iconoMesa(conjuntoDe(e)); return u ? `<img class="simbolo" src="${esc(u)}" alt="">` : ''; };
 const deLinea = l => ({ id: nuevoId(), nombre: l.replace(/^~/, ''), int: l[0] === '~' });
 const esDe = (c, r) => typeof r === 'function' ? r(c) : r.test(c.oficial || aEspanol(c.nombre));
 // Secciones propias del registro de algunas campañas: notas con la clave de la sección en lugar del escenario. Con esc, van dentro de ese escenario
@@ -134,7 +133,7 @@ function inicio() {
     <a class="suelta" href="bolsa.html"><img src="bolsas/${/^[a-z]+$/.test(lee(CLAVE + '.bolsa', {}).diseno || '') ? lee(CLAVE + '.bolsa', {}).diseno : 'granate'}.webp" onerror="this.onerror = null; this.src = 'bolsas/granate.webp'" alt="" width="84" height="84"><span><b>${L`Bolsa del caos`}</b>${L`Para sacar fichas sin campaña, si la mesa se ha olvidado la suya.`}</span></a>
     <div class="fila pie">${instalar ? `<button data-a="instala">${L`Instalar en el móvil`}</button>` : ''}<button data-a="abre">${L`Abrir una copia`}</button><a class="bot" href="ayuda.html">${L`Cómo funciona`}</a></div>
     <div class="autor"><img src="castello-tenebros.webp" alt="" width="480" height="518"><div><p>${L`Lleva el <b>registro</b> de la partida con la voz y agita ${`<span class="agita" role="img" aria-label="${L`el móvil`}">${ico('movil')}</span>`} para sacar las fichas del <b>caos</b>.`}</p><p>${L`Un programa de ${'<b>Castelló Tenebrós</b>'} para la comunidad.`}</p></div></div>
-    <p class="suave" style="margin-top:18px">${L`Proyecto de aficionados, gratuito, sin relación con Fantasy Flight Games ni Asmodee.`}</p>
+    <p class="suave" style="margin-top:18px">${L`Proyecto de aficionados, gratuito, sin relación con Fantasy Flight Games ni Asmodee.`} ${L`Los iconos de los conjuntos de encuentros son © de Fantasy Flight Games.`}</p>
     <div class="idiomas">${Object.entries({ es: 'Español', ca: 'Valencià', en: 'English' }).map(([k, n]) => `<button data-a="idioma" data-k="${k}" lang="${k}" aria-pressed="${k === IDIOMA}">${n}</button>`).join('')}</div>`;
 }
 const aSecciones = (c, n) => { const l = seccionesDe(c); return l.length > 1 ? boton('secciones', 'recuerdo', L`Pasar a otra sección`, `data-n="${n.id}"`) : l.length && l[0][0] !== n.esc ? boton('aSeccion', 'recuerdo', L`Pasar a ${esc(l[0][1])}`, `data-n="${n.id}" data-k="${l[0][0]}"`) : ''; };
@@ -503,10 +502,9 @@ function sana(c) { // lo que viene de un archivo se copia campo a campo, con ide
 }
 async function abre() {
   const f = await elige(); if (!f) return; let o; try { o = JSON.parse(await f.text()); } catch { o = null; }
-  if ([o?.iconos, o?.conjuntos].some(x => x && typeof x === 'object')) {
-    const buenos = x => Object.entries(x || {}).filter(([, u]) => /^data:image\/(png|webp|svg\+xml);/.test(u)), l = buenos(o.iconos), m = buenos(o.conjuntos).filter(([k]) => Object.hasOwn(CONJUNTOS, k));
-    if (l.length) ICONOS = Object.fromEntries(l.map(([k, u]) => [clave(k), u])); if (m.length) ICONOS_MESA = Object.fromEntries(m);
-    try { localStorage.setItem(CLAVE + '.iconos', JSON.stringify(ICONOS)); localStorage.setItem(CLAVE + '.iconosMesa', JSON.stringify(ICONOS_MESA)); aviso(L`${l.length + m.length} iconos puestos.`); } catch { aviso(L`El archivo de iconos no cabe en este móvil.`); } pinta(); return;
+  if (o?.iconos && typeof o.iconos === 'object') {
+    const l = Object.entries(o.iconos).filter(([, u]) => /^data:image\/(png|webp|svg\+xml);/.test(u)); ICONOS = Object.fromEntries(l.map(([k, u]) => [clave(k), u]));
+    try { localStorage.setItem(CLAVE + '.iconos', JSON.stringify(ICONOS)); aviso(L`${l.length} iconos de escenario puestos.`); } catch { aviso(L`El archivo de iconos no cabe en este móvil.`); } pinta(); return;
   }
   const l = lista(o?.campanas); if (!l.length) { aviso(L`Ese archivo no es una copia del registro.`); return; }
   D.campanas.push(...l.map(sana)); guarda(); pinta(); aviso(l.length === 1 ? L`Campaña añadida.` : L`${l.length} campañas añadidas.`);
@@ -659,3 +657,4 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 pinta();
 bienvenidaMicro();
+cargaIconos();

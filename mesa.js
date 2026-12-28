@@ -20,9 +20,15 @@ const PLANOS = {
   'Las máscaras de medianoche': { l: [['Barrio Norte', 'Northside', 0, 0, 0, 't'], ['Centro', 'Downtown', 1, 0, 0, 'v'], ['Barrio Este', 'Easttown', 2, 0, 0, 'l'], ['Universidad Miskatonic', 'Miskatonic University', 0, 1, 0, 'r'], ['Barrio Fluvial', 'Rivertown', 1, 1, 0, 'c'], ['Cementerio', 'Graveyard', 2, 1, 0, 'h'], ['Hospital de Santa María', 'St. Mary’s Hospital', 0, 2, 0, 'z'], ['Barrio Sur', 'Southside', 1, 2, 0, 'q'], ['Tu casa', 'Your House', 2, 2, 1, 's']], u: [[0, 1], [1, 2], [2, 4], [0, 3], [3, 4], [3, 6], [3, 7], [4, 5], [4, 7], [4, 8], [6, 7]] },
   'Humo y espejos': { l: [['Barrio Norte', 'Northside', 0, 0], ['Centro', 'Downtown', 1, 0], ['Barrio Este', 'Easttown', 2, 0], ['Universidad Miskatonic', 'Miskatonic University', 0, 1], ['Distrito comercial', 'Merchant District', 1, 1], ['Distrito ribereño', 'Waterfront District', 2, 1], ['Periferia', 'Uptown', 0, 2], ['Barrio Sur', 'Southside', 1, 2], ['French Hill', 'French Hill', 2, 2]], u: [[0, 1], [1, 2], [0, 3], [2, 5], [2, 4], [3, 4], [4, 5], [3, 6], [4, 7], [6, 7], [7, 8]] },
 };
+// Iconos de los conjuntos: son de FFG, van aparte en iconos-ffg/ y sin esa carpeta todo sigue con los nombres
+let ICONOS_MESA = {};
+const iconoMesa = k => ICONOS_MESA[k] ? 'data:image/webp;base64,' + ICONOS_MESA[k] : '';
+const cargaIconos = () => fetch('iconos-ffg/iconos.json').then(x => x.ok ? x.json() : {}).then(o => { ICONOS_MESA = Object.fromEntries(Object.entries(o).filter(([k, u]) => Object.hasOwn(CONJUNTOS, k) && /^[\w+/=]+$/.test(u))); if (location.hash.length > 2 && !dlg.open && !document.activeElement?.matches('input,textarea,select')) pinta(); }).catch(() => {});
 const deMesa = (t, e) => { const k = x => clave(x).replace(/^prologo /, ''), n = k(aEspanol(e.nombre)), h = Object.keys(t).find(x => k(x) === n); return h && t[h]; };
 const suyas = c => { const n = c.oficial || aEspanol(c.nombre); return [n, n.replace(/^Regreso a /, ''), n === 'Hermanos de las cenizas' ? 'Caja básica, capítulo 2' : /noche de la fanática/.test(n) ? 'Caja básica, capítulo 1' : '']; }; // cajas que ya son de esta campaña
 const version = (c, e, g) => g[e.mv] ? e.mv : g[0][0] === 'Fácil y Normal' && c.dificultad > 1 ? 1 : 0;
+
+const conjuntoDe = e => { const g = deMesa(MESA, e); if (!g) return ''; const l = g.flatMap(x => x[1].split(' ').map(y => y.split(':')[0])), n = clave(aEspanol(e.nombre)); return l.find(k => clave(CONJUNTOS[k][0]) === n) || l[0]; }; // el conjunto que da el icono del escenario
 
 function preparaMesa(c, e) {
   const g = deMesa(MESA, e), p = deMesa(PLANOS, e); if (!g) return '';
@@ -30,7 +36,7 @@ function preparaMesa(c, e) {
   const cajas = [...new Set(l.map(([k]) => CONJUNTOS[k][2]))].map(n => [CAJAS[n], l.filter(([k]) => CONJUNTOS[k][2] === n)]).sort((a, b) => propias.includes(b[0]) - propias.includes(a[0]));
   return `<h3>${L`Preparar la mesa`} <small>${L`${hechos} de ${l.length} conjuntos`}</small></h3>
     ${g.length > 1 ? `<div class="para version" role="group" aria-label="${L`Qué preparación jugáis`}">${g.map(([t], n) => `<button data-a="versionMesa" data-e="${e.id}" data-k="${n}" class="${n === v ? 'on' : ''}" aria-pressed="${n === v}">${esc(tituloMesa(t))}</button>`).join('')}</div>` : ''}
-    ${cajas.map(([t, x]) => { const suya = propias.includes(t) || cajas.length === 1; return `<div class="caja${suya ? '' : ' otra'}"><h4 class="rec">${esc(tituloMesa(t))}${suya ? '' : ` <small>${L`otra caja`}</small>`}</h4><div class="tachar${x.some(([k]) => ICONOS_MESA[k]) ? ' dibujos' : ''}">${x.map(([k, f]) => `<button data-a="sacado" data-e="${e.id}" data-k="${esc(k)}" aria-pressed="${!!e.mesa?.[k]}">${ICONOS_MESA[k] ? `<img src="${esc(ICONOS_MESA[k])}" alt="">` : ''}<span>${esc(CONJUNTOS[k][IDIOMA === 'en' ? 1 : 0])}</span>${[...f || ''].map(y => `<small>${avisos[y]}</small>`).join('')}</button>`).join('')}</div></div>`; }).join('')}
+    ${cajas.map(([t, x]) => { const suya = propias.includes(t) || cajas.length === 1; return `<div class="caja${suya ? '' : ' otra'}"><h4 class="rec">${esc(tituloMesa(t))}${suya ? '' : ` <small>${L`otra caja`}</small>`}</h4><div class="tachar${x.some(([k]) => ICONOS_MESA[k]) ? ' dibujos' : ''}">${x.map(([k, f]) => `<button data-a="sacado" data-e="${e.id}" data-k="${esc(k)}" aria-pressed="${!!e.mesa?.[k]}">${ICONOS_MESA[k] ? `<img src="${iconoMesa(k)}" alt="">` : ''}<span>${esc(CONJUNTOS[k][IDIOMA === 'en' ? 1 : 0])}</span>${[...f || ''].map(y => `<small>${avisos[y]}</small>`).join('')}</button>`).join('')}</div></div>`; }).join('')}
     ${hechos ? `<button data-a="mesaCero" data-e="${e.id}">${L`Desmarcar todos`}</button>` : ''}
     ${p ? `<h4 class="rec">${L`Cómo se colocan los lugares`}</h4>${plano(p)}<p class="suave">${p.u ? L`Solo la colocación del principio. Las líneas son las conexiones.` : L`Solo la colocación del principio. Las conexiones, en cada carta.`}${p.l.some(x => x[4]) ? ` ${L`Con línea discontinua, los que dependen de vuestro registro.`}` : ''}</p>` : ''}`;
 }
