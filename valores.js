@@ -334,8 +334,8 @@ const VALORES = [
     { craneo: { x: 1, t: 'X: el número del plan en curso más 1.' }, sectario: { v: -3, x: 1, t: '−3, o −5 si hay un enemigo Monstruo en tu Lugar.' }, tablilla: { v: -3, t: 'Si hay un enemigo Saturniano en tu Lugar, saca otra ficha.' }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: el número del plan en curso más 2.' }, sectario: { v: -4, x: 1, t: '−4, o −6 si hay un enemigo Monstruo en tu Lugar.' }, tablilla: { v: -4, t: 'Si hay un enemigo Saturniano en tu Lugar, saca otra ficha.' }, primigenio: { v: -4 } }]],
 ];
-/** La carta de un escenario por su nombre, en español o en inglés y con o sin número o «Prólogo» delante y «primera parte» detrás, o null si no la tenemos. */
+/** La carta de un escenario por su nombre, en español o en inglés y con o sin número, «Prólogo» o «Regreso a» delante (esas cajas usan la carta de escenario original) y «primera parte» detrás, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
-  const limpio = t => t.replace(/^(Prólogo|Prologue|[IVX\d]+(-[AB])?): |, (primera parte|segunda parte|Part [12])$/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), n = limpio(nombre || '');
+  const limpio = t => t.replace(/^((Prólogo|Prologue|[IVX\d]+(-[AB])?): )?(Regreso a |Return to )?|, (primera parte|segunda parte|Part [12])$/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), n = limpio(nombre || '');
   return VALORES.find(([es, en]) => limpio(es) === n || limpio(en) === n)?.[2][dificultad > 1 ? 1 : 0] || null;
 }
