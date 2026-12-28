@@ -7,6 +7,7 @@ El registro de tus campañas de *Arkham Horror: El juego de cartas*, en el móvi
 - Notas dictadas con el micrófono o escritas, de toda la campaña o de un solo escenario.
 - Investigadores con su clase, sus traumas y un historial de la experiencia ganada y gastada.
 - Bolsa del caos para jugar, con las fichas de la campaña: se mete la mano o se agita, se sacan varias de golpe y se sellan fichas. El sorteo no depende del gesto, y hay siete diseños de bolsa. En cada escenario se apunta cuánto valen el cráneo, el sectario, la tablilla y el primigenio, y el total los cuenta; también se puede guardar una foto de la carta, que no sale del móvil. También se abre suelta, sin campaña, desde la pantalla inicial.
+- Lo propio de algunas campañas: Duda y Convicción, Persiguiendo al Extranjero, Pruebas de Kadath y Recuerdos descubiertos.
 - Un resumen «Antes de empezar» para cada escenario.
 - Cartas de historia de cada investigador: apoyos ganados, debilidades y cartas perdidas.
 - Crónica de la campaña en PDF, para compartirla con el grupo al acabar.
