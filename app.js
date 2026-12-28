@@ -38,6 +38,8 @@ const TRAZO = {
   mic: '<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"/>', mas: '<circle cx="12" cy="5" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="12" cy="19" r=".8"/>',
   atras: '<path d="M15 5l-7 7 7 7"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7"/>', tacha: '<path d="M4 12h16M8 7.5c.6-1.7 2-2.5 4-2.500s3.6 1 4 2.500M8 16.500c.5 1.7 2 2.5 4 2.500s3.8-1 4-3"/>', lupa: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
   notas: '<path d="M5 3.500h11l3 3v14H5zM8.5 9.500h7M8.5 13h7M8.5 16.500h4"/>', esc: '<path d="M4 5.500l5.5-2 5 2 5.5-2v15l-5.5 2-5-2-5.5 2zM9.5 3.500v15M14.5 5.500v15"/>', inv: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.500c.5-4.5 3.5-6.5 7.5-6.500s7 2 7.5 6.5"/>', bolsa: '<path d="M8.5 8C4 12 4 20.5 8 20.500h8c4 0 4-8.5-.5-12.500zM8.5 8h7M9 8L7 3.500h10L15 8"/>',
+  guarda: '<path d="M4 4h13l3 3v13H4zM8 4v5h7V4M7.5 20v-6.500h9V20"/>',
+  movil: '<rect x="8" y="4" width="8" height="16" rx="1.500"/><path d="M4.500 8v8M1.800 10v4M19.500 8v8M22.200 10v4"/>',
   borra: '<path d="M5 7h14M9.5 7V4.500h5V7M7 7l1 13h8l1-13"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${TRAZO[n]}</svg>`;
@@ -97,7 +99,7 @@ function pinta() {
   const m = $('main'), y = m?.dataset.r === location.hash ? m.scrollTop : 0;
   const p = !c ? inicio() : sub && tab === 'esc' ? (mas === 'antes' ? antes : escenario)(c, sub) : { notas, esc: escenarios, inv: investigadores, bolsa }[tab]?.(c) || notas(c);
   const nav = c ? `<nav>${[['notas', L`Notas`], ['esc', L`Escenarios`], ['inv', L`Investigadores`], ['bolsa', L`Bolsa`]].map(([k, t]) => `<a href="#/${c.id}/${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''}>${ico(k)}${t}</a>`).join('')}</nav>` : '';
-  app.innerHTML = `<header>${c ? `<a class="ico" href="${mas ? `#/${c.id}/esc/${sub}` : sub ? `#/${c.id}/esc` : '#/'}" aria-label="${L`Volver`}" style="color:inherit">${ico('atras')}</a>` : ''}<h1>${esc(c ? c.nombre : L`Registro de campaña`)}</h1>${c && tab === 'notas' ? boton('busca', 'lupa', L`Buscar en las notas`) : ''}${boton(c ? 'menu' : 'menuInicio', 'mas', L`Más opciones`)}</header>
+  app.innerHTML = `<header>${c ? `<a class="ico" href="${mas ? `#/${c.id}/esc/${sub}` : sub ? `#/${c.id}/esc` : '#/'}" aria-label="${L`Volver`}" style="color:inherit">${ico('atras')}</a>` : ''}<h1${c ? ' class="largo"' : ''}>${esc(c ? c.nombre : L`Registro de campaña`)}</h1>${D.campanas.length ? boton('guardar', 'guarda', c ? L`Guardar una copia` : L`Guardar una copia de todo`) : ''}${c && tab === 'notas' ? boton('busca', 'lupa', L`Buscar en las notas`) : ''}${boton(c ? 'menu' : 'menuInicio', 'mas', L`Más opciones`)}</header>
     <main class="${c ? 'papel' : ''}" data-r="${esc(location.hash)}">${p}</main>${c && tab === 'notas' && V.busca == null ? redactor(c) : ''}${nav}`;
   $('main').scrollTop = y; document.title = c ? c.nombre : L`Registro de campaña`;
 }
@@ -106,8 +108,8 @@ function inicio() {
   return `<img class="sello" src="icono-192.png" alt="">${l.map(c => { const e = escActual(c), n = c.escenarios.filter(x => !x.int); return `<a class="camp" href="#/${c.id}"><h2>${esc(c.nombre)}</h2><span>${L`${n.filter(x => x.hecho).length} de ${n.length} escenarios`}${e ? ` · ${L`ahora: ${esc(nombreCorto(e))}`}` : ''}${c.sinCopia ? `<br>${L`Falta guardar una copia`}` : ''}</span></a>`; }).join('') || `<h2 style="font-size:2.2rem;margin:12px 0 10px;color:#f3e8cb">${L`Lo que pasó, dicho en voz alta`}</h2><p>${L`Elige tu campaña y dicta las notas durante la partida. Se guardan en este móvil y también funciona sin internet.`}</p>`}
     <button class="prim" data-a="nueva" style="width:100%;min-height:56px;margin-top:6px">${L`Nueva campaña`}</button>
     <a class="suelta" href="bolsa.html"><img src="bolsas/${/^[a-z]+$/.test(lee(CLAVE + '.bolsa', {}).diseno || '') ? lee(CLAVE + '.bolsa', {}).diseno : 'granate'}.webp" onerror="this.onerror = null; this.src = 'bolsas/granate.webp'" alt="" width="84" height="84"><span><b>${L`Bolsa del caos`}</b>${L`Para sacar fichas sin campaña, si la mesa se ha olvidado la suya.`}</span></a>
-    <div class="fila pie">${instalar ? `<button data-a="instala">${L`Instalar en el móvil`}</button>` : ''}<button data-a="abre">${L`Abrir una copia`}</button></div>
-    <div class="autor"><img src="castello-tenebros.webp" alt="" width="480" height="518"><p>${L`Programa hecho por ${'<b>Castelló Tenebrós</b>'}`}</p></div>
+    <div class="fila pie">${instalar ? `<button data-a="instala">${L`Instalar en el móvil`}</button>` : ''}<button data-a="abre">${L`Abrir una copia`}</button><a class="bot" href="ayuda.html">${L`Cómo funciona`}</a></div>
+    <div class="autor"><img src="castello-tenebros.webp" alt="" width="480" height="518"><div><p>${L`Lleva el <b>registro</b> de la partida con la voz y agita ${`<span class="agita" role="img" aria-label="${L`el móvil`}">${ico('movil')}</span>`} para sacar las fichas del <b>caos</b>.`}</p><p>${L`Un programa de ${'<b>Castelló Tenebrós</b>'} para la comunidad.`}</p></div></div>
     <p class="suave" style="margin-top:18px">${L`Proyecto de aficionados, gratuito, sin relación con Fantasy Flight Games ni Asmodee.`}</p>
     <div class="idiomas">${Object.entries({ es: 'Español', ca: 'Valencià', en: 'English' }).map(([k, n]) => `<button data-a="idioma" data-k="${k}" lang="${k}" aria-pressed="${k === IDIOMA}">${n}</button>`).join('')}</div>`;
 }
@@ -357,16 +359,21 @@ async function baja(o, nombre) {
   const f = new File([JSON.stringify(o)], nombre, { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); if (dlg.open) dlg.close(); aviso(L`Copia guardada en las descargas: ${nombre}`);
 }
-// Copia de una campaña: se manda con el menú de compartir del móvil (Drive, WhatsApp…) o se baja.
+// Copia de una campaña, o de todas si no se dice cuál: se manda con el menú de compartir del móvil (Drive, WhatsApp…) o se baja.
 // Va en un .txt porque los navegadores no dejan compartir archivos .json; «Abrir una copia» lee los dos.
-const nombreCopia = c => `registro-${clave(c.nombre).replace(/ /g, '-') || 'campana'}-${hoy()}`;
-const archivoCopia = c => new File([JSON.stringify({ registro: 1, campanas: [c] })], `${nombreCopia(c)}.txt`, { type: 'text/plain' });
+const nombreCopia = c => `registro-${c ? clave(c.nombre).replace(/ /g, '-') || 'campana' : 'campanas'}-${hoy()}`;
+const contenidoCopia = c => ({ registro: 1, campanas: c ? [c] : D.campanas });
+const archivoCopia = c => new File([JSON.stringify(contenidoCopia(c))], `${nombreCopia(c)}.txt`, { type: 'text/plain' });
 const puedeEnviar = c => { try { return !!navigator.canShare?.({ files: [archivoCopia(c)] }); } catch { return false; } };
 const botonesCopia = c => { const p = puedeEnviar(c); return `${p ? `<button data-a="envia">${L`Enviar una copia a Drive, WhatsApp…`}</button>` : ''}<button data-a="copia">${esAndroid || esIOS ? L`Guardar una copia en este móvil` : L`Guardar una copia en este equipo`}</button>`; };
-function copiada(c) { delete c.sinCopia; guarda(); if (dlg.open) dlg.close(); pinta(); }
+function copiada(c) { for (const x of c ? [c] : D.campanas) delete x.sinCopia; guarda(); if (dlg.open) dlg.close(); pinta(); }
 async function envia(c) {
-  try { await navigator.share({ files: [archivoCopia(c)], title: L`Registro: ${c.nombre}` }); copiada(c); aviso(L`Copia enviada.`); }
+  try { await navigator.share({ files: [archivoCopia(c)], title: c ? L`Registro: ${c.nombre}` : L`Registro de campaña` }); copiada(c); aviso(L`Copia enviada.`); }
   catch (e) { if (e.name !== 'AbortError') aviso(L`No se ha podido enviar. Guárdala en el móvil.`); } // si se cierra el menú de compartir, la ventana sigue abierta
+}
+function guardar(c) { // el botón del disquete
+  const donde = esIOS ? L`En este móvil, el archivo queda en la aplicación Archivos, en Descargas.` : esAndroid ? L`En este móvil, el archivo queda en la carpeta Descargas.` : L`En este equipo, el archivo queda en la carpeta Descargas.`;
+  ventana(`<h2>${c ? L`Guardar una copia` : L`Guardar una copia de todo`}</h2><p>${L`Lo que apuntas ya se guarda solo, pero únicamente en este navegador. La copia es un archivo aparte, para no perderlo o para pasárselo a otra persona.`}</p><div class="lista">${botonesCopia(c).replace('<button', '<button class="prim"')}</div><p class="suave">${puedeEnviar(c) ? L`Si la envías, queda donde tú elijas: Drive, WhatsApp, correo…` + ' ' : ''}${donde} ${L`Para recuperarla: «Abrir una copia», en la pantalla inicial.`}</p><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`);
 }
 function pideCopia(c, e) {
   ventana(`<h2>${L`${esc(nombreCorto(e))}, terminado`}</h2><p>${L`Guarda una copia de la campaña. Si cambias de móvil o borras los datos del navegador, es la única forma de recuperarla.`}</p><div class="lista">${botonesCopia(c).replace('<button', '<button class="prim"')}</div><div class="fila"><button data-a="cierra">${L`Ahora no`}</button></div>`);
@@ -458,10 +465,9 @@ const HAZ = {
   creaCon: d => { const c = CAMPANAS[d.k]; crea(aIdioma(c.n), c.e.split('|').map(l => l[0] === '~' ? '~' + aIdioma(l.slice(1)) : aIdioma(l)), c.n, +d.d, iniciales(c.n, +d.d)[d.p].fichas); },
   llenaBolsa: (d, c) => { c.bolsa = iniciales(c.oficial, c.dificultad)[d.k].fichas; guarda(); pinta(); },
   suelto: d => crea(aIdioma(d.k), [aIdioma(d.k)], d.k),
-  menuInicio: () => ventana(`<h2>${L`Registro de campaña`}</h2><div class="lista"><button data-a="copiaTodo"${D.campanas.length ? '' : ' disabled'}>${L`Guardar una copia de todo`}</button><button data-a="abre">${L`Abrir una copia o los iconos`}</button><button data-a="compruebaMicro">${L`Comprobar el micrófono`}</button></div><p class="suave">${L`Todo está solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.`}</p><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`),
+  menuInicio: () => ventana(`<h2>${L`Registro de campaña`}</h2><div class="lista"><button data-a="guardar"${D.campanas.length ? '' : ' disabled'}>${L`Guardar una copia de todo`}</button><button data-a="abre">${L`Abrir una copia o los iconos`}</button><button data-a="compruebaMicro">${L`Comprobar el micrófono`}</button></div><p class="suave">${L`Todo está solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.`}</p><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`),
   menu: (d, c) => menu(c), nombres: (d, c) => nombres(c),
-  copiaTodo: () => { dlg.close(); baja({ registro: 1, campanas: D.campanas }, `registro-campanas-${hoy()}.json`); D.campanas.forEach(c => delete c.sinCopia); guarda(); pinta(); },
-  copia: (d, c) => { baja({ registro: 1, campanas: [c] }, `${nombreCopia(c)}.json`); copiada(c); }, envia: (d, c) => envia(c),
+  guardar: (d, c) => guardar(c), copia: (d, c) => { baja(contenidoCopia(c), `${nombreCopia(c)}.json`); copiada(c); }, envia: (d, c) => envia(c),
   cronica: (d, c) => cronica(c), pdf: (d, c) => hoja(c), pdfBlanco: (d, c) => hoja({ ...c, investigadores: [], notas: [], bolsa: {}, escenarios: c.escenarios.map(e => ({ ...e, hecho: false, resultado: '', xp: 0 })) }, true),
   borraCamp: (d, c) => { dlg.onclose = null; dlg.close(); quita(L`«${c.nombre}» borrada.`, () => { D.campanas = D.campanas.filter(x => x !== c); history.replaceState(null, '', '#/'); }); },
   instala: async () => { const i = instalar; instalar = null; await i.prompt(); pinta(); },
