@@ -105,6 +105,17 @@ dialog ol{margin:0 0 12px;padding-left:1.3em} dialog li{margin:5px 0}
 #aviso{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(92vw,520px);display:flex;align-items:center;gap:12px;padding:8px 14px;background:#f3e8cb;color:var(--tinta);border-radius:9px;box-shadow:0 6px 24px #000a;z-index:9} #aviso[hidden]{display:none} #aviso button{background:none;border:0;color:var(--sangre);font-weight:700;padding:0 6px}
 dialog{width:min(94vw,560px);max-height:92vh;padding:18px;border:1px solid var(--oro);border-radius:12px;background:var(--panel);color:var(--claro)} dialog::backdrop{background:#000a} dialog h2{font-size:1.7rem;margin-bottom:12px} dialog .fila{margin-top:8px} dialog .fila button{flex:1 1 auto}
 .lista button{display:block;width:100%;margin:0 0 8px;text-align:left}
+.duelo{display:grid;grid-template-columns:1fr 1fr;margin:0 0 10px;border:1px solid #8a744a;border-radius:9px;overflow:hidden;text-align:center} .duelo p{grid-column:1/3;margin:0;padding:5px 10px;border-top:1px solid #8a744a;font-size:17px}
+.lado{padding:8px 8px 10px;color:var(--suave)} .lado+.lado{border-left:1px solid #8a744a} .lado b{display:block;font:400 1.35rem/1.1 Teutonic,serif} .lado output{display:block;font:700 2.1rem/1.15 Crimson,serif} .lado div{display:flex;gap:8px;justify-content:center;margin-top:4px}
+.lado.gana{background:#2f4d5c;color:#fff6df} .lado+.lado.gana{background:var(--sangre)} .lado.gana button{background:#0003;border-color:#fff6df90;color:inherit}
+:is(.lado,.persigue) button{width:52px;padding:0;font-size:24px;line-height:1}
+.persigue{display:flex;align-items:center;gap:8px;margin:0 0 20px} .persigue span{flex:1;font:400 1.35rem/1.1 Teutonic,serif;color:var(--sangre)} .persigue output{min-width:1.6em;text-align:center;font-weight:700;font-size:1.4rem} .mascara{width:30px;height:30px;vertical-align:-8px;fill:var(--tinta)}
+.para span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(max-width:350px){.persigue button{width:44px} .persigue output{min-width:1.2em} .persigue span{font-size:1.2rem}}
+.sum{margin:18px 0 0} .sum .mas{width:100%;margin-top:10px} .usado span:first-child{text-decoration:line-through;opacity:.7}
+.lleva{display:block;width:100%;text-align:left;padding:8px 0;border:0;border-bottom:1px solid var(--raya);border-radius:0;background:none!important} .lleva b,.lleva span{display:block} .lleva span{color:var(--suave)}
+.uno{display:flex;justify-content:space-between;align-items:center;width:100%;margin:8px 0 0;text-align:left} .uno[aria-pressed=true]{background:var(--claro);color:var(--tinta);font-weight:700} .uno svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4} dialog .para{margin-bottom:10px} dialog .pasos small,.uno small{opacity:.8;font-size:16px;font-weight:400;margin-left:6px}
+main h3.rec{margin-top:18px}
 .dif{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px} .llena{display:block;width:100%;margin:0 0 14px}
 .lista h3{margin:14px 0 8px;font-size:1.25rem;color:var(--claro2)}
 #hoja{display:none}
