@@ -8,6 +8,7 @@ El registro de tus campañas de *Arkham Horror: El juego de cartas*, en el móvi
 - Investigadores con su clase, sus traumas y un historial de la experiencia ganada y gastada.
 - Bolsa del caos para jugar, con las fichas de la campaña: se mete la mano o se agita, se sacan varias de golpe y se sellan fichas. El sorteo no depende del gesto, y hay siete diseños de bolsa. En cada escenario se apunta cuánto valen el cráneo, el sectario, la tablilla y el primigenio, y el total los cuenta; también se puede guardar una foto de la carta, que no sale del móvil. También se abre suelta, sin campaña, desde la pantalla inicial.
 - Lo propio de algunas campañas: Duda y Convicción, Persiguiendo al Extranjero, Pruebas de Kadath, Recuerdos descubiertos, Furia de Yig, los suministros de cada investigador, el equipo de la expedición, Recuerdos recuperados, las listas de sospechosos y escondites para tachar, el viaje de Las llaves escarlata (`viaje.js`: tiempo, ciudades y llaves), el valle de La fiesta del valle de la cicuta (`valle.js`: días y noches, zonas y personajes), R’lyeh en La ciudad sumergida (`ciudad.js`: mapa, artefactos, símbolos traducidos por su número y la tarea de cada investigador), lo que piden tres escenarios independientes (`sueltos.js`: Guardianes del abismo, Fortuna e insensatez y La gala del ecuador del invierno) y las listas de nombres de las hojas oficiales (sectarios, sacrificados, VIP, personas desaparecidas).
+- Preparar la mesa, en «Antes de empezar» (`mesa.js` y `conjuntos.js`): los conjuntos de encuentros de cada escenario, para marcarlos según salen de su caja, y un esquema de la colocación inicial de los lugares. Con el icono de cada conjunto (`iconos-ffg/`).
 - Secciones propias en las notas de cualquier campaña, con el nombre que se quiera.
 - Un resumen «Antes de empezar» para cada escenario.
 - Cartas de historia de cada investigador: apoyos ganados, debilidades y cartas perdidas.
@@ -29,5 +30,6 @@ Es una página sin dependencias ni pasos de construcción: `index.html` (página
 
 - Código, icono de la aplicación y dibujo de las fichas: [MIT](LICENSE).
 - El logotipo de Castelló Tenebrós (`castello-tenebros.webp` y, a un solo color, `bolsa-logo.webp` y el de las miniaturas de `bolsas/`) es de Castelló Tenebrós y no entra en la licencia MIT.
+- Iconos de los conjuntos de encuentros (`iconos-ffg/`): son © de Fantasy Flight Games y no entran en la licencia MIT. Van en su propia carpeta, con [cómo quitarlos](iconos-ffg/LEEME.md).
 - Símbolos del juego, también los que llevan las fichas: son de Fantasy Flight Games y no entran en ninguna de estas licencias. `fuentes/SimbolosArkham.ttf` lleva los de la tipografía de fans «AH LCG icon font», de i.a.m (2018), que no indica licencia.
 - Crimson Pro (con una [modificación](fuentes/CAMBIOS-CrimsonPro.txt)) y Teutonic: [SIL Open Font License 1.1](fuentes/).
