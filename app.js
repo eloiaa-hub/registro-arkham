@@ -24,6 +24,7 @@ const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice
 const lee = (k, si) => { try { return JSON.parse(localStorage.getItem(k)) || si; } catch { return si; } };
 let D = lee(CLAVE, null) || { v: 1, campanas: [] };
 let ICONOS = lee(CLAVE + '.iconos', {}); // iconos de los escenarios: archivo aparte que carga cada persona
+let ICONOS_MESA = lee(CLAVE + '.iconosMesa', {}); // y los de los conjuntos de encuentros, del mismo archivo
 const V = { para: 'camp', edita: '', busca: null, borrador: '' };
 
 function guarda() {
@@ -502,9 +503,10 @@ function sana(c) { // lo que viene de un archivo se copia campo a campo, con ide
 }
 async function abre() {
   const f = await elige(); if (!f) return; let o; try { o = JSON.parse(await f.text()); } catch { o = null; }
-  if (o?.iconos && typeof o.iconos === 'object') {
-    const l = Object.entries(o.iconos).filter(([, u]) => /^data:image\/(png|webp|svg\+xml);/.test(u)); ICONOS = Object.fromEntries(l.map(([k, u]) => [clave(k), u]));
-    try { localStorage.setItem(CLAVE + '.iconos', JSON.stringify(ICONOS)); aviso(L`${l.length} iconos de escenario puestos.`); } catch { aviso(L`El archivo de iconos no cabe en este móvil.`); } pinta(); return;
+  if ([o?.iconos, o?.conjuntos].some(x => x && typeof x === 'object')) {
+    const buenos = x => Object.entries(x || {}).filter(([, u]) => /^data:image\/(png|webp|svg\+xml);/.test(u)), l = buenos(o.iconos), m = buenos(o.conjuntos).filter(([k]) => Object.hasOwn(CONJUNTOS, k));
+    if (l.length) ICONOS = Object.fromEntries(l.map(([k, u]) => [clave(k), u])); if (m.length) ICONOS_MESA = Object.fromEntries(m);
+    try { localStorage.setItem(CLAVE + '.iconos', JSON.stringify(ICONOS)); localStorage.setItem(CLAVE + '.iconosMesa', JSON.stringify(ICONOS_MESA)); aviso(L`${l.length + m.length} iconos puestos.`); } catch { aviso(L`El archivo de iconos no cabe en este móvil.`); } pinta(); return;
   }
   const l = lista(o?.campanas); if (!l.length) { aviso(L`Ese archivo no es una copia del registro.`); return; }
   D.campanas.push(...l.map(sana)); guarda(); pinta(); aviso(l.length === 1 ? L`Campaña añadida.` : L`${l.length} campañas añadidas.`);
