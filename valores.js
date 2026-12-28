@@ -333,6 +333,9 @@ const VALORES = [
   ['Rodaje letal', 'Film Fatale', [
     { craneo: { x: 1, t: 'X: el número del plan en curso más 1.' }, sectario: { v: -3, x: 1, t: '−3, o −5 si hay un enemigo Monstruo en tu Lugar.' }, tablilla: { v: -3, t: 'Si hay un enemigo Saturniano en tu Lugar, saca otra ficha.' }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: el número del plan en curso más 2.' }, sectario: { v: -4, x: 1, t: '−4, o −6 si hay un enemigo Monstruo en tu Lugar.' }, tablilla: { v: -4, t: 'Si hay un enemigo Saturniano en tu Lugar, saca otra ficha.' }, primigenio: { v: -4 } }]],
+  ['Barkham Horror: La intromisión de Miaulathotep', 'Barkham Horror: The Meddling of Meowlathotep', [
+    { craneo: { x: 1, t: 'X: la mitad de los Meowsk en juego, en la zona de victoria y vinculados a Miaulathotep, hacia arriba.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -5 } },
+    { craneo: { x: 1, t: 'X: Meowsk en juego, en la zona de victoria y vinculados a Miaulathotep.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -7 } }]],
 ];
 /** La carta de un escenario por su nombre, en español o en inglés y con o sin número, «Prólogo» o «Regreso a» delante (esas cajas usan la carta de escenario original) y «primera parte» detrás, o null si no la tenemos. */
 function cartaDe(nombre, dificultad) {
