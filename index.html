@@ -130,8 +130,9 @@ main h3.rec{margin-top:18px}
 .vecino{padding:10px 0 14px;border-bottom:1px solid var(--raya)} .vecino h4{display:flex;justify-content:space-between;align-items:center;margin:0;font:400 1.35rem/1.15 Teutonic,serif} .vecino h4 .ico{border:0;background:none;color:var(--suave)} .vecino.tach h4 span{text-decoration:line-through;opacity:.6} .nivel{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;margin:4px 0 8px} .nivel>div{display:flex} .nivel button{width:36px;height:44px;min-height:44px;padding:0;border:0;background:none;display:grid;place-items:center} .nivel button::before{content:"";width:28px;height:28px;border:2px solid #6d5432;border-radius:4px;display:grid;place-items:center;font:700 18px/1 Crimson,serif;color:var(--sangre)} .nivel [aria-pressed=true]::before{content:"✕"}
 .solo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;font-size:18px} .solo button{min-height:40px}
 .artes{margin:0 0 18px} .artes .tach .lleva{text-decoration:line-through;opacity:.6} .artes .ico{border:0;background:none;color:var(--suave)}
+.signos{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px} .signos label{display:flex;align-items:center;gap:8px;margin:0} .signos b{flex:none;width:1.5em;text-align:right;font:400 1.35rem/1 Teutonic,serif;color:var(--sangre)} .signos input{flex:1;min-width:0;margin:0;width:auto} @media(max-width:350px){.signos{gap:6px 8px}}
 .informe{display:flex;align-items:center;gap:14px} .informe b{font:700 2.6rem/1 Georgia,serif;color:var(--oro)}
-dialog .quien [aria-pressed=true]{background:var(--claro);color:var(--tinta)} nav.cinco a{flex:1 1 auto;font-size:14px} @media(max-width:350px){nav.cinco a{font-size:12px}}
+dialog .quien [aria-pressed=true]{background:var(--claro);color:var(--tinta)} nav.cinco a{flex:1 1 auto;font-size:14px} @media(max-width:350px){nav a{font-size:13px} nav.cinco a{font-size:12px}}
 .dif{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px} .llena{display:block;width:100%;margin:0 0 14px}
 .lista h3{margin:14px 0 8px;font-size:1.25rem;color:var(--claro2)}
 #hoja{display:none}
@@ -159,6 +160,7 @@ html,body{height:auto;background:#fff;color:var(--tinta);color-scheme:light}
 #hoja .l{border-bottom:.2mm solid #bfae84;padding:1mm 0 .6mm;min-height:6.6mm;break-inside:avoid;overflow-wrap:anywhere} #hoja .l.t{text-decoration:line-through} #hoja .l small{display:block;font-size:9.5pt;color:var(--suave)}
 #hoja .viaje{display:grid;grid-template-columns:1fr 1fr;gap:8mm;break-inside:avoid} #hoja .tiempo td{height:11mm;font-weight:700} #hoja .viaje .l{padding:.5mm 0;min-height:0}
 #hoja .valle td{height:13mm} #hoja .valle .l small{display:inline;margin-left:1mm} #hoja .vecinos{display:grid;grid-template-columns:1fr 1fr;gap:3mm 8mm} #hoja .vecinos>div{break-inside:avoid} #hoja .vecinos h3{margin:0} #hoja .vecinos p{margin:0} #hoja .vecinos .c{margin:0 0 0 .8mm}
+#hoja .signos{display:grid;grid-template-columns:repeat(3,1fr);gap:0 6mm} #hoja .signos b{width:auto;font:inherit;color:inherit;font-weight:700}
 #hoja.blanco .nc{break-before:column;margin-top:0}
 #hoja .c{display:inline-block;width:3.2mm;height:3.2mm;border:.3mm solid #6d5432;margin-right:2mm;font:700 9pt/3mm Crimson;text-align:center;vertical-align:.2mm}
 #hoja h3{font-size:12.5pt;margin:3mm 0 .5mm;color:var(--tinta);break-after:avoid}
@@ -176,6 +178,7 @@ html,body{height:auto;background:#fff;color:var(--tinta);color-scheme:light}
 <script src="idiomas.js"></script>
 <script src="viaje.js"></script>
 <script src="valle.js"></script>
+<script src="ciudad.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
