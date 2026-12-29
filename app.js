@@ -133,13 +133,20 @@ function pinta() {
     <main class="${c ? 'papel' : ''}"${c && marca(c) ? ` style="${urlMarca(marca(c))}"` : ''} data-r="${esc(location.hash)}">${p}</main>${c && (tab === 'notas' && V.busca == null || (tab === 'valle' && V.vecino && conValle(c))) ? redactor(c, tab === 'valle' && V.vecino) : ''}${nav}`;
   $('main').scrollTop = y; document.title = c ? c.nombre : L`Registro de campaña`;
 }
+// El navegador solo ofrece instalar a veces: nunca en iPhone, ni si ya está instalada o se dijo que no. El botón sale siempre, menos en la aplicación ya instalada
+let instalar = null, instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function comoInstalar() {
+  const android = `<p><b>Android:</b> ${L`en Chrome, abre el menú ⋮ de arriba y elige «Añadir a pantalla de inicio» o «Instalar aplicación».`}</p>`;
+  const iphone = `<p><b>iPhone:</b> ${L`en Safari, pulsa Compartir y «Añadir a pantalla de inicio». Hazlo antes de empezar: la aplicación instalada no ve lo que apuntaste en Safari. Si ya tenías algo, guarda una copia y ábrela en ella.`}</p>`;
+  ventana(`<h2>${L`Instalar en el móvil`}</h2>${esAndroid ? android : esIOS ? iphone : `<p>${L`Abre esta dirección en el móvil:`}<br><b style="overflow-wrap:anywhere">${esc(location.origin + location.pathname)}</b></p>${android}${iphone}`}<p class="suave">${L`Si ya la tienes instalada, ábrela desde su icono, en la pantalla de inicio o entre tus aplicaciones.`}</p><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`);
+}
 function inicio() {
   const l = [...D.campanas].sort((a, b) => b.tocada - a.tocada);
   return `<img class="sello" src="icono-192.png" alt="">${l.map(c => { const e = escActual(c), n = c.escenarios.filter(x => !x.int); const h = n.filter(x => x.hecho).length, k = marca(c); return `<a class="camp" href="#/${c.id}">${k ? `<i class="emblema" style="${urlMarca(k)}"></i>` : `<i class="emblema sin">${ico('esc')}</i>`}<div><h2>${esc(c.nombre)}</h2><i class="avance"><i style="width:${n.length ? Math.round(h / n.length * 100) : 0}%"></i></i><span>${c.fan ? 'Fanmade · ' : ''}${L`${h} de ${n.length} escenarios`}${e ? ` · ${L`ahora: ${esc(nombreCorto(e))}`}` : ''}${c.sinCopia ? `<br>${L`Falta guardar una copia`}` : ''}</span></div></a>`; }).join('') || `<h2 style="font-size:2.2rem;margin:12px 0 10px;color:#f3e8cb">${L`Lo que pasó, dicho en voz alta`}</h2><p>${L`Elige tu campaña y dicta las notas durante la partida. Se guardan en este móvil y también funciona sin internet.`}</p>`}
     <button class="prim" data-a="nueva" style="width:100%;min-height:56px;margin-top:6px">${L`Nueva campaña`}</button>
     <a class="suelta" href="bolsa.html"><img src="bolsas/${/^[a-z]+$/.test(lee(CLAVE + '.bolsa', {}).diseno || '') ? lee(CLAVE + '.bolsa', {}).diseno : 'granate'}.webp" onerror="this.onerror = null; this.src = 'bolsas/granate.webp'" alt="" width="84" height="84"><span><b>${L`Bolsa del caos`}</b>${L`Para sacar fichas sin campaña, si la mesa se ha olvidado la suya.`}</span></a>
     <a class="suelta fuera" href="https://arkhammanager.com/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.500" r="3"/><path d="M6.500 19.500c0-3.500 2.400-5.500 5.500-5.500s5.500 2 5.500 5.500"/><circle cx="4.800" cy="10" r="2.200"/><circle cx="19.200" cy="10" r="2.200"/><path d="M1.500 18c0-2.300 1.200-3.700 3.300-3.900M22.500 18c0-2.300-1.200-3.700-3.300-3.900"/></svg><span><b>${L`Gestor de eventos multijugador`}</b>${L`Arkham Manager, de Los Archivos de Arkham. Se abre aparte y necesita conexión.`}</span></a>
-    <div class="fila pie">${instalar ? `<button data-a="instala">${L`Instalar en el móvil`}</button>` : ''}<button data-a="abre">${L`Abrir una copia`}</button><a class="bot" href="ayuda.html">${L`Cómo funciona`}</a></div>
+    <div class="fila pie">${!instalada ? `<button data-a="instala">${L`Instalar en el móvil`}</button>` : ''}<button data-a="abre">${L`Abrir una copia`}</button><a class="bot" href="ayuda.html">${L`Cómo funciona`}</a></div>
     <div class="autor"><img src="castello-tenebros.webp" alt="" width="480" height="518"><div><p>${L`Lleva el <b>registro</b> de la partida con la voz y agita ${`<span class="agita" role="img" aria-label="${L`el móvil`}">${ico('movil')}</span>`} para sacar las fichas del <b>caos</b>.`}</p><p>${L`Un programa de ${'<b>Castelló Tenebrós</b>'} para la comunidad.`}</p></div></div>
     <p class="suave" style="margin-top:18px">${L`Proyecto de aficionados, gratuito, sin relación con Fantasy Flight Games ni Asmodee.`} ${L`Los iconos de campañas, escenarios y conjuntos de encuentros son © de Fantasy Flight Games.`}</p>
     <div class="idiomas">${Object.entries({ es: 'Español', ca: 'Valencià', en: 'English' }).map(([k, n]) => `<button data-a="idioma" data-k="${k}" lang="${k}" aria-pressed="${k === IDIOMA}">${n}</button>`).join('')}</div>`;
@@ -746,7 +753,7 @@ const HAZ = {
   guardar: (d, c) => guardar(c), copia: (d, c) => { baja(contenidoCopia(c), `${nombreCopia(c)}.json`); copiada(c); }, envia: (d, c) => envia(c),
   cronica: (d, c) => cronica(c), pdf: (d, c) => hoja(c), pdfBlanco: (d, c) => hoja({ ...c, investigadores: [], notas: [], bolsa: {}, escenarios: c.escenarios.map(e => ({ ...e, hecho: false, resultado: '', xp: 0 })) }, true),
   borraCamp: (d, c) => { dlg.onclose = null; dlg.close(); quita(L`«${c.nombre}» borrada.`, () => { D.campanas = D.campanas.filter(x => x !== c); history.replaceState(null, '', '#/'); }); },
-  instala: async () => { const i = instalar; instalar = null; await i.prompt(); pinta(); },
+  instala: async () => { if (!instalar) { comoInstalar(); return; } const i = instalar; instalar = null; await i.prompt(); },
   busca: () => { V.busca = V.busca == null ? '' : null; pinta(); $('#busca')?.focus(); },
   para: d => { if (dlg.open) { dlg.onclose = null; dlg.close(); } V.para = d.p; const t = $('#nota'), con = document.activeElement === t; pinta(); if (con) $('#nota').focus(); },
   edita: d => { oye?.stop(); V.edita = d.n; V.aNueva = false; pinta(); const t = $('#edita'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); },
@@ -825,8 +832,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) oye?.
 document.addEventListener('focusin', e => { if (e.target.id === 'nota') V.aNueva = true; else if (e.target.id === 'edita') V.aNueva = false; });
 window.addEventListener('hashchange', () => { if (oye) oye.stop(); if (dlg.open) { dlg.onclose = null; dlg.close(); } V.busca = null; V.edita = ''; V.vecino = ''; pinta(); });
 
-let instalar = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; if (!actual()) pinta(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; });
+window.addEventListener('appinstalled', () => { instalada = true; instalar = null; if (!actual() && !dlg.open) pinta(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 pinta();
 bienvenidaMicro();
