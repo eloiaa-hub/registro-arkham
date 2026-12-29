@@ -119,13 +119,15 @@ function aviso(t, deshacer) {
 function quita(t, f) { const antes = JSON.stringify(D); f(); guarda(); pinta(); aviso(t, () => { D = JSON.parse(antes); guarda(); pinta(); }); } // lo que se borra se puede recuperar
 
 // ---------- pantallas ----------
+// Marca de agua del papel: el icono de la campaña oficial o el del escenario suelto (MARCAS, en campanas.js)
+const marca = c => { const n = c.fan ? '' : c.oficial || aEspanol(c.nombre); return Object.hasOwn(MARCAS, n) ? MARCAS[n] : ''; };
 function pinta() {
   const [id, tab = 'notas', sub, mas] = ruta(), c = actual(); if (id && !c) { location.replace('#/'); return; }
   const m = $('main'), y = m?.dataset.r === location.hash ? m.scrollTop : 0;
   const p = !c ? inicio() : sub && tab === 'esc' ? (mas === 'antes' ? antes : escenario)(c, sub) : { notas, esc: escenarios, inv: investigadores, bolsa, ...(conViaje(c) ? { viaje } : conValle(c) ? { valle } : conCiudad(c) ? { ciudad: pantallaCiudad } : {}) }[tab]?.(c) || notas(c);
   const nav = c ? `<nav${conViaje(c) || conValle(c) || conCiudad(c) ? ' class="cinco"' : ''}>${[['notas', L`Notas`], ...(conViaje(c) ? [['viaje', L`Viaje`]] : conValle(c) ? [['valle', L`Valle`]] : conCiudad(c) ? [['ciudad', 'R’lyeh']] : []), ['esc', L`Escenarios`], ['inv', L`Investigadores`], ['bolsa', L`Bolsa`]].map(([k, t]) => `<a href="#/${c.id}/${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''}>${ico(k)}${t}</a>`).join('')}</nav>` : '';
   app.innerHTML = `<header>${c ? `<a class="ico" href="${mas ? `#/${c.id}/esc/${sub}` : sub ? `#/${c.id}/esc` : '#/'}" aria-label="${L`Volver`}" style="color:inherit">${ico('atras')}</a>` : ''}<h1${c ? ' class="largo"' : ''}>${esc(c ? c.nombre : L`Registro de campaña`)}</h1>${D.campanas.length ? boton('guardar', 'guarda', c ? L`Guardar una copia` : L`Guardar una copia de todo`) : ''}${c && tab === 'notas' ? boton('busca', 'lupa', L`Buscar en las notas`) : ''}${boton(c ? 'menu' : 'menuInicio', 'mas', L`Más opciones`)}</header>
-    <main class="${c ? 'papel' : ''}" data-r="${esc(location.hash)}">${p}</main>${c && (tab === 'notas' && V.busca == null || (tab === 'valle' && V.vecino && conValle(c))) ? redactor(c, tab === 'valle' && V.vecino) : ''}${nav}`;
+    <main class="${c ? 'papel' : ''}"${c && marca(c) ? ` style="--marca:url(iconos-ffg/marcas/${marca(c)}.webp)"` : ''} data-r="${esc(location.hash)}">${p}</main>${c && (tab === 'notas' && V.busca == null || (tab === 'valle' && V.vecino && conValle(c))) ? redactor(c, tab === 'valle' && V.vecino) : ''}${nav}`;
   $('main').scrollTop = y; document.title = c ? c.nombre : L`Registro de campaña`;
 }
 function inicio() {
@@ -135,7 +137,7 @@ function inicio() {
     <a class="suelta" href="bolsa.html"><img src="bolsas/${/^[a-z]+$/.test(lee(CLAVE + '.bolsa', {}).diseno || '') ? lee(CLAVE + '.bolsa', {}).diseno : 'granate'}.webp" onerror="this.onerror = null; this.src = 'bolsas/granate.webp'" alt="" width="84" height="84"><span><b>${L`Bolsa del caos`}</b>${L`Para sacar fichas sin campaña, si la mesa se ha olvidado la suya.`}</span></a>
     <div class="fila pie">${instalar ? `<button data-a="instala">${L`Instalar en el móvil`}</button>` : ''}<button data-a="abre">${L`Abrir una copia`}</button><a class="bot" href="ayuda.html">${L`Cómo funciona`}</a></div>
     <div class="autor"><img src="castello-tenebros.webp" alt="" width="480" height="518"><div><p>${L`Lleva el <b>registro</b> de la partida con la voz y agita ${`<span class="agita" role="img" aria-label="${L`el móvil`}">${ico('movil')}</span>`} para sacar las fichas del <b>caos</b>.`}</p><p>${L`Un programa de ${'<b>Castelló Tenebrós</b>'} para la comunidad.`}</p></div></div>
-    <p class="suave" style="margin-top:18px">${L`Proyecto de aficionados, gratuito, sin relación con Fantasy Flight Games ni Asmodee.`} ${L`Los iconos de los conjuntos de encuentros son © de Fantasy Flight Games.`}</p>
+    <p class="suave" style="margin-top:18px">${L`Proyecto de aficionados, gratuito, sin relación con Fantasy Flight Games ni Asmodee.`} ${L`Los iconos de campañas, escenarios y conjuntos de encuentros son © de Fantasy Flight Games.`}</p>
     <div class="idiomas">${Object.entries({ es: 'Español', ca: 'Valencià', en: 'English' }).map(([k, n]) => `<button data-a="idioma" data-k="${k}" lang="${k}" aria-pressed="${k === IDIOMA}">${n}</button>`).join('')}</div>`;
 }
 const aSecciones = (c, n) => { const l = seccionesDe(c); return l.length > 1 ? boton('secciones', 'recuerdo', L`Pasar a otra sección`, `data-n="${n.id}"`) : l.length && l[0][0] !== n.esc ? boton('aSeccion', 'recuerdo', L`Pasar a ${esc(l[0][1])}`, `data-n="${n.id}" data-k="${l[0][0]}"`) : ''; };
@@ -367,9 +369,10 @@ function investigadores(c) {
 }
 const disco = ([t, f]) => `<img class="disco" src="fichas/${f}.webp" alt="${L(t)}">`, conNombre = f => /[a-z]/i.test(f[0]); // las de número no necesitan el nombre debajo
 const sacar = (c, x = 'prim') => `<a class="boton ${x}" href="bolsa.html#${c.id}">${L`Sacar fichas`}</a>`; // bolsa.html, la bolsa para jugar
+const selDificultad = c => `<label>${L`Dificultad`}<select data-c="camp.dificultad">${DIFICULTAD.map((t, k) => `<option value="${k}"${k === c.dificultad ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
 function bolsa(c) {
   const n = Object.values(c.bolsa).reduce((a, b) => a + b, 0);
-  return `<p>${n ? (n === 1 ? L`La bolsa tiene 1 ficha.` : L`La bolsa tiene ${n} fichas.`) : L`Pon las fichas con las que empieza la campaña según su guía.`}</p>${n ? sacar(c) : iniciales(c.oficial, c.dificultad).map((x, k) => `<button class="prim llena" data-a="llenaBolsa" data-k="${k}">${x.parte ? `${esc(aIdioma(x.parte))}: ` : ''}${L`Poner las fichas de ${DIFICULTAD[c.dificultad]}`}</button>`).join('')}<div class="bolsa">${FICHAS.map(f => `<div class="ficha${c.bolsa[f[0]] ? '' : ' cero'}">${disco(f)}${conNombre(f) ? `<span class="suave">${L(f[0])}</span>` : ''}<span class="paso"><button data-a="ficha" data-k="${f[0]}" data-d="-1" aria-label="${L`Quitar una ficha ${L(f[0])}`}">−</button><b>${c.bolsa[f[0]] || 0}</b><button data-a="ficha" data-k="${f[0]}" data-d="1" aria-label="${L`Añadir una ficha ${L(f[0])}`}">+</button></span></div>`).join('')}</div>`;
+  return `<div class="difi">${selDificultad(c)}</div><p>${n ? (n === 1 ? L`La bolsa tiene 1 ficha.` : L`La bolsa tiene ${n} fichas.`) : L`Pon las fichas con las que empieza la campaña según su guía.`}</p>${n ? sacar(c) : iniciales(c.oficial, c.dificultad).map((x, k) => `<button class="prim llena" data-a="llenaBolsa" data-k="${k}">${x.parte ? `${esc(aIdioma(x.parte))}: ` : ''}${L`Poner las fichas de ${DIFICULTAD[c.dificultad]}`}</button>`).join('')}<div class="bolsa">${FICHAS.map(f => `<div class="ficha${c.bolsa[f[0]] ? '' : ' cero'}">${disco(f)}${conNombre(f) ? `<span class="suave">${L(f[0])}</span>` : ''}<span class="paso"><button data-a="ficha" data-k="${f[0]}" data-d="-1" aria-label="${L`Quitar una ficha ${L(f[0])}`}">−</button><b>${c.bolsa[f[0]] || 0}</b><button data-a="ficha" data-k="${f[0]}" data-d="1" aria-label="${L`Añadir una ficha ${L(f[0])}`}">+</button></span></div>`).join('')}</div>`;
 }
 
 // ---------- ventanas ----------
@@ -407,10 +410,17 @@ function iniciales(oficial, dif) {
   const b = BOLSAS[oficial.replace(/^Regreso a /, '')], fichas = l => l[dif].split(' ').reduce((o, x) => { const k = SIMBOLO[x] || x.replace('-', '−'); o[k] = (o[k] || 0) + 1; return o; }, {});
   return !b ? [] : b.partes ? Object.entries(b.partes).map(([parte, l]) => ({ parte, fichas: fichas(l) })) : [{ parte: '', fichas: fichas(b) }];
 }
-const mismas = (a, b) => FICHAS.every(([k]) => (a[k] || 0) === (b[k] || 0));
-function cambiaDificultad(c, dif) { // la bolsa cambia con ella solo si sigue como empezó
-  const k = iniciales(c.oficial, c.dificultad).findIndex(x => mismas(x.fichas, c.bolsa)); c.dificultad = dif;
-  if (k >= 0) { c.bolsa = iniciales(c.oficial, dif)[k].fichas; aviso(L`La bolsa lleva ahora las fichas de ${DIFICULTAD[dif]}.`); }
+// La bolsa pasa a las fichas de inicio de la nueva dificultad y conserva lo añadido o quitado durante la campaña. En las partidas en dos, se compara con la mitad que más se le parezca
+function cambiaDificultad(c, dif) {
+  if (dif === c.dificultad) return;
+  const antes = JSON.stringify(D), l = iniciales(c.oficial, c.dificultad), hay = FICHAS.some(([k]) => c.bolsa[k]), lejos = x => FICHAS.reduce((n, [k]) => n + Math.abs((x.fichas[k] || 0) - (c.bolsa[k] || 0)), 0);
+  let t = L`Dificultad: ${DIFICULTAD[dif]}.`;
+  if (hay && l.length) {
+    const k = l.map(lejos).reduce((m, x, j, a) => x < a[m] ? j : m, 0), de = l[k].fichas, a = iniciales(c.oficial, dif)[k].fichas, mas = [], menos = [], b = {};
+    for (const [f] of FICHAS) { const d = (c.bolsa[f] || 0) - (de[f] || 0), n = Math.max(0, (a[f] || 0) + d); if (n) b[f] = n; if (d) (d > 0 ? mas : menos).push(L(f) + (Math.abs(d) > 1 ? ` ×${Math.abs(d)}` : '')); }
+    c.bolsa = b; t = [L`La bolsa lleva ahora las fichas de ${DIFICULTAD[dif]}.`, mas.length && L`Siguen las que habías añadido: ${mas.join(', ')}.`, menos.length && L`Siguen fuera las que habías quitado: ${menos.join(', ')}.`].filter(Boolean).join(' ');
+  } else if (hay) t += ' ' + L`Las fichas de esta campaña se cambian a mano.`;
+  c.dificultad = dif; aviso(t, () => { D = JSON.parse(antes); guarda(); if (dlg.open && $('#dlg [data-c="camp.dificultad"]')) menu(actual()); pinta(); });
 }
 function eligeDificultad(k) {
   const c = CAMPANAS[k];
@@ -468,7 +478,7 @@ function ponDictado(id, t) { // «Tres puntos en Machete» rellena los puntos y 
   if (n > 0) { $('#mpto').value = n; t = r[2].charAt(0).toUpperCase() + r[2].slice(1); } q.value = t;
 }
 function menu(c) {
-  ventana(`<h2>${esc(c.nombre)}</h2><label>${L`Nombre`}<input data-c="camp.nombre" value="${esc(c.nombre)}"></label><label>${L`Dificultad`}<select data-c="camp.dificultad">${DIFICULTAD.map((t, k) => `<option value="${k}"${k === c.dificultad ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+  ventana(`<h2>${esc(c.nombre)}</h2><label>${L`Nombre`}<input data-c="camp.nombre" value="${esc(c.nombre)}"></label>${selDificultad(c)}
     <div class="lista"><button class="prim" data-a="pdf">${L`PDF o imprimir en A4`}</button><button data-a="cronica">${L`Crónica de la campaña en PDF`}</button><button data-a="pdfBlanco">${L`Hoja en blanco para escribir a mano`}</button>${botonesCopia(c)}<button data-a="borraCamp">${L`Borrar la campaña`}</button></div><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`, pinta);
 }
 function nombres(c) {
@@ -760,7 +770,7 @@ document.addEventListener('input', e => {
   else if (t.dataset.c && t.dataset.c !== 'eq') { const [q, k] = t.dataset.c.split('.'), o = q === 'camp' ? c : (q === 'esc' ? c.escenarios : c.investigadores).find(x => x.id === t.dataset.i); if (k === 'nombre' && !t.value.trim()) return; if (k === 'dificultad') cambiaDificultad(c, +t.value); else o[k] = t.tagName === 'SELECT' && k !== 'estadoEsc' ? +t.value : t.value; if (q === 'inv' && k === 'nombre') { $('#sug').innerHTML = sugeridos(t.value, o); $('.pests').outerHTML = pestanas(c); } if (k === 'estado') o.estadoEsc = +t.value ? o.estadoEsc || escActual(c)?.id || ultimoJugado(c) : ''; guarda(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { if (e.target.id === 'nota') { e.preventDefault(); anota(); } else if (e.target.id === 'edita') { e.preventDefault(); HAZ.finEdita(); } } });
-document.addEventListener('change', e => { if (e.target.dataset.c === 'eq') { const c = actual(), d = e.target.dataset, x = c.escenarios.find(x => x.id === d.e); x.eq = { ...x.eq, [d.i]: e.target.value }; guarda(); equipo(c, d.e); return; } if (e.target.dataset.c === 'inv.tarea' || (e.target.dataset.c === 'prop' && e.target.tagName === 'SELECT')) { pinta(); return; } if (e.target.dataset.c !== 'inv.estado') return; const c = actual(); if (+e.target.value && c.jefe === e.target.dataset.i) { c.jefe = ''; guarda(); aviso(L`Era el investigador jefe: elige a otro.`); } pinta(); });
+document.addEventListener('change', e => { if (e.target.dataset.c === 'camp.dificultad') { if (!dlg.open) pinta(); return; } if (e.target.dataset.c === 'eq') { const c = actual(), d = e.target.dataset, x = c.escenarios.find(x => x.id === d.e); x.eq = { ...x.eq, [d.i]: e.target.value }; guarda(); equipo(c, d.e); return; } if (e.target.dataset.c === 'inv.tarea' || (e.target.dataset.c === 'prop' && e.target.tagName === 'SELECT')) { pinta(); return; } if (e.target.dataset.c !== 'inv.estado') return; const c = actual(); if (+e.target.value && c.jefe === e.target.dataset.i) { c.jefe = ''; guarda(); aviso(L`Era el investigador jefe: elige a otro.`); } pinta(); });
 document.addEventListener('toggle', e => { if (e.target.dataset?.e) V['ab' + e.target.dataset.e] = e.target.open; }, true);
 window.addEventListener('hashchange', () => { if (oye) oye.stop(); if (dlg.open) { dlg.onclose = null; dlg.close(); } V.busca = null; V.edita = ''; V.vecino = ''; pinta(); });
 
