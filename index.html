@@ -56,6 +56,7 @@ label>:is(input,textarea,select){margin-top:3px;font-size:19px;color:var(--claro
 .notas{list-style:none;margin:0 0 20px;padding:0}
 .notas li{display:flex;align-items:flex-start;border-bottom:1px solid var(--raya)}
 .notas .txt{flex:1;padding:10px 4px 9px 0;overflow-wrap:anywhere;text-align:left;border:0;border-radius:0;background:none;min-height:46px;line-height:1.3}
+.notas .de{display:inline-block}
 .notas .tach .txt{text-decoration:line-through;text-decoration-color:var(--sangre);text-decoration-thickness:2px;color:#6f6046}
 .notas .ico{border:0;background:none;color:var(--suave)}
 main h3{font-size:1.4rem;color:#f3e8cb;margin:0 0 4px} .papel h3{color:var(--sangre)}
@@ -102,7 +103,7 @@ dialog ol{margin:0 0 12px;padding-left:1.3em} dialog li{margin:5px 0}
 .ficha{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border:1px solid #8a744a;background:#f3ebd5}
 .ficha.cero{opacity:.62} .disco{width:64px;height:64px;display:block}
 /* aviso */
-#aviso{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(92vw,520px);display:flex;align-items:center;gap:12px;padding:8px 14px;background:#f3e8cb;color:var(--tinta);border-radius:9px;box-shadow:0 6px 24px #000a;z-index:9} #aviso[hidden]{display:none} #aviso button{background:none;border:0;color:var(--sangre);font-weight:700;padding:0 6px}
+#aviso{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(92vw,520px);display:flex;align-items:center;gap:12px;padding:8px 14px;background:#f3e8cb;color:var(--tinta);border-radius:9px;box-shadow:0 6px 24px #000a;z-index:9} #aviso[hidden]{display:none} #aviso button{flex:none;margin-left:auto;background:none;border:0;color:var(--sangre);font-weight:700;padding:0 6px}
 dialog{width:min(94vw,560px);max-height:92vh;padding:18px;border:1px solid var(--oro);border-radius:12px;background:var(--panel);color:var(--claro)} dialog::backdrop{background:#000a} dialog h2{font-size:1.7rem;margin-bottom:12px} dialog .fila{margin-top:8px} dialog .fila button{flex:1 1 auto}
 .lista button{display:block;width:100%;margin:0 0 8px;text-align:left}
 .duelo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 20px;border:1px solid #8a744a;border-radius:9px;overflow:hidden;text-align:center} .duelo p{grid-column:1/-1;margin:0;padding:5px 10px;border-top:1px solid #8a744a;font-size:17px}
