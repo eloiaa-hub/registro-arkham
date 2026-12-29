@@ -31,6 +31,6 @@ Es una página sin dependencias ni pasos de construcción: `index.html` (página
 
 - Código, icono de la aplicación y dibujo de las fichas: [MIT](LICENSE).
 - El logotipo de Castelló Tenebrós (`castello-tenebros.webp` y, a un solo color, `bolsa-logo.webp` y el de las miniaturas de `bolsas/`) es de Castelló Tenebrós y no entra en la licencia MIT.
-- Iconos de los conjuntos de encuentros (`iconos-ffg/`): son © de Fantasy Flight Games y no entran en la licencia MIT. Van en su propia carpeta, con [cómo quitarlos](iconos-ffg/LEEME.md).
+- Iconos de campañas, escenarios y conjuntos de encuentros (`iconos-ffg/`): son © de Fantasy Flight Games y no entran en la licencia MIT. Van en su propia carpeta, con [cómo quitarlos](iconos-ffg/LEEME.md).
 - Símbolos del juego, también los que llevan las fichas: son de Fantasy Flight Games y no entran en ninguna de estas licencias. `fuentes/SimbolosArkham.ttf` lleva los de la tipografía de fans «AH LCG icon font», de i.a.m (2018), que no indica licencia. `fuentes/CifrasArkham.ttf` son las cifras de esa misma tipografía; se puede borrar y salen las de Crimson Pro.
 - Crimson Pro (con una [modificación](fuentes/CAMBIOS-CrimsonPro.txt)) y Teutonic: [SIL Open Font License 1.1](fuentes/).
