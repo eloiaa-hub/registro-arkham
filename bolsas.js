@@ -1,7 +1,7 @@
 // Diseños de la bolsa del caos. Cada uno tiene su nombre (en español; las traducciones, en idiomas.js) y dos partes:
 // tela(p, logo), que rellena la silueta ya recortada, con el logo o sin él (la bolsa abierta), y cierre(p), la boca y lo que la ata.
 // p lleva el lienzo x, sus medidas W y H, las de la bolsa (cx centro, w ancho, n cuello, my boca, by base, h alto), e (escala), azar R(), logo y lienzo().
-// Las de cuero abiertas son imágenes, hechas con un modelo 3D propio: bolsas/<clave>-llena.webp y <clave>-vacia.webp. Su «foto» dice, en partes de la imagen:
+// Las de cuero abiertas son imágenes, hechas con un modelo 3D propio: bolsas/<clave>-abierta.webp, sin fichas a la vista. Su «foto» dice, en partes de la imagen:
 // caja (la bolsa sin su sombra), panza (la ventana por la que se ven las fichas al meter la mano) y boca (el borde de delante, que tapa a la ficha que asoma).
 // La miniatura de cada uno es bolsas/<clave>.webp.
 {

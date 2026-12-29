@@ -71,7 +71,7 @@ function azar(n) { const a = new Uint32Array(1), tope = 2 ** 32 - 2 ** 32 % n; d
 function baraja() { for (let i = dentro.length - 1; i > 0; i--) { const j = azar(i + 1); [dentro[i].k, dentro[j].k] = [dentro[j].k, dentro[i].k]; } }
 
 // ---------- geometría ----------
-let W = 0, H = 0, D = 1, B = {}, dentro = [], fuera = [], tela, telaSin, telaVacia, mesa, reverso;
+let W = 0, H = 0, D = 1, B = {}, dentro = [], fuera = [], tela, telaSin, mesa, reverso;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const R = Math.random, limita = (v, a, b) => Math.max(a, Math.min(b, v)), mezcla = (a, b, t) => a + (b - a) * t;
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w * D); c.height = Math.max(1, h * D); const x = c.getContext('2d'); x.scale(D, D); return [c, x]; };
@@ -79,11 +79,11 @@ const img = {}; for (const k of ORDEN) { const i = img[k] = new Image(); i.onloa
 
 const logo = new Image(); logo.onload = () => { if (W) { pinta_fijos(); despierta(); } }; logo.src = 'bolsa-logo.webp';   // Castelló Tenebrós en un solo color, estampado en la tela
 
-/** Las dos imágenes de una bolsa de cuero, con fichas en la boca y vacía. Mientras llegan, la bolsa no se dibuja; si no se pueden cargar, se ve la de terciopelo. */
+/** La imagen de una bolsa de cuero, sin fichas a la vista. Mientras llega, la bolsa no se dibuja; si no se puede cargar, se ve la de terciopelo. */
 const fotos = {};
 function retrato(k) {
-  if (fotos[k]) return fotos[k]; const f = fotos[k] = { mal: false }, lista = () => { if (S.diseno === k && W) mide(); };
-  for (const n of ['llena', 'vacia']) { const i = f[n] = new Image(); i.onload = lista; i.onerror = () => { f.mal = true; lista(); }; i.src = `bolsas/${k}-${n}.webp`; }
+  if (fotos[k]) return fotos[k]; const f = fotos[k] = { mal: false, i: new Image() }, lista = () => { if (S.diseno === k && W) mide(); };
+  f.i.onload = lista; f.i.onerror = () => { f.mal = true; lista(); }; f.i.src = `bolsas/${k}-abierta.webp`;
   return f;
 }
 /** El diseño que se ve ahora: el elegido, o el de terciopelo si faltan sus imágenes. */
@@ -136,12 +136,11 @@ function pinta_fijos() {
   };
   if (d.foto) {
     const f = retrato(S.diseno), pon = i => { const [c, x] = lienzo(W, H), q = B.foto; if (i.complete && i.naturalWidth) x.drawImage(i, q.x, q.y, q.an, q.al); return [c, x]; };
-    [tela] = pon(f.llena); [telaVacia] = pon(f.vacia); [telaSin, x] = pon(f.vacia); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#0000002e'; for (let i = 0; i < 26; i++) { panza(x, i * .9 - 8); x.fill(); }
-    x.globalCompositeOperation = 'destination-over'; x.globalAlpha = .11; const q = B.foto; if (f.vacia.naturalWidth) x.drawImage(f.vacia, q.x, q.y, q.an, q.al);   // el cuero se sigue adivinando
+    [tela] = pon(f.i); [telaSin, x] = pon(f.i); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#0000002e'; for (let i = 0; i < 26; i++) { panza(x, i * .9 - 8); x.fill(); }
+    x.globalCompositeOperation = 'destination-over'; x.globalAlpha = .11; const q = B.foto; if (f.i.naturalWidth) x.drawImage(f.i, q.x, q.y, q.an, q.al);   // el cuero se sigue adivinando
   } else {
     [tela] = bolsa(true); [telaSin, x] = bolsa(false); x.save(); x.globalCompositeOperation = 'destination-out'; saco(x, 15); x.closePath(); x.fill(); x.restore();
     x.strokeStyle = '#140606'; x.lineWidth = 2; saco(x, 15); x.stroke();
-    telaVacia = tela;
   }
   // reverso de las fichas: el medallón sin símbolo
   const L = 128; [reverso, x] = lienzo(L * 2, L * 2); x.translate(L, L); const disco = (r, c) => { x.fillStyle = c; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); };
@@ -370,13 +369,12 @@ function dibuja() {
       const x = dedo?.x ?? B.cx, y = dedo?.y ?? B.my, q = g.createRadialGradient(x, y, 14, x, y, B.w * .42); q.addColorStop(0, '#0a040359'); q.addColorStop(.35, '#0a0403b0'); q.addColorStop(1, B.foto ? '#070302c4' : '#070302f2'); g.fillStyle = q; g.fillRect(0, B.my - 40, W, B.h + 60);
       g.restore(); g.drawImage(telaSin, 0, 0, W, H);
     }
-    if (abre < .99) { g.globalAlpha = 1 - abre; g.drawImage(dentro.length ? tela : telaVacia, 0, 0, W, H); g.globalAlpha = 1; }
+    if (abre < .99) { g.globalAlpha = 1 - abre; g.drawImage(tela, 0, 0, W, H); g.globalAlpha = 1; }
     if (agarre > 0) { g.strokeStyle = '#eadfc3'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.arc(dedo.x, dedo.y, 52, -Math.PI / 2, -Math.PI / 2 + Math.min(1, agarre) * 2 * Math.PI); g.stroke(); }
   } else {
-    g.save(); g.translate(B.cx + saca.x, B.my + saca.y); g.rotate(saca.giro); g.translate(-B.cx, -B.my); g.drawImage(dentro.length ? tela : telaVacia, 0, 0, W, H);
+    g.save(); g.translate(B.cx + saca.x, B.my + saca.y); g.rotate(saca.giro); g.translate(-B.cx, -B.my); g.drawImage(tela, 0, 0, W, H);
     if (!B.foto) { g.save(); saco(g, 8); g.closePath(); g.clip(); g.lineWidth = 2.500; for (const t of dentro) { g.strokeStyle = '#ffb39a12'; g.beginPath(); g.arc(t.x, t.y, t.r - 2, 3.400, 5.600); g.stroke(); g.strokeStyle = '#1a050522'; g.beginPath(); g.arc(t.x, t.y, t.r - 2, .3, 2.600); g.stroke(); } g.restore(); }
     if (saca.asoma > .01) {   // la ficha asoma sola por detrás del borde
-      if (B.foto) { g.globalAlpha = Math.min(1, saca.asoma * 2); g.drawImage(telaVacia, 0, 0, W, H); g.globalAlpha = 1; }
       const m = B.foto?.boca, r = m ? Math.max(B.rf * 1.100, Math.min(B.n * .3, 34)) : B.rf * 1.100, y = m ? m[m.length >> 1][1] + 4 : B.my - 10; g.save(); g.beginPath();
       if (m) { g.moveTo(m[0][0], B.sup - 90); for (const p of m) g.lineTo(...p); g.lineTo(m.at(-1)[0], B.sup - 90); } else { g.rect(0, B.my - 120, W, 103); g.ellipse(B.cx, B.my - 17, B.n * .9 + 6, 8, 0, 0, Math.PI); }
       g.clip(); ficha({ k: '0', x: (m ? m[m.length >> 1][0] : B.cx) + Math.sin(performance.now() / 60) * Math.min(3, Math.abs(saca.vx) / 90), y: y + r - saca.asoma * r * (m ? 1.700 : 1.500), r, ang: .45, eje: Math.PI / 2 }, m ? 1 : .85); g.restore();
