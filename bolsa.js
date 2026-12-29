@@ -34,7 +34,7 @@ const SIMB = { craneo: 2, sectario: 1, tablilla: 1, fallo: 1, arcano: 1 }, NIVEL
 const ID = location.hash.slice(1), sinCampana = !ID, campana = lee(CLAVE, null)?.campanas?.find(c => c.id === ID), aparte = lee(APARTE, {});
 if (!campana && !sinCampana) { location.replace('./'); return; }
 $('volver').href = sinCampana ? './' : `./#/${ID}/bolsa`;
-const S = { bolsa: Object.fromEntries(ORDEN.map(k => [k, (sinCampana ? (aparte.suelta || NIVELES[1][1])[k] : campana.bolsa?.[NOMBRE[k]]) || 0])), modo: aparte.modo === 'agitar' ? 'agitar' : 'mano', sonido: aparte.sonido !== false, diseno: BOLSAS[aparte.diseno] ? aparte.diseno : 'ojales', selladas: [],
+const S = { bolsa: Object.fromEntries(ORDEN.map(k => [k, (sinCampana ? (aparte.suelta || NIVELES[1][1])[k] : campana.bolsa?.[NOMBRE[k]]) || 0])), modo: aparte.modo === 'agitar' ? 'agitar' : 'mano', sonido: aparte.sonido !== false, diseno: BOLSAS[aparte.diseno] ? aparte.diseno : 'ojales', color: Object.hasOwn(TINTES, aparte.color || '') ? aparte.color : '', selladas: [],
   arcano: Number.isInteger(aparte.arcano) ? aparte.arcano : 0, prueba: { h: aparte.prueba?.h ?? 4, d: aparte.prueba?.d ?? 3 }, hist: aparte.mesas?.[ID]?.hist || [] }; // prueba: habilidad y dificultad; hist: fichas que han salido { k, t cuándo, p en qué prueba, e escenario }
 // Valor de los símbolos, que cambia en cada escenario: { craneo: { v: −2 o null si no se sabe, x: cambia durante la partida, o: pide sacar otra } }.
 // Se guarda en el escenario que se está jugando («simb»); sin campaña o sin escenarios, con la mesa.
@@ -60,7 +60,7 @@ function guarda(bolsa) {
     if (bolsa && !sinCampana) { const D = lee(CLAVE, null), c = D?.campanas.find(c => c.id === ID); if (c) { c.bolsa = Object.fromEntries(ORDEN.filter(k => S.bolsa[k]).map(k => [NOMBRE[k], S.bolsa[k]])); c.tocada = Date.now(); localStorage.setItem(CLAVE, JSON.stringify(D)); } }
     const vivas = new Set(['', ...(lee(CLAVE, null)?.campanas || []).map(c => c.id)]), a = lee(APARTE, {}), mesas = Object.fromEntries(Object.entries(a.mesas || {}).filter(([id]) => vivas.has(id)));
     mesas[ID] = { fuera: fuera.filter(t => !t.vuelve).map(t => ({ k: t.k, cara: t.cara, ign: t.ign, lote: t.lote })), selladas: S.selladas, hist: S.hist, ...(esc ? {} : { simb: S.simb, carta: elegida }) };
-    localStorage.setItem(APARTE, JSON.stringify({ modo: S.modo, sonido: S.sonido, diseno: S.diseno, arcano: S.arcano, prueba: S.prueba, suelta: sinCampana ? S.bolsa : a.suelta, mesas }));
+    localStorage.setItem(APARTE, JSON.stringify({ modo: S.modo, sonido: S.sonido, diseno: S.diseno, color: S.color, arcano: S.arcano, prueba: S.prueba, suelta: sinCampana ? S.bolsa : a.suelta, mesas }));
   } catch { aviso = L`No se ha podido guardar: el móvil no deja más sitio. Guarda una copia.`; }
 }
 
@@ -122,6 +122,11 @@ function panza(x, m = 0) {
   const a = B.x0 + m, b = B.y0 + m, c = B.x1 - m, d = B.y1 - m, r = Math.max(1, B.rr - m);
   x.beginPath(); x.moveTo(a + r, b); x.arcTo(c, b, c, d, r); x.arcTo(c, d, a, d, r); x.arcTo(a, d, a, b, r); x.arcTo(a, b, c, b, r); x.closePath();
 }
+/** Dibuja una bolsa de bolsas.js con las medidas de B, entera o sin logo ni cierre, con su color o con el de una clase de investigador. */
+function viste(d, color, entera) {
+  let semilla = 7; const [c, x] = lienzo(W, H), p = { x, W, H, ...B, e: B.w / 440, logo, lienzo, t: tinte(d, color), R: () => (semilla = semilla * 16807 % 2147483647) / 2147483647 };
+  x.save(); saco(x); x.closePath(); x.clip(); d.tela(p, entera); x.restore(); if (entera) d.cierre(p); return [c, x];
+}
 function pinta_fijos() {
   let x;
   // mesa: tapete verde bajo una lámpara
@@ -130,10 +135,7 @@ function pinta_fijos() {
   q.addColorStop(0, '#2f5b4b'); q.addColorStop(.45, '#1a382f'); q.addColorStop(1, '#0a1411'); x.fillStyle = q; x.fillRect(0, 0, W, H);
   for (let i = 0; i < W * H / 26; i++) { x.fillStyle = R() < .5 ? '#ffffff09' : '#0000001c'; x.fillRect(R() * W, R() * H, 1 + R() * 2.500, 1); }
   // la bolsa por fuera, con el diseño elegido (bolsas.js), y la misma abierta por delante, de la que solo queda el borde
-  const d = vestido(), bolsa = entera => {
-    let semilla = 7; const [c, x] = lienzo(W, H), p = { x, W, H, ...B, e: B.w / 440, logo, lienzo, R: () => (semilla = semilla * 16807 % 2147483647) / 2147483647 };
-    x.save(); saco(x); x.closePath(); x.clip(); d.tela(p, entera); x.restore(); if (entera) d.cierre(p); return [c, x];
-  };
+  const d = vestido(), bolsa = entera => viste(d, S.color, entera);
   if (d.foto) {
     const f = retrato(S.diseno), pon = i => { const [c, x] = lienzo(W, H), q = B.foto; if (i.complete && i.naturalWidth) x.drawImage(i, q.x, q.y, q.an, q.al); return [c, x]; };
     [tela] = pon(f.i); [telaSin, x] = pon(f.i); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#0000002e'; for (let i = 0; i < 26; i++) { panza(x, i * .9 - 8); x.fill(); }
@@ -482,8 +484,26 @@ $('cerrar').onclick = () => $('panel').close();
 $('panel').onclick = e => { if (e.target === $('panel')) $('panel').close(); };
 
 // ---------- elegir la bolsa ----------
-function telas() { $('telas').innerHTML = Object.entries(BOLSAS).map(([k, d]) => `<button data-b="${k}" aria-pressed="${k === S.diseno}"><img src="bolsas/${k}.webp" alt="" width="110" height="110">${L(d.nombre)}</button>`).join(''); }
-$('telas').onclick = e => { const k = e.target.closest('button')?.dataset.b; if (!k) return; S.diseno = k; guarda(); mide(); $('ropero').close(); despierta(); };
+/** Miniatura de una bolsa dibujada con el color de una clase: la bolsa de verdad, en un lienzo pequeño. */
+const minis = {};
+function mini(k, color) {
+  const q = k + color; if (minis[q]) return minis[q]; const antes = [W, H, D, B]; W = H = 470; D = 252 / 470; B = { cx: 235, w: 430, n: 142, my: 88, by: 428, h: 340 };
+  const [c] = viste(BOLSAS[k], color, true); [W, H, D, B] = antes; const u = c.toDataURL('image/webp', .85); if (logo.naturalWidth) minis[q] = u; return u;
+}
+const MINI = 'arkham.registro.bolsa.mini', conColor = k => S.color && !BOLSAS[k].foto;
+/** La portada enseña la bolsa elegida: si lleva un color, se le deja aquí su dibujo. */
+function guardaMini() { try { if (conColor(S.diseno)) localStorage.setItem(MINI, mini(S.diseno, S.color)); else localStorage.removeItem(MINI); } catch {} }
+function telas() {
+  const lista = foto => `<div class="telas">${Object.entries(BOLSAS).filter(([, d]) => !d.foto === !foto).map(([k, d]) => `<button data-b="${k}" aria-pressed="${k === S.diseno}"><img src="${conColor(k) && minis[k + S.color] || `bolsas/${k}.webp`}" alt="" width="110" height="110">${L(conColor(k) && d.conTinte || d.nombre)}</button>`).join('')}</div>`;
+  $('telas').innerHTML = `<h3 id="tc">${L`De color a elegir`}</h3><div id="tintes" role="group" aria-labelledby="tc">${[['', [L`Básico`, '']], ...Object.entries(TINTES)].map(([k, [n, c]]) => `<button data-c="${k}" aria-pressed="${k === S.color}"><i${c ? ` style="background:${c}"` : ''}></i>${k ? L(n) : n}</button>`).join('')}</div>${lista(false)}<h3>${L`De cuero, abiertas`}</h3>${lista(true)}`;
+  // las de color se dibujan de una en una, para que el toque responda enseguida
+  const c = S.color, faltan = Object.keys(BOLSAS).filter(k => conColor(k) && !minis[k + c]), pinta = () => { const k = faltan.shift(); if (!k || S.color !== c || !$('ropero').open) return; $('telas').querySelector(`[data-b="${k}"] img`).src = mini(k, c); setTimeout(pinta); }; setTimeout(pinta);
+}
+$('telas').onclick = e => {
+  const b = e.target.closest('button')?.dataset; if (!b) return;
+  if (b.c != null) { S.color = b.c; const y = $('ropero').scrollTop; telas(); $('ropero').scrollTop = y; $('telas').querySelector(`[data-c="${b.c}"]`).focus({ preventScroll: true }); } else { S.diseno = b.b; $('ropero').close(); }
+  guarda(); guardaMini(); mide(); despierta();
+};
 $('vestir').onclick = () => { if (dedo) return; telas(); $('ropero').showModal(); };
 $('colgar').onclick = () => $('ropero').close();
 $('ropero').onclick = e => { if (e.target === $('ropero')) $('ropero').close(); };

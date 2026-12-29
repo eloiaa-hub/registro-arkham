@@ -1,6 +1,6 @@
 // Diseños de la bolsa del caos. Cada uno tiene su nombre (en español; las traducciones, en idiomas.js) y dos partes:
 // tela(p, logo), que rellena la silueta ya recortada, con el logo o sin él (la bolsa abierta), y cierre(p), la boca y lo que la ata.
-// p lleva el lienzo x, sus medidas W y H, las de la bolsa (cx centro, w ancho, n cuello, my boca, by base, h alto), e (escala), azar R(), logo y lienzo().
+// p lleva el lienzo x, sus medidas W y H, las de la bolsa (cx centro, w ancho, n cuello, my boca, by base, h alto), e (escala), azar R(), logo, lienzo() y t(color), que tiñe la tela.
 // Las de cuero abiertas son imágenes, hechas con un modelo 3D propio: bolsas/<clave>-abierta.webp, sin fichas a la vista. Su «foto» dice, en partes de la imagen:
 // caja (la bolsa sin su sombra), panza (la ventana por la que se ven las fichas al meter la mano) y boca (el borde de delante, que tapa a la ficha que asoma).
 // La miniatura de cada uno es bolsas/<clave>.webp.
@@ -8,12 +8,12 @@
 const CREMA = '#f3e8cb', hex = v => Math.round(v * 255).toString(16).padStart(2, '0');
 
 // ---------- piezas comunes ----------
-function base({ x, cx, w, my, h, W, H }, claro, medio, oscuro) {
-  const q = x.createRadialGradient(cx - w * .15, my + h * .37, 8, cx, my + h * .5, w * .68); q.addColorStop(0, claro); q.addColorStop(.5, medio); q.addColorStop(1, oscuro); x.fillStyle = q; x.fillRect(0, 0, W, H);
+function base({ x, cx, w, my, h, W, H, t }, claro, medio, oscuro) {
+  const q = x.createRadialGradient(cx - w * .15, my + h * .37, 8, cx, my + h * .5, w * .68); q.addColorStop(0, t(claro)); q.addColorStop(.5, t(medio)); q.addColorStop(1, t(oscuro)); x.fillStyle = q; x.fillRect(0, 0, W, H);
 }
-function pliegues({ x, cx, w, n, my, h }, oscuro, claro, largo = 1, num = 7) {   // salen del cuello y se pierden en la panza
+function pliegues({ x, cx, w, n, my, h, t }, oscuro, claro, largo = 1, num = 7) {   // salen del cuello y se pierden en la panza
   x.lineCap = 'round';
-  for (let i = -num; i <= num; i++) for (const [col, dx, an, al] of [[oscuro, 0, 7, .48], [claro, 5, 3, .24]]) {
+  for (let i = -num; i <= num; i++) for (const [col, dx, an, al] of [[t(oscuro), 0, 7, .48], [t(claro), 5, 3, .24]]) {
     const u = i / num, la = h * (.33 + .27 * Math.abs(Math.sin(i * 2.300))) * largo, q = x.createLinearGradient(0, my, 0, my + la); q.addColorStop(0, col + hex(al)); q.addColorStop(.45, col + hex(al * .7)); q.addColorStop(1, col + '00');
     x.strokeStyle = q; x.lineWidth = an; x.beginPath(); x.moveTo(cx + u * n * .95 + dx, my - 26); x.lineTo(cx + u * n * .84 + dx, my + 10); x.quadraticCurveTo(cx + u * w * .36 + dx, my + la * .4, cx + u * w * .47 + dx, my + la); x.stroke();
   }
@@ -46,52 +46,62 @@ function estrella(x, X, Y, r, p = 4, k = .28) { x.beginPath(); for (let i = 0; i
 const ancho = ({ w, n }, v) => { const k = Math.max(0, Math.min(1, (v - .02) / .3)); return n * .95 * (1 - k) + w * .53 * k; };   // medio ancho de la bolsa a la altura v (0 boca, 1 base)
 const ORO = [['#241904', 11], ['#cfa94a', 7], ['#f8e6a8', 2]], ORO_FINO = [['#241904', 8], ['#cfa94a', 5], ['#f8e6a8', 1.500]];
 
+// ---------- colores de investigador ----------
+/** Los seis colores para las bolsas dibujadas. Sin color, cada una lleva el suyo. */
+window.TINTES = { guardian: ['Guardián', '#2b5288'], buscador: ['Buscador', '#a8691f'], rebelde: ['Rebelde', '#2c6b3c'], mistico: ['Místico', '#62357a'], superviviente: ['Superviviente', '#96292a'], neutral: ['Neutral', '#6e6860'] };
+/** Cambia los colores de la tela por los del tinte y respeta lo claro u oscuro que es cada uno; el logo, los dorados y los cordones no pasan por aquí. */
+window.tinte = (d, clave) => {
+  const n = TINTES[clave]; if (!n || !d.medio) return c => c;
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), luz = ([r, v, a]) => .3 * r + .59 * v + .11 * a, a = rgb(n[1]), ref = luz(rgb(d.medio));
+  return c => { const k = Math.min(3, luz(rgb(c)) / ref) * (d.tono || 1), b = k > 1 ? Math.min(.6, (k - 1) * .3) : 0; return '#' + a.map(v => Math.round(v * Math.min(1, k) * (1 - b) + 255 * b).toString(16).padStart(2, '0')).join('') + c.slice(7); };
+};
+
 // ---------- diseños ----------
 window.BOLSAS = {
-  granate: { nombre: 'Terciopelo granate',
+  granate: { nombre: 'Terciopelo granate', conTinte: 'Terciopelo', medio: '#6d211b',
     tela(p, logo) {
-      const { x, W, by, h } = p; base(p, '#9a3a2f', '#6d211b', '#2c0c0b'); pliegues(p, '#1f0707', '#d0705a'); grano(p, '#ffb9a009', '#00000018'); if (logo) gasta(p, estampa(p, CREMA, .9), '#6d211b38');
+      const { x, W, by, h } = p; base(p, '#9a3a2f', '#6d211b', '#2c0c0b'); pliegues(p, '#1f0707', '#d0705a'); grano(p, p.t('#ffb9a009'), '#00000018'); if (logo) gasta(p, estampa(p, CREMA, .9), p.t('#6d211b38'));
       const s = x.createLinearGradient(0, by - h * .3, 0, by); s.addColorStop(0, '#0000'); s.addColorStop(1, '#0007'); x.fillStyle = s; x.fillRect(0, by - h * .3, W, h * .3);
     },
-    cierre(p) { boca(p, '#a3473a', 3, '#120505'); for (const t of [lazo(p), cabos(p)]) capas(p.x, t, [['#2a1a08', 9], ['#c9a961', 5.500], ['#f0dca0', 1.500]]); } },
-  arpillera: { nombre: 'Arpillera de contrabandista',
+    cierre(p) { boca(p, p.t('#a3473a'), 3, '#120505'); for (const t of [lazo(p), cabos(p)]) capas(p.x, t, [['#2a1a08', 9], ['#c9a961', 5.500], ['#f0dca0', 1.500]]); } },
+  arpillera: { nombre: 'Arpillera de contrabandista', medio: '#76552f',
     tela(p, logo) {
       const { x, cx, w, my, by, h, e, R } = p; base(p, '#9a7446', '#76552f', '#3f2b16'); x.lineWidth = 1.700;
-      for (let y = my - 24; y < by; y += 4) { x.strokeStyle = R() < .5 ? '#c39c6844' : '#2c1b0a55'; x.beginPath(); for (let i = 0; i <= 30; i++) x.lineTo(cx + (i / 30 - .5) * w * 1.060, y + Math.sin(i * .35) * 1.500 + (1 - (i / 15 - 1) ** 2) * 8 + R() * .8); x.stroke(); }
-      for (let i = -50; i <= 50; i++) { x.strokeStyle = R() < .5 ? '#c39c6838' : '#2c1b0a50'; x.beginPath(); for (let v = -.08; v <= 1; v += .05) x.lineTo(cx + i / 50 * ancho(p, v), my + v * h); x.stroke(); }
+      for (let y = my - 24; y < by; y += 4) { x.strokeStyle = R() < .5 ? p.t('#c39c6844') : p.t('#2c1b0a55'); x.beginPath(); for (let i = 0; i <= 30; i++) x.lineTo(cx + (i / 30 - .5) * w * 1.060, y + Math.sin(i * .35) * 1.500 + (1 - (i / 15 - 1) ** 2) * 8 + R() * .8); x.stroke(); }
+      for (let i = -50; i <= 50; i++) { x.strokeStyle = R() < .5 ? p.t('#c39c6838') : p.t('#2c1b0a50'); x.beginPath(); for (let v = -.08; v <= 1; v += .05) x.lineTo(cx + i / 50 * ancho(p, v), my + v * h); x.stroke(); }
       pliegues(p, '#201206', '#d9b684', .8);
       x.save(); x.translate(cx + w * .34, my + h * .74); x.rotate(.16); x.scale(e, e); x.fillStyle = '#5e4a35'; x.fillRect(-32, -26, 64, 52); x.fillStyle = '#8a725455'; for (let i = -25; i < 26; i += 4) x.fillRect(-32, i, 64, 1.500);   // remiendo
       x.strokeStyle = '#e2cfa6'; x.lineWidth = 2.400; x.setLineDash([8, 6]); x.strokeRect(-28, -22, 56, 44); x.restore();
-      if (logo) gasta(p, estampa(p, '#fbf0d2'), '#5b3f2050', 1500, 3); sombra(p, .7);
+      if (logo) gasta(p, estampa(p, '#fbf0d2'), p.t('#5b3f2050'), 1500, 3); sombra(p, .7);
     },
     cierre(p) {
-      const { x, cx, n, my, R } = p; boca(p, '#a8834f', 4); x.strokeStyle = '#b8925c'; x.lineWidth = 1.400;
+      const { x, cx, n, my, R } = p; boca(p, p.t('#a8834f'), 4); x.strokeStyle = p.t('#b8925c'); x.lineWidth = 1.400;
       for (let i = 0; i < 34; i++) { const t = i / 17 * Math.PI, X = cx + Math.cos(t) * (n * .9 + 8), Y = my - 17 + Math.sin(t) * 10; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + (R() - .5) * 9, Y - 2 - R() * 6); x.stroke(); }   // hilos sueltos
       const l = curva([cx - n * .9 + 3, my + 9], [cx, my + 21], [cx + n * .9 - 3, my + 9]); cuerda(x, l, 8, '#cfae74', '#6b4a22'); cuerda(x, l.map(([a, b]) => [a, b + 9]), 8, '#c4a168', '#6b4a22');
       cuerda(x, curva([cx + n * .76, my + 18], [cx + n * 1.160, my + 32], [cx + n * 1.120, my + 70]), 7, '#cfae74', '#6b4a22'); cuerda(x, curva([cx + n * .76, my + 19], [cx + n * .98, my + 34], [cx + n * .93, my + 54]), 7, '#c4a168', '#6b4a22');
     } },
-  cuero: { nombre: 'Cuero de investigador',
+  cuero: { nombre: 'Cuero de investigador', medio: '#542d18',
     tela(p, logo) {
       const { x, cx, w, n, my, by, h, R } = p; base(p, '#7d4a29', '#542d18', '#23110a'); x.lineWidth = 1;
-      for (let i = 0; i < 520; i++) { const X = cx + (R() - .5) * w, Y = my - 20 + R() * h * 1.100, r = 4 + R() * 10; x.strokeStyle = R() < .5 ? '#1b0b0538' : '#c98d5a1c'; x.beginPath(); for (let k = 0; k < 6; k++) x.lineTo(X + Math.cos(k * 1.050 + R()) * r, Y + Math.sin(k * 1.050 + R()) * r * .7); x.closePath(); x.stroke(); }
+      for (let i = 0; i < 520; i++) { const X = cx + (R() - .5) * w, Y = my - 20 + R() * h * 1.100, r = 4 + R() * 10; x.strokeStyle = R() < .5 ? p.t('#1b0b0538') : p.t('#c98d5a1c'); x.beginPath(); for (let k = 0; k < 6; k++) x.lineTo(X + Math.cos(k * 1.050 + R()) * r, Y + Math.sin(k * 1.050 + R()) * r * .7); x.closePath(); x.stroke(); }
       pliegues(p, '#160803', '#c98d5a', .75, 6);
       for (const s of [-1, 1]) {   // costuras
-        const f = z => { z.moveTo(cx + s * n * .62, my + 12); z.bezierCurveTo(cx + s * w * .4, my + h * .2, cx + s * w * .43, my + h * .6, cx + s * w * .3, by); }; capas(x, f, [['#1a0a04', 6], ['#8a5532', 2]]);
+        const f = z => { z.moveTo(cx + s * n * .62, my + 12); z.bezierCurveTo(cx + s * w * .4, my + h * .2, cx + s * w * .43, my + h * .6, cx + s * w * .3, by); }; capas(x, f, [['#1a0a04', 6], [p.t('#8a5532'), 2]]);
         x.setLineDash([8, 7]); for (const d of [-8, 8]) { x.save(); x.translate(d, 0); capas(x, f, [['#1a0a04', 3.500], ['#e6cf9c', 2]]); x.restore(); } x.setLineDash([]);
       }
       if (logo) estampa(p, '#f6e6c4', .93, .76); grano(p, '#ffffff08', '#00000018'); sombra(p, .78);
     },
     cierre(p) {
-      const { x, cx, n, my, e } = p, f = d => z => { z.moveTo(cx - n * .88, my + 9 + d); z.quadraticCurveTo(cx, my + 21 + d, cx + n * .88, my + 9 + d); }; boca(p, '#8a5532', 5);
+      const { x, cx, n, my, e } = p, f = d => z => { z.moveTo(cx - n * .88, my + 9 + d); z.quadraticCurveTo(cx, my + 21 + d, cx + n * .88, my + 9 + d); }; boca(p, p.t('#8a5532'), 5);
       capas(x, f(0), [['#160803', 20], ['#3a1c0e', 16]]); x.setLineDash([7, 6]); for (const d of [-5, 5]) capas(x, f(d), [['#d9bd86', 1.500]]); x.setLineDash([]);
       capas(x, z => { z.moveTo(cx + n * .86, my + 12); z.quadraticCurveTo(cx + n * 1.140, my + 22, cx + n * 1.200, my + 52); }, [['#160803', 18], ['#3a1c0e', 14]]);
       x.save(); x.translate(cx + n * .62, my + 13); x.rotate(-.05); x.scale(e, e); for (const [col, an] of [['#2b1a06', 10], ['#c49a45', 6.500], ['#f3dda0', 1.600]]) { x.strokeStyle = col; x.lineWidth = an; x.strokeRect(-15, -15, 30, 30); } x.strokeStyle = '#e2c47c'; x.lineWidth = 4; x.beginPath(); x.moveTo(-14, 0); x.lineTo(20, 0); x.stroke(); x.restore();   // hebilla
     } },
-  noche: { nombre: 'Noche estrellada',
+  noche: { nombre: 'Noche estrellada', medio: '#2c2259', tono: .75,
     tela(p, logo) {
       const { x, cx, w, my, h, W, H, R } = p; base(p, '#51408c', '#2c2259', '#0e0a26');
       const en = (u, v) => [cx + Math.sin(u * Math.PI / 2) * w * .52 * 1.040 * Math.sqrt(Math.max(.02, 1 - (Math.abs(v - .58) * 1.450) ** 2.600)), my + v * h];
-      for (let i = 0; i < 14; i++) { const X = cx + (R() - .5) * w, Y = my + R() * h, r = (.11 + R() * .16) * w, k = ['#8a4fa0', '#3b6fb0', '#b0508a'][i % 3], q = x.createRadialGradient(X, Y, 0, X, Y, r); q.addColorStop(0, k + '3a'); q.addColorStop(1, k + '00'); x.fillStyle = q; x.fillRect(0, 0, W, H); }
+      for (let i = 0; i < 14; i++) { const X = cx + (R() - .5) * w, Y = my + R() * h, r = (.11 + R() * .16) * w, k = p.t(['#8a4fa0', '#3b6fb0', '#b0508a'][i % 3]), q = x.createRadialGradient(X, Y, 0, X, Y, r); q.addColorStop(0, k + '3a'); q.addColorStop(1, k + '00'); x.fillStyle = q; x.fillRect(0, 0, W, H); }
       pliegues(p, '#080518', '#a592e6', .9);
       for (let i = 0; i < 150; i++) { x.fillStyle = ['#f4e3a8', '#ffffff', '#e2c36e'][i % 3] + 'bb'; x.beginPath(); x.arc(...en((R() - .5) * 1.900, .1 + R() * .88), .6 + R() * 1.200, 0, 7); x.fill(); }
       x.lineWidth = 1.500;   // constelaciones
@@ -103,17 +113,17 @@ window.BOLSAS = {
       for (const [col, r, q] of [['#241904', 17, 8.500], ['#e8c869', 14, 11]]) { const [k, z] = lienzo(40, 40); z.fillStyle = col; z.beginPath(); z.arc(20, 20, r, 0, 7); z.fill(); z.globalCompositeOperation = 'destination-out'; z.beginPath(); z.arc(26.500, 17.500, q, 0, 7); z.fill(); x.drawImage(k, cx + n * 1.100 - 20 * e, my + 64 - 20 * e, 40 * e, 40 * e); }   // luna
       for (const [col, r] of [['#241904', 16], ['#e8c869', 12]]) { x.fillStyle = col; estrella(x, cx + n * .91, my + 50, r * e, 5, .45); }
     } },
-  profundo: { nombre: 'Piel de profundo',
+  profundo: { nombre: 'Piel de profundo', medio: '#1d5a55',
     tela(p, logo) {
-      const { x, cx, w, my, h, W, H, R } = p, paso = 18, filas = Math.ceil((h + 36) / paso); base(p, '#3f8f82', '#1d5a55', '#07211f'); x.strokeStyle = '#062421'; x.lineWidth = 1.500; x.globalAlpha = .82;
+      const { x, cx, w, my, h, W, H, R } = p, paso = 18, filas = Math.ceil((h + 36) / paso); base(p, '#3f8f82', '#1d5a55', '#07211f'); x.strokeStyle = p.t('#062421'); x.lineWidth = 1.500; x.globalAlpha = .82;
       for (let f = 0; f < filas; f++) for (let i = -15; i <= 15; i++) {   // escamas
-        const u = (i + f % 2 * .5) / 14, Y = my - 32 + f * paso, m = ancho(p, (Y - my) / h); if (Math.abs(u) > 1.050) continue; const X = cx + Math.sin(u * 1.450) * m, r = m * .112 * Math.max(.35, Math.cos(u * 1.350)), t = R(), q = x.createLinearGradient(0, Y - 4, 0, Y + 20); q.addColorStop(0, t < .5 ? '#1d5f58' : '#24706a'); q.addColorStop(1, t < .3 ? '#6fc0a6' : '#4a9c8c');
+        const u = (i + f % 2 * .5) / 14, Y = my - 32 + f * paso, m = ancho(p, (Y - my) / h); if (Math.abs(u) > 1.050) continue; const X = cx + Math.sin(u * 1.450) * m, r = m * .112 * Math.max(.35, Math.cos(u * 1.350)), t = R(), q = x.createLinearGradient(0, Y - 4, 0, Y + 20); q.addColorStop(0, t < .5 ? p.t('#1d5f58') : p.t('#24706a')); q.addColorStop(1, t < .3 ? p.t('#6fc0a6') : p.t('#4a9c8c'));
         x.fillStyle = q; x.beginPath(); x.moveTo(X - r, Y); x.quadraticCurveTo(X - r, Y + 18, X, Y + 23); x.quadraticCurveTo(X + r, Y + 18, X + r, Y); x.closePath(); x.fill(); x.stroke();
       }
-      x.globalAlpha = 1; if (logo) { const q = x.createRadialGradient(cx, my + h * .56, 30, cx, my + h * .56, w * .36); q.addColorStop(0, '#0b3532e0'); q.addColorStop(.7, '#0b3532b0'); q.addColorStop(1, '#0b353200'); x.fillStyle = q; x.fillRect(0, 0, W, H); estampa(p, '#eef3da', .95); } sombra(p, .75);   // más oscuro detrás del logo, para que se lea
+      x.globalAlpha = 1; if (logo) { const q = x.createRadialGradient(cx, my + h * .56, 30, cx, my + h * .56, w * .36); q.addColorStop(0, p.t('#0b3532e0')); q.addColorStop(.7, p.t('#0b3532b0')); q.addColorStop(1, p.t('#0b353200')); x.fillStyle = q; x.fillRect(0, 0, W, H); estampa(p, '#eef3da', .95); } sombra(p, .75);   // más oscuro detrás del logo, para que se lea
     },
     cierre(p) {
-      const { x, cx, n, my, e } = p; boca(p, '#7cc4ae', 4, '#03100f');
+      const { x, cx, n, my, e } = p; boca(p, p.t('#7cc4ae'), 4, '#03100f');
       const tentaculo = (P, a0) => {
         const l = P.length; x.lineCap = 'round'; for (const [d, col, k] of [[0, '#04201c', 1.300], [0, '#7a3f63', 1], [-1.500, '#b56a90', .42]]) for (let i = 0; i < l - 1; i++) { x.strokeStyle = col; x.lineWidth = Math.max(1.200, a0 * k * (1 - i / l * .82)); x.beginPath(); x.moveTo(P[i][0] + d, P[i][1] + d); x.lineTo(P[i + 1][0] + d, P[i + 1][1] + d); x.stroke(); }
         for (let i = 4; i < l - 5; i += 4) { const t = 1 - i / l; for (const [col, r] of [['#f0c9cf', .17], ['#7a3f63', .077]]) { x.fillStyle = col; x.beginPath(); x.arc(P[i][0] + a0 * .2 * t, P[i][1] + a0 * .26 * t, a0 * r * (.2 + .8 * t), 0, 7); x.fill(); } }
@@ -121,15 +131,15 @@ window.BOLSAS = {
       tentaculo([...curva([cx - n * .95, my + 7], [cx, my + 23], [cx + n * .95, my + 9], 34), ...curva([cx + n * .95, my + 9], [cx + n * 1.300, my + 14], [cx + n * 1.200 + 16 * e, my + 40], 12), ...rizo(cx + n * 1.200, my + 40, 16 * e, 0, 1)], 17 * e);
       tentaculo([...curva([cx + n * .7, my + 14], [cx - n * .2, my + 28], [cx - n * .86, my + 12], 26), ...curva([cx - n * .86, my + 12], [cx - n * 1.250, my + 20], [cx - n * 1.100 - 14 * e, my + 46], 12), ...rizo(cx - n * 1.100, my + 46, 14 * e, Math.PI, -1)], 13 * e);
     } },
-  deco: { nombre: 'Seda art déco',
+  deco: { nombre: 'Seda art déco', medio: '#1b1b20', tono: .62,
     tela(p, logo) {
       const { x, cx, w, my, h } = p, alto = w * .09, paso = w * .09; base(p, '#34343a', '#1b1b20', '#060608');
       for (let f = 0; f * paso < h + 40; f++) for (let i = -6; i <= 6; i++) {   // abanicos
         const u = (i + f % 2 * .5) / 5.400, Y = my + f * paso + 12; if (Math.abs(u) > 1.100) continue; const m = ancho(p, (Y - 20 - my) / h), X = cx + Math.sin(u * 1.400) * m, r = m * .27 * Math.max(.3, Math.cos(u * 1.300));
-        x.strokeStyle = '#c9a24e'; x.fillStyle = '#17171b'; x.beginPath(); x.ellipse(X, Y, r, alto, 0, Math.PI, 0); x.fill(); x.globalAlpha = .85; for (const k of [1, .76, .52, .28]) { x.lineWidth = k === 1 ? 2 : 1.100; x.beginPath(); x.ellipse(X, Y, r * k, alto * k, 0, Math.PI, 0); x.stroke(); }
+        x.strokeStyle = '#c9a24e'; x.fillStyle = p.t('#17171b'); x.beginPath(); x.ellipse(X, Y, r, alto, 0, Math.PI, 0); x.fill(); x.globalAlpha = .85; for (const k of [1, .76, .52, .28]) { x.lineWidth = k === 1 ? 2 : 1.100; x.beginPath(); x.ellipse(X, Y, r * k, alto * k, 0, Math.PI, 0); x.stroke(); }
         x.globalAlpha = .5; x.lineWidth = .8; for (let a = 1; a < 6; a++) { const t = Math.PI + a * Math.PI / 6; x.beginPath(); x.moveTo(X + Math.cos(t) * r * .28, Y + Math.sin(t) * alto * .28); x.lineTo(X + Math.cos(t) * r, Y + Math.sin(t) * alto); x.stroke(); } x.globalAlpha = 1;
       }
-      if (logo) { const y = my + h * .565, a = Math.min(w * .3, h * .46), b = h * .42; x.fillStyle = '#0f0f12'; x.beginPath(); x.ellipse(cx, y, a, b, 0, 0, 7); x.fill(); x.strokeStyle = '#dcb865'; for (const [k, an] of [[1, 3.500], [.95, 1.300]]) { x.lineWidth = an; x.beginPath(); x.ellipse(cx, y, a * k, b * k, 0, 0, 7); x.stroke(); } estampa(p, '#f8ecc9', .97, .7); }
+      if (logo) { const y = my + h * .565, a = Math.min(w * .3, h * .46), b = h * .42; x.fillStyle = p.t('#0f0f12'); x.beginPath(); x.ellipse(cx, y, a, b, 0, 0, 7); x.fill(); x.strokeStyle = '#dcb865'; for (const [k, an] of [[1, 3.500], [.95, 1.300]]) { x.lineWidth = an; x.beginPath(); x.ellipse(cx, y, a * k, b * k, 0, 0, 7); x.stroke(); } estampa(p, '#f8ecc9', .97, .7); }
       pliegues(p, '#000000', '#f0dca0', .55); sombra(p, .7);
     },
     cierre(p) {
@@ -137,10 +147,10 @@ window.BOLSAS = {
       x.save(); x.translate(X, Y); x.scale(e, e); for (const [col, r] of [['#1c1404', 10], ['#e2c06c', 7.500]]) { x.fillStyle = col; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); } x.lineWidth = 2;   // borla
       for (let i = -6; i <= 6; i++) { x.strokeStyle = i % 2 ? '#c9a24e' : '#f0d78e'; x.beginPath(); x.moveTo(i * .9, 8); x.quadraticCurveTo(i * 1.700, 26, i * 1.900, 42 + R() * 4); x.stroke(); } x.fillStyle = '#8a6a28'; x.fillRect(-8, 12, 16, 4); x.restore();
     } },
-  lona: { nombre: 'Lona de farero',
+  lona: { nombre: 'Lona de farero', medio: '#24415f',
     tela(p, logo) {
       const { x, cx, w, my, h, R } = p; base(p, '#3c5f86', '#24415f', '#0d1b2b');
-      for (let i = 0; i < 7000; i++) { x.fillStyle = R() < .5 ? '#cfe0f012' : '#00000020'; x.fillRect(cx + (R() - .5) * w * 1.060, my - 24 + R() * (h + 30), i % 2 ? 7 : 1, i % 2 ? 1 : 7); }
+      for (let i = 0; i < 7000; i++) { x.fillStyle = R() < .5 ? p.t('#cfe0f012') : '#00000020'; x.fillRect(cx + (R() - .5) * w * 1.060, my - 24 + R() * (h + 30), i % 2 ? 7 : 1, i % 2 ? 1 : 7); }
       x.strokeStyle = '#e9e2cb'; x.globalAlpha = .88; for (const [v, an] of [[.93, h * .04], [.165, h * .028]]) { x.lineWidth = an; x.beginPath(); for (let u = -1.100; u <= 1.100; u += .05) x.lineTo(cx + u * w * .52, my + v * h + (1 - u * u) * 13 - 6); x.stroke(); } x.globalAlpha = 1;   // franjas
       pliegues(p, '#071220', '#a9c6e2', .6); if (logo) estampa(p, '#f6f0dc', .95, .68); sombra(p);
     },
