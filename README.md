@@ -4,7 +4,7 @@ El registro de tus campañas de *Arkham Horror: El juego de cartas*, en el móvi
 
 **Abrirlo:** https://eloiaa-hub.github.io/registro-arkham/
 
-- Notas dictadas con el micrófono o escritas, de toda la campaña o de un solo escenario.
+- Notas dictadas con el micrófono o escritas, todas juntas en «Notas de campaña»; la crónica las reparte por escenarios.
 - Investigadores con su clase, sus traumas y un historial de la experiencia ganada y gastada.
 - Bolsa del caos para jugar, con las fichas de la campaña: se mete la mano o se agita, se sacan varias de golpe y se sellan fichas. El sorteo no depende del gesto, y hay siete diseños de bolsa. En cada escenario se apunta cuánto valen el cráneo, el sectario, la tablilla y el primigenio, y el total los cuenta; también se puede guardar una foto de la carta, que no sale del móvil. También se abre suelta, sin campaña, desde la pantalla inicial.
 - Lo propio de algunas campañas: Duda y Convicción, Persiguiendo al Extranjero, Pruebas de Kadath, Recuerdos descubiertos, Furia de Yig, los suministros de cada investigador, el equipo de la expedición, Recuerdos recuperados, las listas de sospechosos y escondites para tachar, el viaje de Las llaves escarlata (`viaje.js`: tiempo, ciudades y llaves), el valle de La fiesta del valle de la cicuta (`valle.js`: días y noches, zonas y personajes), R’lyeh en La ciudad sumergida (`ciudad.js`: mapa, artefactos, símbolos traducidos por su número y la tarea de cada investigador), lo que piden tres escenarios independientes (`sueltos.js`: Guardianes del abismo, Fortuna e insensatez y La gala del ecuador del invierno) y las listas de nombres de las hojas oficiales (sectarios, sacrificados, VIP, personas desaparecidas).
