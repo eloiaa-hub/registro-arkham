@@ -34,7 +34,7 @@ const SIMB = { craneo: 2, sectario: 1, tablilla: 1, fallo: 1, arcano: 1 }, NIVEL
 const ID = location.hash.slice(1), sinCampana = !ID, campana = lee(CLAVE, null)?.campanas?.find(c => c.id === ID), aparte = lee(APARTE, {});
 if (!campana && !sinCampana) { location.replace('./'); return; }
 $('volver').href = sinCampana ? './' : `./#/${ID}/bolsa`;
-const S = { bolsa: Object.fromEntries(ORDEN.map(k => [k, (sinCampana ? (aparte.suelta || NIVELES[1][1])[k] : campana.bolsa?.[NOMBRE[k]]) || 0])), modo: aparte.modo === 'agitar' ? 'agitar' : 'mano', sonido: aparte.sonido !== false, diseno: BOLSAS[aparte.diseno] ? aparte.diseno : 'granate', selladas: [],
+const S = { bolsa: Object.fromEntries(ORDEN.map(k => [k, (sinCampana ? (aparte.suelta || NIVELES[1][1])[k] : campana.bolsa?.[NOMBRE[k]]) || 0])), modo: aparte.modo === 'agitar' ? 'agitar' : 'mano', sonido: aparte.sonido !== false, diseno: BOLSAS[aparte.diseno] ? aparte.diseno : 'ojales', selladas: [],
   arcano: Number.isInteger(aparte.arcano) ? aparte.arcano : 0, prueba: { h: aparte.prueba?.h ?? 4, d: aparte.prueba?.d ?? 3 }, hist: aparte.mesas?.[ID]?.hist || [] }; // prueba: habilidad y dificultad; hist: fichas que han salido { k, t cuándo, p en qué prueba, e escenario }
 // Valor de los símbolos, que cambia en cada escenario: { craneo: { v: −2 o null si no se sabe, x: cambia durante la partida, o: pide sacar otra } }.
 // Se guarda en el escenario que se está jugando («simb»); sin campaña o sin escenarios, con la mesa.
@@ -71,7 +71,7 @@ function azar(n) { const a = new Uint32Array(1), tope = 2 ** 32 - 2 ** 32 % n; d
 function baraja() { for (let i = dentro.length - 1; i > 0; i--) { const j = azar(i + 1); [dentro[i].k, dentro[j].k] = [dentro[j].k, dentro[i].k]; } }
 
 // ---------- geometría ----------
-let W = 0, H = 0, D = 1, B = {}, dentro = [], fuera = [], tela, telaSin, mesa, reverso;
+let W = 0, H = 0, D = 1, B = {}, dentro = [], fuera = [], tela, telaSin, telaVacia, mesa, reverso;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const R = Math.random, limita = (v, a, b) => Math.max(a, Math.min(b, v)), mezcla = (a, b, t) => a + (b - a) * t;
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w * D); c.height = Math.max(1, h * D); const x = c.getContext('2d'); x.scale(D, D); return [c, x]; };
@@ -79,11 +79,26 @@ const img = {}; for (const k of ORDEN) { const i = img[k] = new Image(); i.onloa
 
 const logo = new Image(); logo.onload = () => { if (W) { pinta_fijos(); despierta(); } }; logo.src = 'bolsa-logo.webp';   // Castelló Tenebrós en un solo color, estampado en la tela
 
+/** Las dos imágenes de una bolsa de cuero, con fichas en la boca y vacía. Mientras llegan, la bolsa no se dibuja; si no se pueden cargar, se ve la de terciopelo. */
+const fotos = {};
+function retrato(k) {
+  if (fotos[k]) return fotos[k]; const f = fotos[k] = { mal: false }, lista = () => { if (S.diseno === k && W) mide(); };
+  for (const n of ['llena', 'vacia']) { const i = f[n] = new Image(); i.onload = lista; i.onerror = () => { f.mal = true; lista(); }; i.src = `bolsas/${k}-${n}.webp`; }
+  return f;
+}
+/** El diseño que se ve ahora: el elegido, o el de terciopelo si faltan sus imágenes. */
+const vestido = () => { const d = BOLSAS[S.diseno]; return d.foto && retrato(S.diseno).mal ? BOLSAS.granate : d; };
 function mide() {
   const r = cv.getBoundingClientRect(); if (r.width < 120 || r.height < 120) return;
   W = r.width; H = r.height; D = Math.min(devicePixelRatio || 1, 3); cv.width = W * D; cv.height = H * D;
   const bw = Math.min(W * .88, 430, H * .95), my = H * .47 + 20, by = H - 6;
   B = { cx: W / 2, w: bw, n: bw * .33, my, by, h: by - my, x0: W / 2 - bw / 2 + 20, x1: W / 2 + bw / 2 - 20, y0: my + 34, y1: by - 20 };
+  const f = vestido().foto; B.sup = my - 27;
+  if (f) {   // la imagen se coloca con la bolsa centrada y apoyada abajo; de ella salen la boca y la panza
+    const [a, s, e, b] = f.caja, k = Math.min(Math.min(W * .88, 430) / ((e - a) * f.an), H * .56 / ((b - s) * f.al)), an = f.an * k, al = f.al * k, x = W / 2 - (a + e) / 2 * an, y = H - 8 - b * al, [px, py, qx, qy] = f.panza;
+    const m = f.boca.map(p => [x + p[0] * an, y + p[1] * al]), fondo = Math.max(...m.map(p => p[1]));
+    Object.assign(B, { foto: { x, y, an, al, boca: m }, cx: x + (px + qx) / 2 * an, w: (e - a) * an, n: (m.at(-1)[0] - m[0][0]) / 2, my: fondo, by: H - 8, h: H - 8 - fondo, x0: x + px * an, x1: x + qx * an, y0: y + py * al, y1: y + qy * al, sup: y + s * al });
+  }
   B.rr = Math.min(B.x1 - B.x0, B.y1 - B.y0) * .42;
   B.R = Math.min(H * .47 * .33, 96, W * .27);
   B.r = B.R; pinta_fijos(); radio(); for (const t of dentro) encierra(t); coloca(true); despierta();
@@ -102,6 +117,11 @@ function saco(x, m = 0) {
   x.bezierCurveTo(cx + a * 1.04, my + h * .5, cx + a * .98, my + 38, cx + c - 2, my + 16);
   x.bezierCurveTo(cx + c - 4, my + 6, cx + c, my, cx + c + (m ? 0 : 10), my - (m ? 6 : 20));
 }
+/** Ventana de la panza en las bolsas de imagen, la misma caja de esquinas redondeadas de encierra(); m encoge hacia dentro. */
+function panza(x, m = 0) {
+  const a = B.x0 + m, b = B.y0 + m, c = B.x1 - m, d = B.y1 - m, r = Math.max(1, B.rr - m);
+  x.beginPath(); x.moveTo(a + r, b); x.arcTo(c, b, c, d, r); x.arcTo(c, d, a, d, r); x.arcTo(a, d, a, b, r); x.arcTo(a, b, c, b, r); x.closePath();
+}
 function pinta_fijos() {
   let x;
   // mesa: tapete verde bajo una lámpara
@@ -110,12 +130,19 @@ function pinta_fijos() {
   q.addColorStop(0, '#2f5b4b'); q.addColorStop(.45, '#1a382f'); q.addColorStop(1, '#0a1411'); x.fillStyle = q; x.fillRect(0, 0, W, H);
   for (let i = 0; i < W * H / 26; i++) { x.fillStyle = R() < .5 ? '#ffffff09' : '#0000001c'; x.fillRect(R() * W, R() * H, 1 + R() * 2.500, 1); }
   // la bolsa por fuera, con el diseño elegido (bolsas.js), y la misma abierta por delante, de la que solo queda el borde
-  const d = BOLSAS[S.diseno], bolsa = entera => {
+  const d = vestido(), bolsa = entera => {
     let semilla = 7; const [c, x] = lienzo(W, H), p = { x, W, H, ...B, e: B.w / 440, logo, lienzo, R: () => (semilla = semilla * 16807 % 2147483647) / 2147483647 };
     x.save(); saco(x); x.closePath(); x.clip(); d.tela(p, entera); x.restore(); if (entera) d.cierre(p); return [c, x];
   };
-  [tela] = bolsa(true); [telaSin, x] = bolsa(false); x.save(); x.globalCompositeOperation = 'destination-out'; saco(x, 15); x.closePath(); x.fill(); x.restore();
-  x.strokeStyle = '#140606'; x.lineWidth = 2; saco(x, 15); x.stroke();
+  if (d.foto) {
+    const f = retrato(S.diseno), pon = i => { const [c, x] = lienzo(W, H), q = B.foto; if (i.complete && i.naturalWidth) x.drawImage(i, q.x, q.y, q.an, q.al); return [c, x]; };
+    [tela] = pon(f.llena); [telaVacia] = pon(f.vacia); [telaSin, x] = pon(f.vacia); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#0000002e'; for (let i = 0; i < 26; i++) { panza(x, i * .9 - 8); x.fill(); }
+    x.globalCompositeOperation = 'destination-over'; x.globalAlpha = .11; const q = B.foto; if (f.vacia.naturalWidth) x.drawImage(f.vacia, q.x, q.y, q.an, q.al);   // el cuero se sigue adivinando
+  } else {
+    [tela] = bolsa(true); [telaSin, x] = bolsa(false); x.save(); x.globalCompositeOperation = 'destination-out'; saco(x, 15); x.closePath(); x.fill(); x.restore();
+    x.strokeStyle = '#140606'; x.lineWidth = 2; saco(x, 15); x.stroke();
+    telaVacia = tela;
+  }
   // reverso de las fichas: el medallón sin símbolo
   const L = 128; [reverso, x] = lienzo(L * 2, L * 2); x.translate(L, L); const disco = (r, c) => { x.fillStyle = c; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); };
   disco(127, '#1e1f1e'); q = x.createRadialGradient(0, 0, 0, 0, 0, 116); q.addColorStop(0, '#f1e3bd'); q.addColorStop(.85, '#cfb67c'); q.addColorStop(1, '#8f7a45'); disco(116, q);
@@ -190,11 +217,11 @@ function fisica(dt) {
 /** Sitio de cada ficha: las últimas que han salido juntas, grandes en el centro; las anteriores, en fila arriba. */
 function coloca(ya) {
   const v = fuera.filter(t => !t.vuelve), L = v.at(-1)?.lote, lote = v.filter(t => t.lote === L), antes = v.filter(t => t.lote !== L), n = antes.length, m = lote.length;
-  const r = Math.min(24, (W - 24) / Math.max(1, n) / 2 - 3), y0 = n ? 58 : 10, alto = B.my - 32 - y0; let R1 = 0, col = 1;
+  const r = Math.min(24, (W - 24) / Math.max(1, n) / 2 - 3), y0 = n ? 58 : 10, alto = B.sup - 5 - y0; let R1 = 0, col = 1;
   for (let c = 1; c <= m; c++) { const x = Math.min(Math.min(W - 20, 560) / c / 2, alto / Math.ceil(m / c) / 2) - 5; if (x > R1) { R1 = x; col = c; } }
-  R1 = m === 1 ? Math.min(B.R, (H * .47 - (n ? 66 : 0)) / 2) : Math.min(B.R, R1); const filas = Math.ceil(m / col), paso = R1 * 2 + 10;
+  R1 = m === 1 ? Math.min(B.R, (Math.min(H * .47, B.sup - 6) - (n ? 66 : 0)) / 2) : Math.min(B.R, R1); const filas = Math.ceil(m / col), paso = R1 * 2 + 10;
   antes.forEach((t, i) => { t.tr = r; t.tx = W / 2 + (i - (n - 1) / 2) * (r * 2 + 6); t.ty = r + 8; });
-  lote.forEach((t, i) => { const f = Math.floor(i / col), k = f === filas - 1 ? m - f * col : col; t.tr = R1; t.tx = W / 2 + (i % col - (k - 1) / 2) * paso; t.ty = m === 1 ? (n ? 58 + R1 : H * .235) : y0 + alto / 2 + (f - (filas - 1) / 2) * paso; });
+  lote.forEach((t, i) => { const f = Math.floor(i / col), k = f === filas - 1 ? m - f * col : col; t.tr = R1; t.tx = W / 2 + (i % col - (k - 1) / 2) * paso; t.ty = m === 1 ? (n ? 58 + R1 : Math.min(H * .235, (B.sup - 6) / 2 + 2)) : y0 + alto / 2 + (f - (filas - 1) / 2) * paso; });
   if (ya) for (const t of v) { t.x = t.tx; t.y = t.ty; t.r = t.tr; }
 }
 let lote = 0, cuantas = 1;   // cuantas: fichas que se sacan de golpe; vuelve a 1 después de sacarlas
@@ -338,17 +365,22 @@ function dibuja() {
   g.fillStyle = '#0006'; g.beginPath(); g.ellipse(B.cx + saca.x * .6, B.by - 8, B.w * .53, 16, 0, 0, 7); g.fill();
   if (S.modo === 'mano') {
     if (abre > .01) {
-      g.save(); saco(g, 14); g.closePath(); g.clip(); g.fillStyle = '#1c0d0b'; g.fillRect(0, B.my - 40, W, B.h + 60);
+      g.save(); if (B.foto) panza(g, -8); else { saco(g, 14); g.closePath(); } g.clip(); g.fillStyle = '#1c0d0b'; g.fillRect(0, B.my - 40, W, B.h + 60);
       for (const t of dentro) ficha(t);
-      const x = dedo?.x ?? B.cx, y = dedo?.y ?? B.my, q = g.createRadialGradient(x, y, 14, x, y, B.w * .42); q.addColorStop(0, '#0a040359'); q.addColorStop(.35, '#0a0403b0'); q.addColorStop(1, '#070302f2'); g.fillStyle = q; g.fillRect(0, B.my - 40, W, B.h + 60);
+      const x = dedo?.x ?? B.cx, y = dedo?.y ?? B.my, q = g.createRadialGradient(x, y, 14, x, y, B.w * .42); q.addColorStop(0, '#0a040359'); q.addColorStop(.35, '#0a0403b0'); q.addColorStop(1, B.foto ? '#070302c4' : '#070302f2'); g.fillStyle = q; g.fillRect(0, B.my - 40, W, B.h + 60);
       g.restore(); g.drawImage(telaSin, 0, 0, W, H);
     }
-    if (abre < .99) { g.globalAlpha = 1 - abre; g.drawImage(tela, 0, 0, W, H); g.globalAlpha = 1; }
+    if (abre < .99) { g.globalAlpha = 1 - abre; g.drawImage(dentro.length ? tela : telaVacia, 0, 0, W, H); g.globalAlpha = 1; }
     if (agarre > 0) { g.strokeStyle = '#eadfc3'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.arc(dedo.x, dedo.y, 52, -Math.PI / 2, -Math.PI / 2 + Math.min(1, agarre) * 2 * Math.PI); g.stroke(); }
   } else {
-    g.save(); g.translate(B.cx + saca.x, B.my + saca.y); g.rotate(saca.giro); g.translate(-B.cx, -B.my); g.drawImage(tela, 0, 0, W, H);
-    g.save(); saco(g, 8); g.closePath(); g.clip(); g.lineWidth = 2.500; for (const t of dentro) { g.strokeStyle = '#ffb39a12'; g.beginPath(); g.arc(t.x, t.y, t.r - 2, 3.400, 5.600); g.stroke(); g.strokeStyle = '#1a050522'; g.beginPath(); g.arc(t.x, t.y, t.r - 2, .3, 2.600); g.stroke(); } g.restore();
-    if (saca.asoma > .01) { const r = B.rf * 1.100; g.save(); g.beginPath(); g.rect(0, B.my - 120, W, 103); g.ellipse(B.cx, B.my - 17, B.n * .9 + 6, 8, 0, 0, Math.PI); g.clip(); ficha({ k: '0', x: B.cx + Math.sin(performance.now() / 60) * Math.min(3, Math.abs(saca.vx) / 90), y: B.my - 10 + r - saca.asoma * r * 1.500, r, ang: .45, eje: Math.PI / 2 }, .85); g.restore(); }
+    g.save(); g.translate(B.cx + saca.x, B.my + saca.y); g.rotate(saca.giro); g.translate(-B.cx, -B.my); g.drawImage(dentro.length ? tela : telaVacia, 0, 0, W, H);
+    if (!B.foto) { g.save(); saco(g, 8); g.closePath(); g.clip(); g.lineWidth = 2.500; for (const t of dentro) { g.strokeStyle = '#ffb39a12'; g.beginPath(); g.arc(t.x, t.y, t.r - 2, 3.400, 5.600); g.stroke(); g.strokeStyle = '#1a050522'; g.beginPath(); g.arc(t.x, t.y, t.r - 2, .3, 2.600); g.stroke(); } g.restore(); }
+    if (saca.asoma > .01) {   // la ficha asoma sola por detrás del borde
+      if (B.foto) { g.globalAlpha = Math.min(1, saca.asoma * 2); g.drawImage(telaVacia, 0, 0, W, H); g.globalAlpha = 1; }
+      const m = B.foto?.boca, r = m ? Math.max(B.rf * 1.100, Math.min(B.n * .3, 34)) : B.rf * 1.100, y = m ? m[m.length >> 1][1] + 4 : B.my - 10; g.save(); g.beginPath();
+      if (m) { g.moveTo(m[0][0], B.sup - 90); for (const p of m) g.lineTo(...p); g.lineTo(m.at(-1)[0], B.sup - 90); } else { g.rect(0, B.my - 120, W, 103); g.ellipse(B.cx, B.my - 17, B.n * .9 + 6, 8, 0, 0, Math.PI); }
+      g.clip(); ficha({ k: '0', x: (m ? m[m.length >> 1][0] : B.cx) + Math.sin(performance.now() / 60) * Math.min(3, Math.abs(saca.vx) / 90), y: y + r - saca.asoma * r * (m ? 1.700 : 1.500), r, ang: .45, eje: Math.PI / 2 }, m ? 1 : .85); g.restore();
+    }
     g.restore();
   }
   const f = fuera.find(t => t.k === 'fallo' && t.brillo > 0); if (f) { g.fillStyle = `rgba(120,8,10,${f.brillo * .4})`; g.fillRect(0, 0, W, H); }
@@ -453,7 +485,7 @@ $('panel').onclick = e => { if (e.target === $('panel')) $('panel').close(); };
 
 // ---------- elegir la bolsa ----------
 function telas() { $('telas').innerHTML = Object.entries(BOLSAS).map(([k, d]) => `<button data-b="${k}" aria-pressed="${k === S.diseno}"><img src="bolsas/${k}.webp" alt="" width="110" height="110">${L(d.nombre)}</button>`).join(''); }
-$('telas').onclick = e => { const k = e.target.closest('button')?.dataset.b; if (!k) return; S.diseno = k; guarda(); pinta_fijos(); $('ropero').close(); despierta(); };
+$('telas').onclick = e => { const k = e.target.closest('button')?.dataset.b; if (!k) return; S.diseno = k; guarda(); mide(); $('ropero').close(); despierta(); };
 $('vestir').onclick = () => { if (dedo) return; telas(); $('ropero').showModal(); };
 $('colgar').onclick = () => $('ropero').close();
 $('ropero').onclick = e => { if (e.target === $('ropero')) $('ropero').close(); };
