@@ -534,10 +534,12 @@ async function bienvenidaMicro() {
   ventana(`<h2>${L`¿Quieres dictar las notas?`}</h2><p>${L`Para eso hace falta el micrófono. Ahora el navegador te pedirá permiso: elige «Permitir». Solo escucha cuando tú tocas el botón de dictar.`}</p><div class="fila"><button data-a="cierra">${L`Ahora no`}</button><button class="prim" data-a="compruebaMicro">${L`Permitir el micrófono`}</button></div>`);
 }
 let pidiendo = false;
-// El navegador deja de escuchar en cada pausa, así que se dicta por tramos: al acabar uno empieza otro, hasta que se toca el botón o pasa este silencio (en milisegundos)
+// El navegador deja de escuchar en cada pausa. En el ordenador se dicta por tramos: al acabar uno empieza otro, hasta que se toca el botón o pasa este silencio (en milisegundos).
+// En el móvil no: cada arranque pita y la web no puede quitarlo. Se para en la pausa y, al tocar otra vez, sigue en la misma nota
 const SILENCIO = { nota: 30000, campo: 8000 };
 // Lo oído en un tramo. Chrome de Android repite a veces como nuevo lo que ya había dado, más largo: solo vale el último
 const uneOido = l => [...l].map(x => x[0].transcript.trim()).filter(Boolean).reduce((o, t) => { if (esAndroid && o.length && t.toLowerCase().startsWith(o.at(-1).toLowerCase())) o.pop(); return [...o, t]; }, []).join(' ');
+let avisado = false; // en el móvil, la primera vez que se para solo se dice cómo seguir
 const enEdita = () => !!V.edita && !V.aNueva; // hay una nota abierta y lo último que se ha tocado no es el hueco de la nota nueva
 /** Dónde va lo dictado: la nota abierta para corregir (aunque se cierre antes de llegar las últimas palabras), la nota nueva o un campo de una ventana. lee devuelve null si ya no está. */
 function dondeVa(k) {
@@ -583,6 +585,7 @@ async function dicta({ k = 'nota' } = {}) { // k: dónde va lo dictado
       if (v !== r) return; vivo = false; cortos = !algo && Date.now() - desde < 400 ? cortos + 1 : 0;
       if (fin || oye !== s || d.lee() == null) { acaba(); return; }
       if (cortos > 3) { acaba(); teclado(L`El dictado no responde: ${conTeclado}`); return; }
+      if (esAndroid || esIOS) { acaba(); if (!oido) aviso(L`No he oído nada. Prueba otra vez.`); else if (!avisado && !d.suelta) { avisado = true; aviso(L`Toca el micrófono para seguir en la misma nota.`); } return; }
       setTimeout(() => { if (!fin && oye === s) tramo(); }, cortos ? 300 : 0);
     };
     try { v.start(); vivo = true; } catch { acaba(); teclado(L`El dictado no arranca: ${conTeclado}`); }
