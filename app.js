@@ -123,7 +123,7 @@ function quita(t, f) { const antes = JSON.stringify(D); f(); guarda(); pinta(); 
 const marca = c => { const n = c.fan ? '' : c.oficial || aEspanol(c.nombre); return Object.hasOwn(MARCAS, n) ? MARCAS[n] : ''; };
 const urlMarca = k => `--marca:url(iconos-ffg/siluetas/${k}.webp)`;
 // Papel oscuro y pantalla encendida (vista.js), en los dos menús
-const ajustes = () => `<button class="uno" data-a="vista" data-k="oscuro" aria-pressed="${Vista.oscuro}"><span>${L`Papel oscuro`}</span>${Vista.oscuro ? ico('ok') : ''}</button>${esAndroid || esIOS ? `<button class="uno" data-a="vista" data-k="teclado" aria-pressed="${Vista.teclado}"><span>${L`Dictar con el teclado, sin pitidos`}</span>${Vista.teclado ? ico('ok') : ''}</button>` : ''}${Vista.puede ? `<button class="uno" data-a="vista" data-k="despierta" aria-pressed="${Vista.despierta}"><span>${L`Pantalla siempre encendida`} <small>${L`gasta más batería`}</small></span>${Vista.despierta ? ico('ok') : ''}</button>` : ''}`;
+const ajustes = () => `<button class="uno" data-a="vista" data-k="oscuro" aria-pressed="${Vista.oscuro}"><span>${L`Papel oscuro`}</span>${Vista.oscuro ? ico('ok') : ''}</button>${Vista.puede ? `<button class="uno" data-a="vista" data-k="despierta" aria-pressed="${Vista.despierta}"><span>${L`Pantalla siempre encendida`} <small>${L`gasta más batería`}</small></span>${Vista.despierta ? ico('ok') : ''}</button>` : ''}`;
 function pinta() {
   const [id, tab = 'notas', sub, mas] = ruta(), c = actual(); if (id && !c) { location.replace('#/'); return; }
   const m = $('main'), y = m?.dataset.r === location.hash ? m.scrollTop : 0;
@@ -133,27 +133,20 @@ function pinta() {
     <main class="${c ? 'papel' : ''}"${c && marca(c) ? ` style="${urlMarca(marca(c))}"` : ''} data-r="${esc(location.hash)}">${p}</main>${c && (tab === 'notas' && V.busca == null || (tab === 'valle' && V.vecino && conValle(c))) ? redactor(c, tab === 'valle' && V.vecino) : ''}${nav}`;
   $('main').scrollTop = y; document.title = c ? c.nombre : L`Registro de campaña`;
 }
-// El navegador solo ofrece instalar a veces: nunca en iPhone, ni si ya está instalada o se dijo que no. El botón sale siempre, menos en la aplicación ya instalada
-let instalar = null, instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-function comoInstalar() {
-  const android = `<p><b>Android:</b> ${L`en Chrome, abre el menú ⋮ de arriba y elige «Añadir a pantalla de inicio» o «Instalar aplicación».`}</p>`;
-  const iphone = `<p><b>iPhone:</b> ${L`en Safari, pulsa Compartir y «Añadir a pantalla de inicio». Hazlo antes de empezar: la aplicación instalada no ve lo que apuntaste en Safari. Si ya tenías algo, guarda una copia y ábrela en ella.`}</p>`;
-  ventana(`<h2>${L`Instalar en el móvil`}</h2>${esAndroid ? android : esIOS ? iphone : `<p>${L`Abre esta dirección en el móvil:`}<br><b style="overflow-wrap:anywhere">${esc(location.origin + location.pathname)}</b></p>${android}${iphone}`}<p class="suave">${L`Si ya la tienes instalada, ábrela desde su icono, en la pantalla de inicio o entre tus aplicaciones.`}</p><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`);
-}
 function inicio() {
   const l = [...D.campanas].sort((a, b) => b.tocada - a.tocada);
   return `<img class="sello" src="icono-192.png" alt="">${l.map(c => { const e = escActual(c), n = c.escenarios.filter(x => !x.int); const h = n.filter(x => x.hecho).length, k = marca(c); return `<a class="camp" href="#/${c.id}">${k ? `<i class="emblema" style="${urlMarca(k)}"></i>` : `<i class="emblema sin">${ico('esc')}</i>`}<div><h2>${esc(c.nombre)}</h2><i class="avance"><i style="width:${n.length ? Math.round(h / n.length * 100) : 0}%"></i></i><span>${c.fan ? 'Fanmade · ' : ''}${L`${h} de ${n.length} escenarios`}${e ? ` · ${L`ahora: ${esc(nombreCorto(e))}`}` : ''}${c.sinCopia ? `<br>${L`Falta guardar una copia`}` : ''}</span></div></a>`; }).join('') || `<h2 style="font-size:2.2rem;margin:12px 0 10px;color:#f3e8cb">${L`Lo que pasó, dicho en voz alta`}</h2><p>${L`Elige tu campaña y dicta las notas durante la partida. Se guardan en este móvil y también funciona sin internet.`}</p>`}
     <button class="prim" data-a="nueva" style="width:100%;min-height:56px;margin-top:6px">${L`Nueva campaña`}</button>
     <a class="suelta" href="bolsa.html"><img src="bolsas/${/^[a-z]+$/.test(lee(CLAVE + '.bolsa', {}).diseno || '') ? lee(CLAVE + '.bolsa', {}).diseno : 'granate'}.webp" onerror="this.onerror = null; this.src = 'bolsas/granate.webp'" alt="" width="84" height="84"><span><b>${L`Bolsa del caos`}</b>${L`Para sacar fichas sin campaña, si la mesa se ha olvidado la suya.`}</span></a>
     <a class="suelta fuera" href="https://arkhammanager.com/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.500" r="3"/><path d="M6.500 19.500c0-3.500 2.400-5.500 5.500-5.500s5.500 2 5.500 5.500"/><circle cx="4.800" cy="10" r="2.200"/><circle cx="19.200" cy="10" r="2.200"/><path d="M1.500 18c0-2.300 1.200-3.700 3.300-3.900M22.500 18c0-2.300-1.200-3.700-3.300-3.900"/></svg><span><b>${L`Gestor de eventos multijugador`}</b>${L`Arkham Manager, de Los Archivos de Arkham. Se abre aparte y necesita conexión.`}</span></a>
-    <div class="fila pie">${!instalada ? `<button data-a="instala">${L`Instalar en el móvil`}</button>` : ''}<button data-a="abre">${L`Abrir una copia`}</button><a class="bot" href="ayuda.html">${L`Cómo funciona`}</a></div>
+    <div class="fila pie">${instalar ? `<button data-a="instala">${L`Instalar en el móvil`}</button>` : ''}<button data-a="abre">${L`Abrir una copia`}</button><a class="bot" href="ayuda.html">${L`Cómo funciona`}</a></div>
     <div class="autor"><img src="castello-tenebros.webp" alt="" width="480" height="518"><div><p>${L`Lleva el <b>registro</b> de la partida con la voz y agita ${`<span class="agita" role="img" aria-label="${L`el móvil`}">${ico('movil')}</span>`} para sacar las fichas del <b>caos</b>.`}</p><p>${L`Un programa de ${'<b>Castelló Tenebrós</b>'} para la comunidad.`}</p></div></div>
     <p class="suave" style="margin-top:18px">${L`Proyecto de aficionados, gratuito, sin relación con Fantasy Flight Games ni Asmodee.`} ${L`Los iconos de campañas, escenarios y conjuntos de encuentros son © de Fantasy Flight Games.`}</p>
     <div class="idiomas">${Object.entries({ es: 'Español', ca: 'Valencià', en: 'English' }).map(([k, n]) => `<button data-a="idioma" data-k="${k}" lang="${k}" aria-pressed="${k === IDIOMA}">${n}</button>`).join('')}</div>`;
 }
 const aSecciones = (c, n) => { const l = seccionesDe(c); return l.length > 1 ? boton('secciones', 'recuerdo', L`Pasar a otra sección`, `data-n="${n.id}"`) : l.length && l[0][0] !== n.esc ? boton('aSeccion', 'recuerdo', L`Pasar a ${esc(l[0][1])}`, `data-n="${n.id}" data-k="${l[0][0]}"`) : ''; };
 const filaNota = n => V.edita === n.id
-  ? `<li><textarea class="edita${oye?.id === n.id ? ' oye' : ''}" id="edita" data-n="${n.id}" rows="1" enterkeyhint="done" aria-label="${L`Corregir la nota`}">${esc(n.texto)}</textarea>${tituloSec(actual(), n.esc) ? boton('mueveNota', 'notas', L`Pasar a notas de campaña`, `data-n="${n.id}"`) : ''}${aSecciones(actual(), n)}${boton('borraNota', 'borra', L`Borrar la nota`, `data-n="${n.id}"`)}${boton('finEdita', 'ok', L`Listo`)}</li>`
+  ? `<li><textarea class="edita" id="edita" data-n="${n.id}" rows="1" enterkeyhint="done" aria-label="${L`Corregir la nota`}">${esc(n.texto)}</textarea>${tituloSec(actual(), n.esc) ? boton('mueveNota', 'notas', L`Pasar a notas de campaña`, `data-n="${n.id}"`) : ''}${aSecciones(actual(), n)}${boton('borraNota', 'borra', L`Borrar la nota`, `data-n="${n.id}"`)}${boton('finEdita', 'ok', L`Listo`)}</li>`
   : `<li class="${n.tachada ? 'tach' : ''}"><button class="txt" data-a="edita" data-n="${n.id}">${esc(n.texto)}${delEsc(actual(), n) ? ` <small class="suave de">· ${esc(delEsc(actual(), n))}</small>` : ''}</button>${boton('tacha', 'tacha', n.tachada ? L`Quitar el tachado` : L`Tachar`, `data-n="${n.id}" aria-pressed="${!!n.tachada}"`)}</li>`;
 const listaNotas = l => `<ul class="notas">${l.map(filaNota).join('')}</ul>`;
 // ---------- contadores propios de algunas campañas ----------
@@ -391,7 +384,6 @@ function bolsa(c) {
 // ---------- ventanas ----------
 const dlg = $('#dlg');
 function ventana(html, alCerrar) { document.body.append($('#aviso')); dlg.innerHTML = html; dlg.onclose = null; if (!dlg.open) dlg.showModal(); if (!dlg.querySelector('form')) document.activeElement?.blur(); /* sin abrir el teclado */ dlg.onclose = alCerrar || null; }
-dlg.addEventListener('close', () => { if (oye?.suelta) oye.corta(); });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 function nuevaCampana() {
   ventana(`<h2>${L`Nueva campaña`}</h2><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? '' : `${c.cap !== CAMPANAS[i - 1]?.cap || !i ? `<h3>${L`Capítulo ${c.cap || 1}`}</h3>` : ''}<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>`).join('')}<h3>${L`Otras`}</h3><button data-a="regresos">${L`Regreso a…`}</button><button data-a="crea" data-k="s">${L`Un escenario suelto`}</button><h3>Fanmade</h3>${filasFan('campFan')}<button data-a="crea" data-k="p" class="prim">${L`Campaña fanmade o propia…`}</button></div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
@@ -541,75 +533,35 @@ async function bienvenidaMicro() {
   ventana(`<h2>${L`¿Quieres dictar las notas?`}</h2><p>${L`Para eso hace falta el micrófono. Ahora el navegador te pedirá permiso: elige «Permitir». Solo escucha cuando tú tocas el botón de dictar.`}</p><div class="fila"><button data-a="cierra">${L`Ahora no`}</button><button class="prim" data-a="compruebaMicro">${L`Permitir el micrófono`}</button></div>`);
 }
 let pidiendo = false;
-// El navegador deja de escuchar en cada pausa. En el ordenador se dicta por tramos: al acabar uno empieza otro, hasta que se toca el botón o pasa este silencio (en milisegundos).
-// En el móvil no: cada arranque pita y la web no puede quitarlo. Se para en la pausa y, al tocar otra vez, sigue en la misma nota
-const SILENCIO = { nota: 30000, campo: 8000 };
-// Lo oído en un tramo. Chrome de Android repite a veces como nuevo lo que ya había dado, más largo: solo vale el último
-const uneOido = l => [...l].map(x => x[0].transcript.trim()).filter(Boolean).reduce((o, t) => { if (esAndroid && o.length && t.toLowerCase().startsWith(o.at(-1).toLowerCase())) o.pop(); return [...o, t]; }, []).join(' ');
-let avisado = false; // en el móvil, la primera vez que se para solo se dice cómo seguir
-const enEdita = () => !!V.edita && !V.aNueva; // hay una nota abierta y lo último que se ha tocado no es el hueco de la nota nueva
-/** Dónde va lo dictado: la nota abierta para corregir (aunque se cierre antes de llegar las últimas palabras), la nota nueva o un campo de una ventana. lee devuelve null si ya no está. */
-function dondeVa(k) {
-  if (k !== 'nota') return { suelta: true, lee: () => $('#' + k)?.value ?? null, pon: t => ponDictado(k, t), foco: () => $('#' + k)?.focus() };
-  if (!enEdita()) return { lee: () => $('#nota')?.value ?? V.borrador, pon: t => { V.borrador = t; const q = $('#nota'); if (q) q.value = t; }, foco: () => $('#nota')?.focus() };
-  const id = V.edita, nota = () => actual()?.notas.find(n => n.id === id), hueco = () => { const q = $('#edita'); return q?.dataset.n === id ? q : null; };
-  return { id, lee: () => hueco()?.value ?? nota()?.texto ?? null, pon: t => { const n = nota(); if (!n) return; n.texto = t; guarda(); const q = hueco(); if (q) q.value = t; else pinta(); }, foco: () => hueco()?.focus() };
-}
 async function dicta({ k = 'nota' } = {}) { // k: dónde va lo dictado
-  if (oye?.acabando) oye.corta(); else if (oye) { oye.stop(); return; } if (pidiendo) return;
-  const d = dondeVa(k), teclado = m => { aviso(m); d.foco(); }, conTeclado = `${TECLADO}.`;
-  const falla = q => d.suelta ? teclado(L`No puedo usar el micrófono: ${conTeclado}`) : ayudaMicro(q); // sin cerrar la ventana a medio rellenar
-  if (Vista.teclado && (esAndroid || esIOS)) { document.activeElement?.blur(); d.foco(); const q = document.activeElement; if (q?.matches('input, textarea')) q.setSelectionRange(q.value.length, q.value.length); return; } // enfocar de nuevo lo que ya lo estaba no abre el teclado
+  const suelta = k !== 'nota';
+  if (oye) { oye.stop(); return; } if (pidiendo) return;
+  const teclado = m => { aviso(m); $('#' + k)?.focus(); }, conTeclado = `${TECLADO}.`;
+  const falla = q => suelta ? teclado(L`No puedo usar el micrófono: ${conTeclado}`) : ayudaMicro(q); // sin cerrar la ventana a medio rellenar
   if (!Voz) { teclado(L`Este navegador no sabe dictar: ${conTeclado}`); return; }
   if (!navigator.onLine) { teclado(L`Sin conexión: ${conTeclado}`); return; }
   if (permiso !== 'granted') { pidiendo = true; const q = await pideMicro(); pidiendo = false; if (q) { falla(q); return; } }
-  if (d.lee() == null) return;
-  let r = null, vivo = false, fin = false, oido = false, cortos = 0, reloj = 0;
-  const pinta1 = () => { const on = oye === s; $((d.suelta ? '#dlg ' : '') + '.mic[data-a=mic]')?.classList.toggle('on', on); if (d.id) $('#edita')?.classList.toggle('oye', on); };
-  const acaba = () => { clearTimeout(reloj); fin = true; if (oye !== s) return; oye = null; pinta1(); };
-  const calla = () => { clearTimeout(reloj); reloj = setTimeout(() => { if (!oido) aviso(L`No he oído nada. Prueba otra vez.`); s.stop(); }, SILENCIO[d.suelta ? 'campo' : 'nota']); };
-  const s = oye = { id: d.id, suelta: d.suelta, get acabando() { return fin; },
-    stop() { if (fin) return; fin = true; clearTimeout(reloj); if (!vivo) { acaba(); return; } r.stop(); reloj = setTimeout(acaba, 3000); }, // las últimas palabras aún pueden llegar
-    corta() { if (r) r.onresult = null; try { r?.abort(); } catch { /* ya estaba parado */ } acaba(); } };
-  const tramo = () => {
-    const v = r = new Voz(), desde = Date.now(); let base = d.lee().trim(), puesto = null, usado = '', algo = false;
-    v.lang = VOZ[IDIOMA]; v.interimResults = true; v.continuous = !esAndroid && !esIOS; v.maxAlternatives = 1; // seguido, solo en el ordenador: en el móvil repite palabras
-    v.onresult = e => {
-      if (v !== r || oye !== s) return; const ahora = d.lee(); if (ahora == null) { s.corta(); return; }
-      const todo = uneOido(e.results); if (!todo) return; algo = oido = true; if (!fin) calla();
-      if (puesto != null && ahora !== puesto.campo) { base = ahora.trim(); usado = puesto.oido; } // se ha escrito a mano o puesto un nombre mientras tanto: se sigue detrás
-      let t = todo.split(/\s+/).slice(usado ? usado.split(/\s+/).length : 0).join(' ');
-      if (!base || /[.!?…]$/.test(base)) t = t.charAt(0).toUpperCase() + t.slice(1);
-      d.pon([base, t].filter(Boolean).join(' ')); puesto = { campo: d.lee(), oido: todo };
-    };
-    v.onerror = async e => {
-      if (v !== r || e.error === 'no-speech' || e.error === 'aborted') return; // una pausa o un corte: sigue en el tramo siguiente
-      const pedido = fin; fin = true; if (pedido) return;
-      if (e.error === 'not-allowed' || e.error === 'audio-capture') { const q = await pideMicro(); if (q) falla(q); else teclado(L`El micrófono funciona, pero el navegador no deja dictar aquí: ${conTeclado}`); }
-      else if (e.error === 'service-not-allowed') teclado(L`El navegador no deja dictar aquí: ${conTeclado}`);
-      else if (e.error === 'network' || e.error === 'language-not-supported') teclado(L`El dictado no responde: ${conTeclado}`);
-    };
-    v.onend = () => {
-      if (v !== r) return; vivo = false; cortos = !algo && Date.now() - desde < 400 ? cortos + 1 : 0;
-      if (fin || oye !== s || d.lee() == null) { acaba(); return; }
-      if (cortos > 3) { acaba(); teclado(L`El dictado no responde: ${conTeclado}`); return; }
-      if (esAndroid || esIOS) { acaba(); if (!oido) aviso(L`No he oído nada. Prueba otra vez.`); else if (!avisado && !d.suelta) { avisado = true; aviso(L`Toca el micrófono para seguir en la misma nota.`); } return; }
-      setTimeout(() => { if (!fin && oye === s) tramo(); }, cortos ? 300 : 0);
-    };
-    try { v.start(); vivo = true; } catch { acaba(); teclado(L`El dictado no arranca: ${conTeclado}`); }
+  const t = $('#' + k); if (!t) return;
+  const base = t.value.trim(), r = oye = new Voz(); r.lang = VOZ[IDIOMA]; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  r.onresult = e => { let s = ''; for (const x of e.results) s += x[0].transcript; s = s.trim(); if (!base) s = s.charAt(0).toUpperCase() + s.slice(1); s = (base ? base + ' ' : '') + s; if (suelta) { ponDictado(k, s); return; } V.borrador = s; const q = $('#nota'); if (q) q.value = s; };
+  r.onerror = async e => {
+    if (e.error === 'not-allowed' || e.error === 'audio-capture') { const q = await pideMicro(); if (q) falla(q); else teclado(L`El micrófono funciona, pero el navegador no deja dictar aquí: ${conTeclado}`); }
+    else if (e.error === 'service-not-allowed') teclado(L`El navegador no deja dictar aquí: ${conTeclado}`);
+    else if (e.error === 'network' || e.error === 'language-not-supported') teclado(L`El dictado no responde: ${conTeclado}`);
+    else if (e.error === 'no-speech') aviso(L`No he oído nada. Prueba otra vez.`);
   };
-  tramo(); if (oye === s) { calla(); pinta1(); }
+  r.onend = () => { oye = null; $('.mic')?.classList.remove('on'); };
+  try { r.start(); $('.mic').classList.add('on'); } catch { oye = null; teclado(L`El dictado no arranca: ${conTeclado}`); }
 }
 function anota() {
   const c = actual(), t = $('#nota'), x = t.value.replace(/\s+/g, ' ').trim(); if (!x) { t.focus(); return; }
-  const con = document.activeElement === t && !esAndroid && !esIOS; t.blur(); // con teclado de verdad se sigue escribiendo; en el móvil, el de pantalla se cierra
-  if (oye?.id) oye.stop(); else oye?.corta();
-  const a = escActual(c); c.notas.push({ id: nuevoId(), texto: x, esc: tituloSec(c, V.para) ? V.para : '', en: a?.id || '', t: Date.now() });
+  if (oye) { oye.onresult = null; oye.stop(); }
+  const a = escActual(c), con = document.activeElement === t; c.notas.push({ id: nuevoId(), texto: x, esc: tituloSec(c, V.para) ? V.para : '', en: a?.id || '', t: Date.now() });
   V.borrador = ''; V.edita = ''; const ds = c.escenarios.find(e => grupoDe(c, e)?.l.some(x => x[0] === V.para)); if (ds) V['ab' + ds.id] = 1; if (!guarda()) return;
   pinta(); if (con) $('#nota').focus(); const u = document.querySelector(`[data-n="${c.notas.at(-1).id}"]`); u?.scrollIntoView({ block: 'nearest' });
 }
 function ponNombre(n) {
-  const t = enEdita() && $('#edita') || $('#nota'), a = t.selectionStart, b = t.selectionEnd, antes = t.value.slice(0, a), tras = t.value.slice(b);
+  const t = document.activeElement?.id === 'edita' ? $('#edita') : $('#nota'), a = t.selectionStart, b = t.selectionEnd, antes = t.value.slice(0, a), tras = t.value.slice(b);
   const s = (antes && !/[\s«(¿¡]$/.test(antes) ? ' ' : '') + n + (tras && !/^[\s.,;:»)?!]/.test(tras) ? ' ' : ''); t.setRangeText(s, a, b, 'end'); t.dispatchEvent(new Event('input', { bubbles: true }));
 }
 // Al tocar un nombre no se pierde la selección ni se cierra el teclado
@@ -747,17 +699,17 @@ const HAZ = {
   cont: (d, c) => { c.cont = { ...c.cont, [d.k]: num(cuenta(c, d.k) + +d.d) }; guarda(); pinta(); },
   llenaBolsa: (d, c) => { c.bolsa = iniciales(c.oficial, c.dificultad)[d.k].fichas; guarda(); pinta(); },
   suelto: d => crea(aIdioma(d.k), [aIdioma(d.k)], d.k),
-  vista: async (d, c) => { const va = await Vista.cambia(d.k); pinta(); const y = dlg.scrollTop; c ? menu(c) : HAZ.menuInicio(); dlg.scrollTop = y; if (d.k === 'teclado') { if (Vista.teclado) aviso(L`Ahora el botón del micrófono abre el teclado. Toca allí su micrófono para dictar: la aplicación no puede pulsarlo por ti.`); } else if (!va) aviso(L`El móvil no deja mantener la pantalla encendida ahora. Mira si está puesto el ahorro de batería.`); },
+  vista: async (d, c) => { const va = await Vista.cambia(d.k); pinta(); const y = dlg.scrollTop; c ? menu(c) : HAZ.menuInicio(); dlg.scrollTop = y; if (!va) aviso(L`El móvil no deja mantener la pantalla encendida ahora. Mira si está puesto el ahorro de batería.`); },
   menuInicio: () => ventana(`<h2>${L`Registro de campaña`}</h2><div class="lista"><button data-a="guardar"${D.campanas.length ? '' : ' disabled'}>${L`Guardar una copia de todo`}</button><button data-a="abre">${L`Abrir una copia o los iconos`}</button><button data-a="compruebaMicro">${L`Comprobar el micrófono`}</button>${ajustes()}</div><p class="suave">${L`Todo está solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.`}</p><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`),
   menu: (d, c) => menu(c), nombres: (d, c) => nombres(c),
   guardar: (d, c) => guardar(c), copia: (d, c) => { baja(contenidoCopia(c), `${nombreCopia(c)}.json`); copiada(c); }, envia: (d, c) => envia(c),
   cronica: (d, c) => cronica(c), pdf: (d, c) => hoja(c), pdfBlanco: (d, c) => hoja({ ...c, investigadores: [], notas: [], bolsa: {}, escenarios: c.escenarios.map(e => ({ ...e, hecho: false, resultado: '', xp: 0 })) }, true),
   borraCamp: (d, c) => { dlg.onclose = null; dlg.close(); quita(L`«${c.nombre}» borrada.`, () => { D.campanas = D.campanas.filter(x => x !== c); history.replaceState(null, '', '#/'); }); },
-  instala: async () => { if (!instalar) { comoInstalar(); return; } const i = instalar; instalar = null; await i.prompt(); },
+  instala: async () => { const i = instalar; instalar = null; await i.prompt(); pinta(); },
   busca: () => { V.busca = V.busca == null ? '' : null; pinta(); $('#busca')?.focus(); },
   para: d => { if (dlg.open) { dlg.onclose = null; dlg.close(); } V.para = d.p; const t = $('#nota'), con = document.activeElement === t; pinta(); if (con) $('#nota').focus(); },
-  edita: d => { oye?.stop(); V.edita = d.n; V.aNueva = false; pinta(); const t = $('#edita'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); },
-  finEdita: () => { if (oye?.id) oye.stop(); $('#edita')?.blur(); V.edita = ''; pinta(); },
+  edita: d => { V.edita = d.n; pinta(); const t = $('#edita'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); },
+  finEdita: () => { V.edita = ''; pinta(); },
   tacha: (d, c) => { const n = c.notas.find(x => x.id === d.n); n.tachada = !n.tachada; guarda(); pinta(); },
   borraNota: (d, c) => { V.edita = ''; quita(L`Nota borrada.`, () => c.notas = c.notas.filter(n => n.id !== d.n)); },
   mueveNota: (d, c) => { c.notas.find(x => x.id === d.n).esc = ''; V.edita = ''; guarda(); pinta(); aviso(L`Pasada a notas de campaña.`); },
@@ -828,12 +780,10 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { if (e.target.id === 'nota') { e.preventDefault(); anota(); } else if (e.target.id === 'edita') { e.preventDefault(); HAZ.finEdita(); } } });
 document.addEventListener('change', e => { if (e.target.dataset.c === 'camp.dificultad') { if (!dlg.open) pinta(); return; } if (e.target.dataset.c === 'eq') { const c = actual(), d = e.target.dataset, x = c.escenarios.find(x => x.id === d.e); x.eq = { ...x.eq, [d.i]: e.target.value }; guarda(); equipo(c, d.e); return; } if (e.target.dataset.c === 'inv.tarea' || (e.target.dataset.c === 'prop' && e.target.tagName === 'SELECT')) { pinta(); return; } if (e.target.dataset.c !== 'inv.estado') return; const c = actual(); if (+e.target.value && c.jefe === e.target.dataset.i) { c.jefe = ''; guarda(); aviso(L`Era el investigador jefe: elige a otro.`); } pinta(); });
 document.addEventListener('toggle', e => { if (e.target.dataset?.e) V['ab' + e.target.dataset.e] = e.target.open; }, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden) oye?.stop(); });
-document.addEventListener('focusin', e => { if (e.target.id === 'nota') V.aNueva = true; else if (e.target.id === 'edita') V.aNueva = false; });
 window.addEventListener('hashchange', () => { if (oye) oye.stop(); if (dlg.open) { dlg.onclose = null; dlg.close(); } V.busca = null; V.edita = ''; V.vecino = ''; pinta(); });
 
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; });
-window.addEventListener('appinstalled', () => { instalada = true; instalar = null; if (!actual() && !dlg.open) pinta(); });
+let instalar = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; if (!actual()) pinta(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 pinta();
 bienvenidaMicro();
