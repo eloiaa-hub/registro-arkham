@@ -16,6 +16,7 @@
 @font-face{font-family:Crimson;font-weight:700;src:url(fuentes/CrimsonPro-Bold.ttf)}
 @font-face{font-family:Teutonic;src:url(fuentes/Teutonic.ttf)}
 @font-face{font-family:Simbolos;src:url(fuentes/SimbolosArkham.ttf)}
+@font-face{font-family:Cifras;src:url(fuentes/CifrasArkham.ttf)}
 :root{--noche:#0c1210;--panel:#1b2421;--claro:#eadfc3;--claro2:#c9bd9f;--papel:#eadfc3;--papel2:#dccfa8;--tinta:#1f1812;--suave:#5a4a36;--raya:#bfae84;--oro:#c9a961;--sangre:#7a1f18;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -105,6 +106,11 @@ dialog ol{margin:0 0 12px;padding-left:1.3em} dialog li{margin:5px 0}
 .pests i{font:normal 20px/1 Simbolos;color:var(--clase)} .pests span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pests b{font-size:16px}
 .pests .on{min-height:54px;background:var(--clase);color:#fff6df;font-weight:700} .pests .on i{color:inherit} .pests .fuera span{text-decoration:line-through} .pests .otra{flex:0 0 42px;position:sticky;right:0;background:#e6d9b8;border-style:dashed;font-size:26px;padding:0}
 .pests+.inv{margin-top:0} .banda{border-radius:0}
+.aguante{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px} .aguante>div{display:grid;grid-template-columns:1fr 44px;gap:4px 6px;align-items:center;padding:8px;border:1px solid #8a744a;border-radius:9px} .salud{--tinte:#8f2a24} .cordura{--tinte:#2a4a78}
+.org{display:grid;place-items:center;padding:0;border:0;background:none;min-height:96px} .org>*{grid-area:1/1} .org img{width:100%;height:92px;object-fit:contain} .org b{font:56px/1 Cifras,Crimson;color:#fff6df;-webkit-text-stroke:8px #1d1a16;paint-order:stroke fill}
+.flechas{display:grid;gap:6px} .flechas button{padding:0;min-height:44px;font-size:18px;color:var(--tinte);border-color:var(--tinte)}
+.calaveras{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 5px;min-height:30px;margin:0} .calaveras i{font:normal 28px/1 Simbolos;color:var(--tinte)}
+.pex{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;margin:0 0 14px} .pex b{font-size:1.5rem;margin-left:3px} .pex button{padding:4px 12px} .pex span{white-space:nowrap} @media(max-width:360px){.pex{font-size:17px;gap:6px} .pex b{font-size:1.25rem} .pex button{padding:4px 8px}}
 .sug:empty{display:none} .sug{margin:-6px 0 14px} .sug button{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 5px;padding:6px 12px;text-align:left;border-left:8px solid var(--clase)} .sug i{font:normal 22px/1 Simbolos} .sug span{flex:1;min-width:0;overflow-wrap:anywhere} .sug small{opacity:.8}
 .ficha{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border:1px solid #8a744a;background:#f3ebd5}
 .ficha.cero{opacity:.62} .disco{width:64px;height:64px;display:block}

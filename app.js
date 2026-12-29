@@ -95,7 +95,7 @@ function conMov(i) { i.mov ||= []; const d = (i.xp || 0) - suma(i.mov); if (d) i
 function nombresAlDia(c) { for (const n of NOMBRES.slice(c.nom ?? 9)) if (!c.nombres.includes(n)) c.nombres.push(n); c.nom = NOMBRES.length; return c; }
 function ponAlDia() { D.campanas.forEach(c => nombresAlDia(c).investigadores.forEach(i => { conMov(i); i.cartas ||= []; })); }
 ponAlDia();
-const queEs = m => m.txt || { esc: L`Experiencia del escenario`, gasto: L`Gasto`, extra: m.n < 0 ? L`Perdida` : L`Extra`, previa: L`Apuntada antes del historial` }[m.tipo];
+const queEs = m => m.txt || { esc: L`Experiencia del escenario`, gasto: L`Gasto`, extra: m.n < 0 ? L`Perdida` : L`PEX ganados`, previa: L`Apuntada antes del historial` }[m.tipo];
 function historial(c, i) { // por escenarios, en su orden, con lo que queda después de cada uno
   let queda = 0; return [{ id: '', nombre: L`Sin escenario` }, ...c.escenarios].map(e => ({ e, l: i.mov.filter(m => m.esc === e.id) })).filter(g => g.l.length).map(g => ({ ...g, ...cuentas(g.l), queda: queda += suma(g.l) }));
 }
@@ -282,11 +282,26 @@ function cartas(c, i) {
   const fila = x => `<li><button data-a="carta" data-i="${i.id}" data-m="${x.id}"><span>${esc(x.nombre)}<small class="suave">${esc([CARTAS[x.tipo], nombreEsc(c, x.esc)].filter(Boolean).join(' · '))}</small></span></button></li>`, f = fueraMazo(i);
   return `<div class="hist cartas"><h3>${L`Cartas de historia`}</h3>${i.cartas.length ? `<ul>${enMazo(i).map(fila).join('')}</ul>` : `<p class="suave">${L`Apoyos ganados, debilidades y cartas perdidas durante la campaña.`}</p>`}${f.length ? `<h4>${L`Fuera del mazo`}</h4><ul class="fuera">${f.map(fila).join('')}</ul>` : ''}<button class="mas" data-a="carta" data-i="${i.id}">${L`Añadir una carta`}</button></div>`;
 }
-function experiencia(c, i) {
+// Salud y cordura impresas en su carta: las que se hayan puesto a mano (i.salud, i.cordura) o las de la lista, según el capítulo de la campaña
+const versiones = i => { const l = iguales(i.nombre); return (l.find(x => x[1] === i.clase) || l[0])?.[3] || []; };
+function saludDe(c, i) { const l = versiones(i), v = l.find(x => x[2] === (CAMPANAS.find(x => x.n === c.oficial)?.cap || 1)) || l[0] || []; return { salud: i.salud ?? v[0], cordura: i.cordura ?? v[1] }; }
+function aguante(c, i) {
+  const s = saludDe(c, i);
+  return `<div class="aguante">${[['fisico', 'salud', 'herida', L`Salud`, L`Trauma físico`], ['mental', 'cordura', 'horror', L`Cordura`, L`Trauma mental`]].map(([k, v, f, t, tr]) => `<div class="${v}"><button class="org" data-a="salud" data-i="${i.id}" aria-label="${t}: ${s[v] ?? L`sin poner`}" title="${t}"><img src="${f}.webp" alt="" decoding="sync"><b>${s[v] ?? '?'}</b></button><span class="flechas"><button data-a="inv" data-k="${k}" data-i="${i.id}" data-d="1" aria-label="${L`Sumar 1 a ${tr}`}">▲</button><button data-a="inv" data-k="${k}" data-i="${i.id}" data-d="-1" aria-label="${L`Quitar 1 de ${tr}`}"${i[k] ? '' : ' disabled'}>▼</button></span><p class="calaveras" role="img" aria-label="${tr}: ${i[k]}">${'<i>n</i>'.repeat(Math.min(i[k], 20)) || `<small>${L`Sin traumas`}</small>`}</p></div>`).join('')}</div>`;
+}
+function ponSalud(c, i) {
+  const s = saludDe(c, i), l = versiones(i), campo = (id, t, v) => `<label style="flex:1">${t}<input id="${id}" type="number" inputmode="numeric" min="1" max="99" value="${v ?? ''}"></label>`;
+  ventana(`<form method="dialog" id="fsal"><h2>${L`Salud y cordura`}</h2><p class="suave">${L`Las que trae impresas la carta de ${esc(i.nombre)}. Los traumas van aparte.`}</p>${l.length > 1 ? `<div class="lista">${l.map(([a, b, v]) => `<button type="button" data-a="version" data-k="${a}" data-d="${b}">${v === 'p' ? L`Paralelo` : L`Capítulo ${v}`}: ${L`${a} de salud y ${b} de cordura`}</button>`).join('')}</div>` : ''}<div class="fila" style="flex-wrap:nowrap">${campo('nsal', L`Salud`, s.salud)}${campo('ncor', L`Cordura`, s.cordura)}</div><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Guardar`}</button></div></form>`);
+  document.activeElement?.blur();
+  $('#fsal').onsubmit = e => { e.preventDefault(); for (const [k, id] of [['salud', '#nsal'], ['cordura', '#ncor']]) { const v = num($(id).value); if (v) i[k] = v; else delete i[k]; } guarda(); dlg.close(); pinta(); };
+}
+const experiencia = i => `<div class="pex"><span>PEX <b>${saldo(i.xp)}</b></span><span>${L`PEX usados`} <b>${saldo(cuentas(i.mov).gastada)}</b></span><button data-a="pex" data-i="${i.id}">${L`Historial`}</button></div>`.replaceAll('PEX', L`PEX`);
+function historialPex(c, i) { // se escribe aquí: lo ganado en cada escenario y en qué se ha usado
   const t = cuentas(i.mov), h = historial(c, i);
-  return `<div class="pasos"><span>${L`Experiencia sin gastar`}<br><small class="suave">${L`Ganada ${saldo(t.ganada)} · Gastada ${saldo(t.gastada)}`}</small></span><b class="xp">${saldo(i.xp)}</b></div>
-    <div class="fila xpb"><button data-a="gasto" data-i="${i.id}">${L`Apuntar un gasto`}</button><button data-a="extra" data-i="${i.id}">${L`Extra o pérdida`}</button></div>
-    ${h.length ? `<details class="hist" data-e="h${i.id}"${V['abh' + i.id] ? ' open' : ''}><summary><h3>${L`Historial`}</h3></summary>${h.map(g => `<h4>${esc(nombreCorto(g.e))}</h4><ul>${g.l.map(m => `<li><button data-a="movim" data-i="${i.id}" data-m="${m.id}"><span>${esc(queEs(m))}</span><b>${signo(m.n)}</b></button></li>`).join('')}</ul><p class="suave">${L`Quedan ${saldo(g.queda)}`}</p>`).join('')}</details>` : ''}`;
+  ventana(`<h2>${L`Historial de PEX`}</h2><p class="suave">${esc(i.nombre)} · ${L`Ganados ${saldo(t.ganada)} · Usados ${saldo(t.gastada)} · Quedan ${saldo(i.xp)}`}</p>
+    <div class="fila xpb"><button class="prim" data-a="extra" data-i="${i.id}">${L`+ Ganados`}</button><button class="prim" data-a="gasto" data-i="${i.id}">${L`+ Usados`}</button></div>
+    ${h.length ? `<div class="hist">${h.map(g => `<h4>${esc(nombreCorto(g.e))}</h4><ul>${g.l.map(m => `<li><button data-a="movim" data-i="${i.id}" data-m="${m.id}"><span>${esc(queEs(m))}</span><b>${signo(m.n)}</b></button></li>`).join('')}</ul><p class="suave">${L`Quedan ${saldo(g.queda)}`}</p>`).join('')}</div>` : `<p>${L`Todavía no hay nada apuntado.`}</p>`}
+    <p class="suave">${L`La experiencia que sumas desde la ficha de un escenario sale aquí sola.`}</p><div class="fila"><button data-a="cierra">${L`Listo`}</button></div>`);
 }
 // Nombre de pila para la pestaña: sin tratamientos ni comillas; si se repite, con la inicial de lo que sigue
 const TRATOS = /^(dra?|doctora?|padre|father|hermana|sister|sor|sra?|mrs?|miss)\.?$/i;
@@ -310,7 +325,7 @@ function investigadores(c) {
     ${i.estado ? '' : `<button data-a="jefe" data-i="${i.id}" aria-pressed="${c.jefe === i.id}" style="width:100%;margin-bottom:12px">${c.jefe === i.id ? L`Quitar como investigador jefe` : L`Hacer investigador jefe`}</button>`}
     <div class="fila" style="flex-wrap:nowrap"><label style="flex:1">${L`Jugador`}<input data-c="inv.jugador" data-i="${i.id}" value="${esc(i.jugador)}" autocapitalize="words"></label><label style="flex:1">${L`Estado`}<select data-c="inv.estado" data-i="${i.id}">${ESTADOS.map((t, k) => `<option value="${k}"${k === i.estado ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
     ${i.estado ? `<label>${L`En qué escenario`}<select data-c="inv.estadoEsc" data-i="${i.id}">${opcionesEsc(c, i.estadoEsc)}</select></label>` : ''}
-    ${experiencia(c, i)}${paso('inv', 'fisico', i.id, i.fisico, L`Trauma físico`)}${paso('inv', 'mental', i.id, i.mental, L`Trauma mental`)}
+    ${aguante(c, i)}${experiencia(i)}
     ${tarea(c, i)}${suministros(c, i)}${cartas(c, i)}
     ${i.historia || V['his' + i.id] ? `<label>${L`Apoyos y debilidades apuntados antes`}<textarea data-c="inv.historia" data-i="${i.id}" rows="1">${esc(i.historia)}</textarea></label>` : ''}
     <label>${L`Mazo`}<textarea data-c="inv.mazo" data-i="${i.id}" rows="1" placeholder="${L`Enlace o cartas mejoradas`}">${esc(i.mazo)}</textarea></label>
@@ -360,17 +375,17 @@ function pide(titulo, etiqueta, f) {
 // Apuntar o corregir un movimiento de experiencia
 function movimiento(c, i, tipo, m) {
   const gasto = tipo === 'gasto', extra = tipo === 'extra', e = m ? m.esc : extra ? escActual(c)?.id || ultimoJugado(c) : ultimoJugado(c), resta = m && m.n < 0;
-  ventana(`<form method="dialog" id="fmov"><h2>${m ? L`Corregir` : gasto ? L`Apuntar un gasto` : L`Extra o pérdida`}</h2><p class="suave">${L`${esc(i.nombre)} · sin gastar: ${saldo(i.xp)}`}</p>
+  ventana(`<form method="dialog" id="fmov"><h2>${m ? L`Corregir` : gasto ? L`Apuntar PEX usados` : L`Apuntar PEX ganados`}</h2><p class="suave">${L`${esc(i.nombre)} · sin gastar: ${saldo(i.xp)}`}</p>
     ${gasto ? '' : `<label>${L`Qué ha pasado`}<select id="msig"><option value="1">${L`Gana experiencia`}</option><option value="-1"${resta ? ' selected' : ''}>${L`Pierde experiencia`}</option></select></label>`}
     <label for="mpto">${L`Puntos`}</label><div class="fila mpto"><button type="button" data-a="punto" data-d="-1" aria-label="${L`Un punto menos`}">−</button><input id="mpto" type="number" inputmode="numeric" min="1" max="999" step="1" required value="${m ? Math.abs(m.n) : 1}"><button type="button" data-a="punto" data-d="1" aria-label="${L`Un punto más`}">+</button></div>
     ${tipo === 'esc' ? '' : `<label for="mtxt">${gasto ? L`En qué carta (si quieres)` : L`Por qué (si quieres)`}</label><div class="fila mtxt"><input id="mtxt" value="${esc(m?.txt)}" autocapitalize="sentences" autocomplete="off">${boton('mic', 'mic', L`Dictar`, 'type="button" data-k="mtxt"').replace('class="ico"', 'class="ico mic"')}</div>
     <label>${L`Escenario`}<select id="mesc">${opcionesEsc(c, e)}</select></label>`}
-    <div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button>${m ? `<button type="button" data-a="borraMov" data-i="${i.id}" data-m="${m.id}">${L`Borrar`}</button>` : ''}<button class="prim">${L`Guardar`}</button></div></form>`, () => oye?.stop());
+    <div class="fila"><button type="button" data-a="pex" data-i="${i.id}">${L`Cancelar`}</button>${m ? `<button type="button" data-a="borraMov" data-i="${i.id}" data-m="${m.id}">${L`Borrar`}</button>` : ''}<button class="prim">${L`Guardar`}</button></div></form>`, () => oye?.stop());
   if (!m) document.activeElement?.blur();
   $('#fmov').onsubmit = ev => {
     ev.preventDefault(); const n = num($('#mpto').value) * (gasto ? -1 : +$('#msig').value), o = m || { id: nuevoId(), tipo, esc: '', txt: '' };
     o.n = n; if (tipo !== 'esc') { o.txt = $('#mtxt').value.trim(); o.esc = $('#mesc').value; } if (!m) i.mov.push(o);
-    cuadra(i); guarda(); dlg.close(); pinta(); aviso(i.xp < 0 ? L`A ${i.nombre} le faltan ${-i.xp}: mira si queda experiencia de algún escenario por sumar.` : L`A ${i.nombre} le quedan ${i.xp}.`);
+    cuadra(i); guarda(); pinta(); HAZ.pex({ i: i.id }, c); aviso(i.xp < 0 ? L`A ${i.nombre} le faltan ${-i.xp}: mira si queda experiencia de algún escenario por sumar.` : L`A ${i.nombre} le quedan ${i.xp}.`);
   };
 }
 function carta(c, i, x) {
@@ -508,7 +523,7 @@ const txt = v => typeof v === 'string' ? v : '', num = v => Math.max(0, Math.min
 const sanaSum = s => { const o = (x, f) => Object.fromEntries(SUMINISTROS.map(([k]) => [k, f(x?.[k])]).filter(x => x[1])); return { c: [o(s.c?.[0], num), o(s.c?.[1], num)], aj: o(s.aj, ent), pt: [ent(s.pt?.[0]), ent(s.pt?.[1])] }; };
 function sana(c) { // lo que viene de un archivo se copia campo a campo, con identificadores nuevos
   const m = new Map(SECCIONES.flatMap(x => x[1]).flatMap(g => g.l).map(([k]) => [k, k])), secs = lista(c.secs).filter(x => txt(x.t).trim()).map(x => { const id = nuevoId(); m.set(x.id, id); return { id, t: x.t.trim().slice(0, 60) }; }), escenarios = lista(c.escenarios).map(e => { const id = nuevoId(); m.set(e.id, id); return { id, nombre: txt(e.nombre) || L`Escenario`, int: !!e.int, hecho: !!e.hecho, resultado: txt(e.resultado), xp: num(e.xp), sumada: num(e.sumada), ...sanaMesa(e), ...(e.tach && typeof e.tach === 'object' ? { tach: Object.fromEntries(tachables({ nombre: txt(e.nombre) }).flatMap(x => x[1]).filter(([k]) => e.tach[k]).map(([k]) => [k, true])) } : {}), ...(e.simb && typeof e.simb === 'object' ? { simb: Object.fromEntries(SIMBOLOS.map(([, k]) => [k, { v: Number.isInteger(e.simb[k]?.v) ? Math.max(-30, Math.min(10, e.simb[k].v)) : null, x: !!e.simb[k]?.x, o: !!e.simb[k]?.o }])) } : {}) }; });
-  const investigadores = lista(c.investigadores).map(i => { const id = nuevoId(); m.set(i.id, id); return conMov({ id, nombre: txt(i.nombre), clase: Object.hasOwn(CLASES, i.clase) ? i.clase : '', jugador: txt(i.jugador), ...(num(i.tarea) ? { tarea: Math.min(TAREAS().length - 1, num(i.tarea)) } : {}), ...(num(i.prog) ? { prog: num(i.prog) } : {}), ...(i.sum && typeof i.sum === 'object' ? { sum: sanaSum(i.sum) } : {}), xp: ent(i.xp), mov: lista(i.mov).map(x => ({ id: nuevoId(), tipo: ['esc', 'gasto', 'extra'].includes(x.tipo) ? x.tipo : 'previa', esc: m.get(x.esc) || '', n: ent(x.n), txt: txt(x.txt) })).filter(x => x.n), fisico: num(i.fisico), mental: num(i.mental), estado: Math.min(3, num(i.estado)), mazo: txt(i.mazo), historia: txt(i.historia), estadoEsc: m.get(i.estadoEsc) || '', cartas: lista(i.cartas).filter(x => txt(x.nombre)).map(x => ({ id: nuevoId(), tipo: Object.hasOwn(CARTAS, x.tipo) ? x.tipo : 'apoyo', nombre: x.nombre, esc: m.get(x.esc) || '' })) }); });
+  const investigadores = lista(c.investigadores).map(i => { const id = nuevoId(); m.set(i.id, id); return conMov({ id, nombre: txt(i.nombre), clase: Object.hasOwn(CLASES, i.clase) ? i.clase : '', jugador: txt(i.jugador), ...(num(i.salud) ? { salud: num(i.salud) } : {}), ...(num(i.cordura) ? { cordura: num(i.cordura) } : {}), ...(num(i.tarea) ? { tarea: Math.min(TAREAS().length - 1, num(i.tarea)) } : {}), ...(num(i.prog) ? { prog: num(i.prog) } : {}), ...(i.sum && typeof i.sum === 'object' ? { sum: sanaSum(i.sum) } : {}), xp: ent(i.xp), mov: lista(i.mov).map(x => ({ id: nuevoId(), tipo: ['esc', 'gasto', 'extra'].includes(x.tipo) ? x.tipo : 'previa', esc: m.get(x.esc) || '', n: ent(x.n), txt: txt(x.txt) })).filter(x => x.n), fisico: num(i.fisico), mental: num(i.mental), estado: Math.min(3, num(i.estado)), mazo: txt(i.mazo), historia: txt(i.historia), estadoEsc: m.get(i.estadoEsc) || '', cartas: lista(i.cartas).filter(x => txt(x.nombre)).map(x => ({ id: nuevoId(), tipo: Object.hasOwn(CARTAS, x.tipo) ? x.tipo : 'apoyo', nombre: x.nombre, esc: m.get(x.esc) || '' })) }); });
   lista(c.escenarios).forEach((e, k) => { if (Array.isArray(e.jug)) escenarios[k].jug = e.jug.map(x => m.get(x)).filter(Boolean); if (+e.t) escenarios[k].t = +e.t; if (e.eq && typeof e.eq === 'object') escenarios[k].eq = Object.fromEntries(Object.entries(e.eq).map(([i, q]) => [m.get(i), q]).filter(x => x[0] && nombreEq(x[1]))); });
   return nombresAlDia({ id: nuevoId(), nombre: txt(c.nombre) || L`Campaña`, oficial: txt(c.oficial), dificultad: Math.min(3, num(c.dificultad)), tocada: Date.now(), ahora: m.get(c.ahora) || '', escenarios,
     investigadores, ...(secs.length ? { secs } : {}), ...(c.viaje && typeof c.viaje === 'object' ? { viaje: sanaViaje(c.viaje, m) } : {}), ...(c.valle && typeof c.valle === 'object' ? { valle: sanaValle(c.valle) } : {}), ...(c.mapa && typeof c.mapa === 'object' ? { mapa: sanaMapa(c.mapa) } : {}), ...(c.sig && typeof c.sig === 'object' ? { sig: sanaSignos(c.sig) } : {}), ...(c.art && typeof c.art === 'object' ? { art: Object.fromEntries(ARTEFACTOS.map(([k]) => [k, Math.min(2, num(c.art[k]))]).filter(x => x[1])) } : {}), ...(c.prop && typeof c.prop === 'object' ? { prop: sanaProp(c.prop, m) } : {}), jefe: m.get(c.jefe) || '', ...(c.equipo && typeof c.equipo === 'object' ? { equipo: Object.fromEntries(EQUIPO.filter(([k]) => c.equipo[k]).map(([k]) => [k, { dano: num(c.equipo[k].dano), horror: num(c.equipo[k].horror), fuera: !!c.equipo[k].fuera }])) } : {}), ...(c.cont && typeof c.cont === 'object' ? { cont: Object.fromEntries(CONTADORES.flatMap(x => x[1]).map(([k]) => [k, num(c.cont[k])]).filter(x => x[1])) } : {}),
@@ -639,7 +654,9 @@ const HAZ = {
   gasto: (d, c) => movimiento(c, c.investigadores.find(x => x.id === d.i), 'gasto'), extra: (d, c) => movimiento(c, c.investigadores.find(x => x.id === d.i), 'extra'),
   movim: (d, c) => { const i = c.investigadores.find(x => x.id === d.i), m = i.mov.find(x => x.id === d.m); movimiento(c, i, m.tipo, m); },
   punto: d => { const t = $('#mpto'); t.value = Math.max(1, num(+t.value + +d.d)); },
-  borraMov: (d, c) => { dlg.close(); const i = c.investigadores.find(x => x.id === d.i); quita(L`Movimiento borrado.`, () => { i.mov = i.mov.filter(x => x.id !== d.m); cuadra(i); }); },
+  borraMov: (d, c) => { oye?.stop(); dlg.close(); const i = c.investigadores.find(x => x.id === d.i); quita(L`Movimiento borrado.`, () => { i.mov = i.mov.filter(x => x.id !== d.m); cuadra(i); }); },
+  pex: (d, c) => { oye?.stop(); historialPex(c, c.investigadores.find(x => x.id === d.i)); },
+  salud: (d, c) => ponSalud(c, c.investigadores.find(x => x.id === d.i)), version: d => { $('#nsal').value = d.k; $('#ncor').value = d.d; },
   carta: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); carta(c, i, i.cartas.find(x => x.id === d.m)); },
   borraCarta: (d, c) => { dlg.close(); const i = c.investigadores.find(x => x.id === d.i); quita(L`Carta borrada.`, () => i.cartas = i.cartas.filter(x => x.id !== d.m)); },
   clase: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); i.clase = i.clase === d.k ? '' : d.k; guarda(); pinta(); },
@@ -649,7 +666,7 @@ const HAZ = {
     ventana(`<form method="dialog" id="fp"><h2>${L`Añadir un investigador`}</h2><label>${L`Nombre`}<input id="ninv" required autocapitalize="words" autocomplete="off"></label><div class="sug"></div><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Añadir`}</button></div></form>`);
     $('#fp').onsubmit = e => { e.preventDefault(); const v = $('#ninv').value.trim(), l = iguales(v); if (v) nuevoInv(c, l.length ? enSuIdioma(l[0]) : v, l.length === 1 ? l[0][1] : ''); };
   },
-  ponInv: (d, c) => { const x = INVESTIGADORES[d.k], i = c.investigadores.find(i => i.id === d.i); if (!i) { nuevoInv(c, enSuIdioma(x), x[1]); return; } i.nombre = enSuIdioma(x); i.clase = x[1]; guarda(); pinta(); },
+  ponInv: (d, c) => { const x = INVESTIGADORES[d.k], i = c.investigadores.find(i => i.id === d.i); if (!i) { nuevoInv(c, enSuIdioma(x), x[1]); return; } i.nombre = enSuIdioma(x); i.clase = x[1]; delete i.salud; delete i.cordura; /* las de su carta */ guarda(); pinta(); },
   borraInv: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); quita(L`${i.nombre} ya no está.`, () => { c.investigadores = c.investigadores.filter(x => x !== i); if (c.jefe === i.id) c.jefe = ''; }); },
   ficha: (d, c) => { c.bolsa[d.k] = num((c.bolsa[d.k] || 0) + +d.d); if (!c.bolsa[d.k]) delete c.bolsa[d.k]; guarda(); pinta(); },
 };
