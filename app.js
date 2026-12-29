@@ -36,7 +36,7 @@ window.addEventListener('pageshow', e => { if (e.persisted) { D = lee(CLAVE, D);
 // ---------- piezas ----------
 const TRAZO = {
   mic: '<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"/>', mas: '<circle cx="12" cy="5" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="12" cy="19" r=".8"/>',
-  atras: '<path d="M15 5l-7 7 7 7"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7"/>', tacha: '<path d="M4 12h16M8 7.5c.6-1.7 2-2.5 4-2.500s3.6 1 4 2.500M8 16.500c.5 1.7 2 2.5 4 2.500s3.8-1 4-3"/>', lupa: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
+  atras: '<path d="M15 5l-7 7 7 7"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7"/>', tacha: '<path d="M4 12h16M8 7.5c.6-1.7 2-2.5 4-2.500s3.6 1 4 2.500M8 16.500c.5 1.7 2 2.5 4 2.500s3.8-1 4-3"/>', lapiz: '<path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/><path d="M14 7l3 3"/>', lupa: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
   notas: '<path d="M5 3.500h11l3 3v14H5zM8.5 9.500h7M8.5 13h7M8.5 16.500h4"/>', esc: '<path d="M4 5.500l5.5-2 5 2 5.5-2v15l-5.5 2-5-2-5.5 2zM9.5 3.500v15M14.5 5.500v15"/>', inv: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.500c.5-4.5 3.5-6.5 7.5-6.500s7 2 7.5 6.5"/>', bolsa: '<path d="M8.5 8C4 12 4 20.5 8 20.500h8c4 0 4-8.5-.5-12.500zM8.5 8h7M9 8L7 3.500h10L15 8"/>',
   guarda: '<path d="M4 4h13l3 3v13H4zM8 4v5h7V4M7.5 20v-6.500h9V20"/>',
   movil: '<rect x="8" y="4" width="8" height="16" rx="1.500"/><path d="M4.500 8v8M1.800 10v4M19.500 8v8M22.200 10v4"/>',
@@ -59,7 +59,7 @@ const escActual = c => c.escenarios.find(e => e.id === c.ahora) || c.escenarios.
 const nombreCorto = e => e.nombre.replace(/^((Interlud(?:io|e) )?[IVX\d]+(-[AB])?): /, '');
 const clave = t => nombreCorto({ nombre: t }).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const icono = e => { const k = clave(aEspanol(e.nombre)), u = ICONOS[k] || ICONOS[k.replace(/^regreso a /, '')] || iconoMesa(conjuntoDe(e)); return u ? `<img class="simbolo" src="${esc(u)}" alt="">` : ''; };
-const deLinea = l => ({ id: nuevoId(), nombre: l.replace(/^~/, ''), int: l[0] === '~' });
+const deLinea = l => ({ id: nuevoId(), nombre: l.replace(/^~\s*/, ''), int: l[0] === '~' });
 const esDe = (c, r) => typeof r === 'function' ? r(c) : r.test(c.oficial || aEspanol(c.nombre));
 // Secciones propias del registro de algunas campañas: notas con la clave de la sección en lugar del escenario. Con esc, van dentro de ese escenario
 // Con t, comparten ese título; con si, solo salen cuando se cumple o si ya hay notas en ellas
@@ -93,7 +93,7 @@ const cuadra = i => { i.xp = suma(i.mov); };
 function conMov(i) { i.mov ||= []; const d = (i.xp || 0) - suma(i.mov); if (d) i.mov.push({ id: nuevoId(), tipo: 'previa', esc: '', n: d, txt: '' }); return i; } // campañas y copias de antes del historial
 // c.nom: cuántos NOMBRES ha recibido ya la campaña (9 antes de que se contaran), para no devolver los que se han quitado a mano
 function nombresAlDia(c) { for (const n of NOMBRES.slice(c.nom ?? 9)) if (!c.nombres.includes(n)) c.nombres.push(n); c.nom = NOMBRES.length; return c; }
-function ponAlDia() { D.campanas.forEach(c => nombresAlDia(c).investigadores.forEach(i => { conMov(i); i.cartas ||= []; })); }
+function ponAlDia() { for (const k of ['fanmade', 'campFan', 'escFan']) D[k] ||= []; D.campanas.forEach(c => nombresAlDia(c).investigadores.forEach(i => { conMov(i); i.cartas ||= []; })); }
 ponAlDia();
 const queEs = m => m.txt || { esc: L`Experiencia del escenario`, gasto: L`Gasto`, extra: m.n < 0 ? L`Perdida` : L`PEX ganados`, previa: L`Apuntada antes del historial` }[m.tipo];
 function historial(c, i) { // por escenarios, en su orden, con lo que queda después de cada uno
@@ -130,7 +130,7 @@ function pinta() {
 }
 function inicio() {
   const l = [...D.campanas].sort((a, b) => b.tocada - a.tocada);
-  return `<img class="sello" src="icono-192.png" alt="">${l.map(c => { const e = escActual(c), n = c.escenarios.filter(x => !x.int); return `<a class="camp" href="#/${c.id}"><h2>${esc(c.nombre)}</h2><span>${L`${n.filter(x => x.hecho).length} de ${n.length} escenarios`}${e ? ` · ${L`ahora: ${esc(nombreCorto(e))}`}` : ''}${c.sinCopia ? `<br>${L`Falta guardar una copia`}` : ''}</span></a>`; }).join('') || `<h2 style="font-size:2.2rem;margin:12px 0 10px;color:#f3e8cb">${L`Lo que pasó, dicho en voz alta`}</h2><p>${L`Elige tu campaña y dicta las notas durante la partida. Se guardan en este móvil y también funciona sin internet.`}</p>`}
+  return `<img class="sello" src="icono-192.png" alt="">${l.map(c => { const e = escActual(c), n = c.escenarios.filter(x => !x.int); return `<a class="camp" href="#/${c.id}"><h2>${esc(c.nombre)}</h2><span>${c.fan ? 'Fanmade · ' : ''}${L`${n.filter(x => x.hecho).length} de ${n.length} escenarios`}${e ? ` · ${L`ahora: ${esc(nombreCorto(e))}`}` : ''}${c.sinCopia ? `<br>${L`Falta guardar una copia`}` : ''}</span></a>`; }).join('') || `<h2 style="font-size:2.2rem;margin:12px 0 10px;color:#f3e8cb">${L`Lo que pasó, dicho en voz alta`}</h2><p>${L`Elige tu campaña y dicta las notas durante la partida. Se guardan en este móvil y también funciona sin internet.`}</p>`}
     <button class="prim" data-a="nueva" style="width:100%;min-height:56px;margin-top:6px">${L`Nueva campaña`}</button>
     <a class="suelta" href="bolsa.html"><img src="bolsas/${/^[a-z]+$/.test(lee(CLAVE + '.bolsa', {}).diseno || '') ? lee(CLAVE + '.bolsa', {}).diseno : 'granate'}.webp" onerror="this.onerror = null; this.src = 'bolsas/granate.webp'" alt="" width="84" height="84"><span><b>${L`Bolsa del caos`}</b>${L`Para sacar fichas sin campaña, si la mesa se ha olvidado la suya.`}</span></a>
     <div class="fila pie">${instalar ? `<button data-a="instala">${L`Instalar en el móvil`}</button>` : ''}<button data-a="abre">${L`Abrir una copia`}</button><a class="bot" href="ayuda.html">${L`Cómo funciona`}</a></div>
@@ -242,7 +242,7 @@ function redactor(c, vecino) {
 }
 function escenarios(c) {
   const a = escActual(c), of = CAMPANAS.find(x => x.n === c.oficial);
-  return `${of?.libre ? `<p class="suave">${L`En esta campaña el orden lo elegís vosotros: abre el que vayáis a jugar y pulsa «Jugar ahora».`}</p>` : ''}<ul class="esc">${c.escenarios.map(e => `<li class="${e.int ? 'int ' : ''}${e.hecho ? 'hecho ' : ''}${e === a ? 'ahora' : ''}"><button class="marca" data-a="hecho" data-e="${e.id}" aria-pressed="${!!e.hecho}" aria-label="${L`Terminado: ${esc(e.nombre)}`}">${e.hecho ? '✕' : ''}</button>${icono(e)}<a href="#/${c.id}/esc/${e.id}"><b>${esc(e.nombre)}</b>${e === a ? `<small>${L`Jugando ahora`}</small>` : ''}${e.resultado || e.xp ? `<small>${esc([e.resultado, e.xp ? L`${e.xp} de experiencia` : ''].filter(Boolean).join(' · '))}</small>` : ''}</a></li>`).join('')}</ul>
+  return `${of?.libre ? `<p class="suave">${L`En esta campaña el orden lo elegís vosotros: abre el que vayáis a jugar y pulsa «Jugar ahora».`}</p>` : ''}<ul class="esc">${c.escenarios.map(e => `<li class="${e.int ? 'int ' : ''}${e.hecho ? 'hecho ' : ''}${e === a ? 'ahora' : ''}"><button class="marca" data-a="hecho" data-e="${e.id}" aria-pressed="${!!e.hecho}" aria-label="${L`Terminado: ${esc(e.nombre)}`}">${e.hecho ? '✕' : ''}</button>${icono(e)}<a href="#/${c.id}/esc/${e.id}"><b>${esc(e.nombre)}</b>${e === a ? `<small>${L`Jugando ahora`}</small>` : ''}${e.fan ? '<small>Fanmade</small>' : ''}${e.resultado || e.xp ? `<small>${esc([e.resultado, e.xp ? L`${e.xp} de experiencia` : ''].filter(Boolean).join(' · '))}</small>` : ''}</a></li>`).join('')}</ul>
     <button data-a="masEsc" style="margin-top:16px;width:100%">${L`Añadir un escenario`}</button>`;
 }
 const paso = (o, k, id, v, t) => `<div class="pasos"><span>${t}</span><span class="paso"><button data-a="${o}" data-k="${k}" data-i="${id}" data-d="-1" aria-label="${L`Quitar 1 de ${t}`}">−</button><b>${v}</b><button data-a="${o}" data-k="${k}" data-i="${id}" data-d="1" aria-label="${L`Sumar 1 a ${t}`}">+</button></span></div>`;
@@ -313,14 +313,48 @@ const elegido = c => c.investigadores.find(i => i.id === V.inv) || c.investigado
 const pestanas = c => `<div class="pests" role="group" aria-label="${L`Investigadores`}">${c.investigadores.map(i => { const k = CLASES[i.clase], on = i === elegido(c); return `<button data-a="verInv" data-i="${i.id}" class="${on ? 'on' : ''}${i.estado ? ' fuera' : ''}" style="--clase:${k?.[2] || '#4a3f31'}" aria-pressed="${on}" aria-label="${esc([i.nombre, k?.[0], c.jefe === i.id ? L`Investigador jefe` : '', i.estado ? ESTADOS[i.estado] : ''].filter(Boolean).join(', '))}">${k ? `<i>${k[1]}</i>` : ''}<span>${esc(depila(c, i))}</span>${c.jefe === i.id ? '<b>★</b>' : ''}</button>`; }).join('')}<button class="otra" data-a="masInv" aria-label="${L`Añadir un investigador`}" title="${L`Añadir un investigador`}">+</button></div>`;
 // Sugerencias al escribir el nombre: vale el español o el inglés, el principio de cualquiera de sus palabras y sin tildes
 const llano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), enSuIdioma = ([es, , en]) => IDIOMA === 'en' && en || es;
-const parecidos = t => { const q = llano(t); return q ? INVESTIGADORES.filter(([es, , en]) => [es, en || ''].some(n => ` ${llano(n)}`.includes(` ${q}`))).sort((a, b) => llano(enSuIdioma(b)).startsWith(q) - llano(enSuIdioma(a)).startsWith(q)) : []; }; // primero los que empiezan así
-const iguales = t => INVESTIGADORES.filter(([es, , en]) => [es, en || ''].some(n => n && llano(n) === llano(t)));
-const sugeridos = (t, i) => { const l = parecidos(t); return l.length === 1 && i && enSuIdioma(l[0]) === i.nombre && l[0][1] === i.clase ? '' : l.slice(0, 5).map(x => `<button type="button" data-a="ponInv" data-k="${INVESTIGADORES.indexOf(x)}"${i ? ` data-i="${i.id}"` : ''} style="--clase:${CLASES[x[1]][2]}"><i>${CLASES[x[1]][1]}</i><span>${esc(enSuIdioma(x))}</span><small>${CLASES[x[1]][0]}</small></button>`).join(''); };
-function nuevoInv(c, nombre, clase) { const i = { ...investigador(nombre), clase }; c.investigadores.push(i); V.inv = i.id; dlg.close(); guarda(); pinta(); $('main').scrollTop = 0; $('.pests .on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
+// Los fanmade de cada persona: D.fanmade = [{ id, nombre, clase, salud, cordura }]. Se recuerdan aparte; cada campaña guarda sus propios datos, así que corregir o borrar uno no la cambia
+const todosInv = () => [...D.fanmade.map(f => [f.nombre, f.clase, '', [], f]), ...INVESTIGADORES], esIgual = (n, x) => [x[0], x[2] || ''].some(m => m && llano(m) === llano(n));
+const parecidos = t => { const q = llano(t); return q ? todosInv().filter(([es, , en]) => [es, en || ''].some(n => ` ${llano(n)}`.includes(` ${q}`))).sort((a, b) => llano(enSuIdioma(b)).startsWith(q) - llano(enSuIdioma(a)).startsWith(q)) : []; }; // primero los que empiezan así
+const iguales = t => INVESTIGADORES.filter(x => esIgual(t, x));
+function sugeridos(t, i) {
+  const l = parecidos(t), de = i ? ` data-i="${i.id}"` : ''; if (i && (!t.trim() || (l.length === 1 && enSuIdioma(l[0]) === i.nombre && l[0][1] === i.clase))) return '';
+  return `${l.slice(0, 5).map(x => { const k = CLASES[x[1]], f = x[4]; return `<div><button type="button" data-a="ponInv" ${f ? `data-f="${f.id}"` : `data-k="${INVESTIGADORES.indexOf(x)}"`}${de} style="--clase:${k?.[2] || '#4a3f31'}">${k ? `<i>${k[1]}</i>` : ''}<span>${esc(enSuIdioma(x))}${f ? `<small>${[k?.[0], 'Fanmade'].filter(Boolean).join(' · ')}</small>` : ''}</span>${f ? '' : `<small>${k[0]}</small>`}</button>${f ? boton('fanmade', 'lapiz', L`Corregir a ${esc(f.nombre)}`, `type="button" data-f="${f.id}"${de}`) : ''}</div>`; }).join('')}<div><button type="button" class="fan" data-a="fanmade"${de}><span>${t.trim() && !l.length ? L`Crear «${esc(t.trim())}» como fanmade` : 'Fanmade…'}</span></button></div>`;
+}
+const deFan = f => ({ nombre: f.nombre, clase: f.clase, salud: f.salud, cordura: f.cordura, fan: true });
+function nuevoInv(c, nombre, clase, mas) { const i = { ...investigador(nombre), clase, ...mas }; c.investigadores.push(i); V.inv = i.id; dlg.close(); guarda(); pinta(); $('main').scrollTop = 0; $('.pests .on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
+function anadeInv(c, t = '') {
+  ventana(`<form method="dialog" id="fp"><h2>${L`Añadir un investigador`}</h2><label>${L`Nombre`}<input id="ninv" required autocapitalize="words" autocomplete="off" value="${esc(t)}"></label><div class="sug">${sugeridos(t)}</div><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Añadir`}</button></div></form>`);
+  $('#fp').onsubmit = e => {
+    e.preventDefault(); const v = $('#ninv').value.trim(), l = todosInv().filter(x => esIgual(v, x)); if (!v) return;
+    if (l.length === 1 && l[0][4]) nuevoInv(c, '', '', deFan(l[0][4])); else nuevoInv(c, l.length ? enSuIdioma(l[0]) : v, l.length === 1 ? l[0][1] : '');
+  };
+}
+// Ventana de un fanmade: nuevo, con el nombre que ya se había escrito, o uno guardado (f) para corregirlo. i, si se está cambiando a alguien de la campaña
+function fanmade(c, i, f, nombre) {
+  const x = f || { nombre, clase: i?.clase || '' }, volver = n => i ? dlg.close() : anadeInv(c, n), numero = (id, t, v) => `<label style="flex:1">${t}<input id="${id}" type="number" inputmode="numeric" min="1" max="99" required value="${v ?? ''}"></label>`;
+  ventana(`<form method="dialog" id="ffan"><h2>${f ? L`Corregir el fanmade` : L`Investigador fanmade`}</h2><label>${L`Nombre`}<input id="fnom" required maxlength="80" autocapitalize="words" autocomplete="off" value="${esc(x.nombre)}"></label>
+    <div class="clases" role="group" aria-label="${L`Clase`}">${Object.entries(CLASES).map(([k, [t, g, col]]) => `<button type="button" data-a="claseFan" data-k="${k}" style="--clase:${col}" aria-pressed="${x.clase === k}" aria-label="${t}" title="${t}"><i>${g}</i></button>`).join('')}</div>
+    <div class="fila" style="flex-wrap:nowrap">${numero('fsalu', L`Salud`, x.salud)}${numero('fcord', L`Cordura`, x.cordura)}</div>
+    <p class="suave">${f ? L`Quien ya está en una campaña no cambia.` : L`Se queda guardado en este móvil y saldrá en las sugerencias de tus otras campañas.`}</p>
+    <div class="fila"><button type="button" id="fvol">${L`Volver`}</button>${f ? `<button type="button" id="fbor">${L`Borrar`}</button>` : ''}<button class="prim">${L`Guardar`}</button></div></form>`);
+  if (x.nombre) document.activeElement?.blur();
+  $('#fvol').onclick = () => volver(x.nombre);
+  if (f) $('#fbor').onclick = () => { dlg.close(); quita(L`${f.nombre} ya no sale en las sugerencias.`, () => { D.fanmade = D.fanmade.filter(y => y.id !== f.id); }); };
+  $('#ffan').onsubmit = e => {
+    e.preventDefault(); const n = $('#fnom').value.trim(); if (!n) return;
+    const o = { nombre: n, clase: dlg.querySelector('.clases [aria-pressed=true]')?.dataset.k || '', salud: num($('#fsalu').value), cordura: num($('#fcord').value) };
+    const y = D.fanmade.find(y => y.id === f?.id) || D.fanmade.find(y => mismoFan(y, o)); if (y) Object.assign(y, o); else D.fanmade.push({ id: nuevoId(), ...o });
+    if (f) { guarda(); pinta(); volver(n); return; }
+    if (i) { Object.assign(i, deFan(o)); dlg.close(); guarda(); pinta(); } else nuevoInv(c, '', '', deFan(o));
+  };
+}
+const mismoFan = (a, b) => llano(a.nombre) === llano(b.nombre) && a.clase === b.clase && !!llano(a.nombre);
+const sanaFan = f => ({ nombre: txt(f.nombre).trim().slice(0, 80), clase: Object.hasOwn(CLASES, f.clase) ? f.clase : '', salud: num(f.salud) || 1, cordura: num(f.cordura) || 1 });
 function investigadores(c) {
   if (!c.investigadores.length) return `<p>${L`Añade a quien juega: su experiencia, sus traumas y su mazo.`}</p><button class="prim" data-a="masInv" style="width:100%">${L`Añadir un investigador`}</button>`;
   return `${pestanas(c)}${[elegido(c)].map(i => `<section class="inv${i.estado ? ' fuera' : ''}"${CLASES[i.clase] ? ` style="--clase:${CLASES[i.clase][2]}"` : ''}>
-    <div class="banda">${CLASES[i.clase] ? `<i>${CLASES[i.clase][1]}</i>${CLASES[i.clase][0]}` : L`Sin clase`}${c.jefe === i.id ? `<b>★ ${L`Investigador jefe`}</b>` : ''}</div><label>${L`Investigador`}<input data-c="inv.nombre" data-i="${i.id}" value="${esc(i.nombre)}" autocapitalize="words" autocomplete="off"></label><div class="sug" id="sug"></div>
+    <div class="banda">${CLASES[i.clase] ? `<i>${CLASES[i.clase][1]}</i>${CLASES[i.clase][0]}` : L`Sin clase`}${i.fan ? ' · Fanmade' : ''}${c.jefe === i.id ? `<b>★ ${L`Investigador jefe`}</b>` : ''}</div><label>${L`Investigador`}<input data-c="inv.nombre" data-i="${i.id}" value="${esc(i.nombre)}" autocapitalize="words" autocomplete="off"></label><div class="sug" id="sug"></div>
     <div class="clases" role="group" aria-label="${L`Clase`}">${Object.entries(CLASES).map(([k, [t, g, col]]) => `<button data-a="clase" data-k="${k}" data-i="${i.id}" style="--clase:${col}" aria-pressed="${i.clase === k}" aria-label="${t}" title="${t}"><i>${g}</i></button>`).join('')}</div>
     ${i.estado ? '' : `<button data-a="jefe" data-i="${i.id}" aria-pressed="${c.jefe === i.id}" style="width:100%;margin-bottom:12px">${c.jefe === i.id ? L`Quitar como investigador jefe` : L`Hacer investigador jefe`}</button>`}
     <div class="fila" style="flex-wrap:nowrap"><label style="flex:1">${L`Jugador`}<input data-c="inv.jugador" data-i="${i.id}" value="${esc(i.jugador)}" autocapitalize="words"></label><label style="flex:1">${L`Estado`}<select data-c="inv.estado" data-i="${i.id}">${ESTADOS.map((t, k) => `<option value="${k}"${k === i.estado ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
@@ -343,7 +377,29 @@ const dlg = $('#dlg');
 function ventana(html, alCerrar) { document.body.append($('#aviso')); dlg.innerHTML = html; dlg.onclose = null; if (!dlg.open) dlg.showModal(); if (!dlg.querySelector('form')) document.activeElement?.blur(); /* sin abrir el teclado */ dlg.onclose = alCerrar || null; }
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 function nuevaCampana() {
-  ventana(`<h2>${L`Nueva campaña`}</h2><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? '' : `${c.cap !== CAMPANAS[i - 1]?.cap || !i ? `<h3>${L`Capítulo ${c.cap || 1}`}</h3>` : ''}<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>`).join('')}<h3>${L`Otras`}</h3><button data-a="regresos">${L`Regreso a…`}</button><button data-a="crea" data-k="s">${L`Un escenario suelto`}</button><button data-a="crea" data-k="p" class="prim">${L`Una campaña propia`}</button></div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
+  ventana(`<h2>${L`Nueva campaña`}</h2><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? '' : `${c.cap !== CAMPANAS[i - 1]?.cap || !i ? `<h3>${L`Capítulo ${c.cap || 1}`}</h3>` : ''}<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>`).join('')}<h3>${L`Otras`}</h3><button data-a="regresos">${L`Regreso a…`}</button><button data-a="crea" data-k="s">${L`Un escenario suelto`}</button><h3>Fanmade</h3>${filasFan('campFan')}<button data-a="crea" data-k="p" class="prim">${L`Campaña fanmade o propia…`}</button></div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
+}
+// Campañas y escenarios fanmade: D.campFan = [{ id, nombre, escenarios: ['Escenario I', '~Interludio'] }] y D.escFan = [{ id, nombre }]. Como los investigadores: lo que ya está en una campaña no cambia con ellos
+const filasFan = (k, l = D[k]) => l.map(f => `<div class="mio"><button type="button" data-a="usaFan" data-k="${k}" data-f="${f.id}">${esc(f.nombre)}<small>Fanmade</small></button>${boton('editaFan', 'lapiz', L`Corregir a ${esc(f.nombre)}`, `type="button" data-k="${k}" data-f="${f.id}"`)}</div>`).join('');
+const guardaFan = (k, o, f) => { const y = f && D[k].find(y => y.id === f.id) || D[k].find(y => (llano(y.nombre) || y.nombre) === (llano(o.nombre) || o.nombre)); if (y) Object.assign(y, o); else D[k].push({ id: nuevoId(), ...o }); };
+const borraFan = (k, f) => { dlg.close(); quita(L`${f.nombre} ya no sale en las sugerencias.`, () => { D[k] = D[k].filter(y => y.id !== f.id); }); };
+const listaSueltos = () => ventana(`<h2>${L`Un escenario suelto`}</h2><div class="lista">${SUELTOS.map(n => `<button data-a="suelto" data-k="${esc(n)}">${esc(aIdioma(n))}</button>`).join('')}<h3>Fanmade</h3>${filasFan('escFan')}<button data-a="nuevoEscFan" class="prim">${L`Escenario fanmade…`}</button></div><div class="fila"><button data-a="nueva">${L`Volver`}</button></div>`);
+// Añadir un escenario a una campaña: se sugieren los guardados y los independientes
+function sugeridosEsc(t) {
+  const q = llano(t), va = n => !q || ` ${llano(n)}`.includes(` ${q}`), f = D.escFan.filter(f => va(f.nombre)).slice(0, 5), o = q ? SUELTOS.filter(n => va(aIdioma(n))).slice(0, 5 - f.length) : [];
+  return `${filasFan('escFan', f)}${o.map(n => `<div><button type="button" data-a="ponEsc" data-k="${esc(aIdioma(n))}"><span>${esc(aIdioma(n))}</span></button></div>`).join('')}<div><button type="button" class="fan" data-a="nuevoEscFan"><span>${q && !f.length && !o.length ? L`Crear «${esc(t.trim())}» como fanmade` : L`Escenario fanmade…`}</span></button></div>`;
+}
+function anadeEsc(c, t = '') {
+  ventana(`<form method="dialog" id="fesc"><h2>${L`Añadir un escenario`}</h2><label>${L`Nombre`}<input id="pval" required autocapitalize="sentences" autocomplete="off" value="${esc(t)}"></label><div class="sug">${sugeridosEsc(t)}</div><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Añadir`}</button></div></form>`);
+  $('#fesc').onsubmit = e => { e.preventDefault(); const v = $('#pval').value.trim(), f = D.escFan.find(f => llano(f.nombre) === llano(v)); if (v) ponEsc(c, f ? f.nombre : v, !!f); };
+}
+function ponEsc(c, nombre, fan) { const e = deLinea(nombre); if (fan) e.fan = true; if (c) { c.escenarios.push(e); dlg.close(); guarda(); pinta(); } else crea(nombre, [nombre], '', 1, {}, { fan: true }); }
+function escFanmade(c, f, nombre = '') { // sin campaña (c), se crea una con solo ese escenario
+  const volver = n => c ? anadeEsc(c, n) : listaSueltos();
+  ventana(`<form method="dialog" id="fefan"><h2>${f ? L`Corregir el fanmade` : L`Escenario fanmade`}</h2><label>${L`Nombre`}<input id="enom" required maxlength="120" autocapitalize="sentences" autocomplete="off" value="${esc(f ? f.nombre : nombre)}"></label>
+    <p class="suave">${f ? L`Lo que ya está en una campaña no cambia.` : L`Se queda guardado en este móvil para usarlo otra vez.`}</p><div class="fila"><button type="button" id="fvol">${L`Volver`}</button>${f ? `<button type="button" id="fbor">${L`Borrar`}</button>` : ''}<button class="prim">${L`Guardar`}</button></div></form>`);
+  $('#fvol').onclick = () => volver(nombre); if (f) $('#fbor').onclick = () => borraFan('escFan', f);
+  $('#fefan').onsubmit = e => { e.preventDefault(); const n = $('#enom').value.replace(/^[\s~]+/, '').trim(); if (!n) return; guardaFan('escFan', { nombre: n }, f); if (f) { guarda(); volver(n); } else ponEsc(c, n, true); };
 }
 // Bolsas iniciales de una campaña oficial: [{ parte, fichas }], una por mitad si va partida y ninguna si no se conoce
 const SIMBOLO = { c: 'Cráneo', s: 'Sectario', t: 'Tablilla', p: 'Primigenio', f: 'Fallo automático', a: 'Símbolo arcano', e: 'Escarcha', g: 'Sangre' };
@@ -360,13 +416,18 @@ function eligeDificultad(k) {
   const c = CAMPANAS[k];
   ventana(`<h2>${esc(aIdioma(c.n))}</h2><p class="suave">${L`Elige la dificultad. La bolsa del caos se llena con las fichas de su guía, y luego puedes cambiarla.`}</p>${iniciales(c.n, 0).map((x, p) => `${x.parte ? `<h3>${esc(aIdioma(x.parte))}</h3>` : ''}<div class="dif">${DIFICULTAD.map((t, d) => `<button data-a="creaCon" data-k="${k}" data-p="${p}" data-d="${d}">${t}</button>`).join('')}</div>`).join('')}<div class="fila"><button data-a="${c.regreso ? 'regresos' : 'nueva'}">${L`Volver`}</button></div>`);
 }
-function crea(nombre, lineas, oficial = '', dificultad = 1, bolsa = {}) {
-  const c = { id: nuevoId(), nombre, oficial, dificultad, tocada: Date.now(), ahora: '', jefe: '', escenarios: lineas.map(deLinea), investigadores: [], notas: [], bolsa, nombres: [...NOMBRES], nom: NOMBRES.length };
+function crea(nombre, lineas, oficial = '', dificultad = 1, bolsa = {}, mas = {}) {
+  const c = { id: nuevoId(), nombre, oficial, dificultad, tocada: Date.now(), ahora: '', jefe: '', escenarios: lineas.map(deLinea), investigadores: [], notas: [], bolsa, nombres: [...NOMBRES], nom: NOMBRES.length, ...mas };
   D.campanas.push(c); guarda(); dlg.close(); location.hash = `#/${c.id}/inv`; navigator.storage?.persist?.();
 }
-function propia() {
-  ventana(`<form method="dialog" id="fpropia"><h2>${L`Campaña propia`}</h2><label>${L`Nombre`}<input id="pnom" required autocapitalize="sentences"></label><label>${L`Escenarios, uno en cada línea`}<textarea id="pesc" rows="6" style="min-height:9em">${L`Escenario I\nEscenario II\nEscenario III\nEscenario IV\nEscenario V\nEscenario VI\nEscenario VII\nEscenario VIII`}</textarea></label><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Crear`}</button></div></form>`);
-  $('#fpropia').onsubmit = e => { e.preventDefault(); const n = $('#pnom').value.trim(); if (n) crea(n, $('#pesc').value.split('\n').map(l => l.trim()).filter(Boolean)); };
+function propia(f) { // f: una guardada, para corregirla
+  ventana(`<form method="dialog" id="fpropia"><h2>${f ? L`Corregir el fanmade` : L`Campaña fanmade o propia`}</h2><label>${L`Nombre`}<input id="pnom" required maxlength="120" autocapitalize="sentences" value="${esc(f?.nombre)}"></label><label>${L`Escenarios, uno en cada línea`}<textarea id="pesc" rows="6" style="min-height:9em">${f ? esc(f.escenarios.join('\n')) : L`Escenario I\nEscenario II\nEscenario III\nEscenario IV\nEscenario V\nEscenario VI\nEscenario VII\nEscenario VIII`}</textarea></label>
+    <p class="suave">${L`En su orden. Si la línea empieza por ~, es un interludio.`} ${f ? L`Lo que ya está en una campaña no cambia.` : L`Se queda guardado en este móvil para usarlo otra vez.`}</p><div class="fila"><button type="button" data-a="nueva">${L`Volver`}</button>${f ? `<button type="button" id="fbor">${L`Borrar`}</button>` : ''}<button class="prim">${f ? L`Guardar` : L`Crear`}</button></div></form>`);
+  if (f) { document.activeElement?.blur(); $('#fbor').onclick = () => borraFan('campFan', f); }
+  $('#fpropia').onsubmit = e => {
+    e.preventDefault(); const n = $('#pnom').value.trim(), l = $('#pesc').value.split('\n').map(l => l.trim()).filter(l => l.replace(/^~\s*/, '')); if (!n) return;
+    guardaFan('campFan', { nombre: n, escenarios: l }, f); if (f) { guarda(); nuevaCampana(); } else crea(n, l, '', 1, {}, { fan: true });
+  };
 }
 function pide(titulo, etiqueta, f) {
   ventana(`<form method="dialog" id="fp"><h2>${titulo}</h2><label>${etiqueta}<input id="pval" required autocapitalize="words" autocomplete="off"></label><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Añadir`}</button></div></form>`);
@@ -499,7 +560,11 @@ async function baja(o, nombre) {
 // Copia de una campaña, o de todas si no se dice cuál: se manda con el menú de compartir del móvil (Drive, WhatsApp…) o se baja.
 // Va en un .txt porque los navegadores no dejan compartir archivos .json; «Abrir una copia» lee los dos.
 const nombreCopia = c => `registro-${c ? clave(c.nombre).replace(/ /g, '-') || 'campana' : 'campanas'}-${hoy()}`;
-const contenidoCopia = c => ({ registro: 1, campanas: c ? [c] : D.campanas });
+// Con los fanmade: todos, o los que juegan esa campaña
+const contenidoCopia = c => {
+  const usa = { fanmade: f => c.investigadores.some(i => i.fan && mismoFan(i, f)), campFan: f => c.fan && llano(c.nombre) === llano(f.nombre), escFan: f => c.escenarios.some(e => (e.fan || c.fan) && llano(e.nombre) === llano(f.nombre)) };
+  return { registro: 1, campanas: c ? [c] : D.campanas, ...Object.fromEntries(Object.entries(usa).map(([k, va]) => [k, c ? D[k].filter(va) : D[k]]).filter(x => x[1].length)) };
+};
 const archivoCopia = c => new File([JSON.stringify(contenidoCopia(c))], `${nombreCopia(c)}.txt`, { type: 'text/plain' });
 const puedeEnviar = c => { try { return !!navigator.canShare?.({ files: [archivoCopia(c)] }); } catch { return false; } };
 const botonesCopia = c => { const p = puedeEnviar(c); return `${p ? `<button data-a="envia">${L`Enviar una copia a Drive, WhatsApp…`}</button>` : ''}<button data-a="copia">${esAndroid || esIOS ? L`Guardar una copia en este móvil` : L`Guardar una copia en este equipo`}</button>`; };
@@ -522,10 +587,10 @@ async function elige() { // un campo de archivo sin tipo pide cámara y micrófo
 const txt = v => typeof v === 'string' ? v : '', num = v => Math.max(0, Math.min(999, Math.round(+v) || 0)), ent = v => Math.max(-999, Math.min(999, Math.round(+v) || 0)), lista = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
 const sanaSum = s => { const o = (x, f) => Object.fromEntries(SUMINISTROS.map(([k]) => [k, f(x?.[k])]).filter(x => x[1])); return { c: [o(s.c?.[0], num), o(s.c?.[1], num)], aj: o(s.aj, ent), pt: [ent(s.pt?.[0]), ent(s.pt?.[1])] }; };
 function sana(c) { // lo que viene de un archivo se copia campo a campo, con identificadores nuevos
-  const m = new Map(SECCIONES.flatMap(x => x[1]).flatMap(g => g.l).map(([k]) => [k, k])), secs = lista(c.secs).filter(x => txt(x.t).trim()).map(x => { const id = nuevoId(); m.set(x.id, id); return { id, t: x.t.trim().slice(0, 60) }; }), escenarios = lista(c.escenarios).map(e => { const id = nuevoId(); m.set(e.id, id); return { id, nombre: txt(e.nombre) || L`Escenario`, int: !!e.int, hecho: !!e.hecho, resultado: txt(e.resultado), xp: num(e.xp), sumada: num(e.sumada), ...sanaMesa(e), ...(e.tach && typeof e.tach === 'object' ? { tach: Object.fromEntries(tachables({ nombre: txt(e.nombre) }).flatMap(x => x[1]).filter(([k]) => e.tach[k]).map(([k]) => [k, true])) } : {}), ...(e.simb && typeof e.simb === 'object' ? { simb: Object.fromEntries(SIMBOLOS.map(([, k]) => [k, { v: Number.isInteger(e.simb[k]?.v) ? Math.max(-30, Math.min(10, e.simb[k].v)) : null, x: !!e.simb[k]?.x, o: !!e.simb[k]?.o }])) } : {}) }; });
-  const investigadores = lista(c.investigadores).map(i => { const id = nuevoId(); m.set(i.id, id); return conMov({ id, nombre: txt(i.nombre), clase: Object.hasOwn(CLASES, i.clase) ? i.clase : '', jugador: txt(i.jugador), ...(num(i.salud) ? { salud: num(i.salud) } : {}), ...(num(i.cordura) ? { cordura: num(i.cordura) } : {}), ...(num(i.tarea) ? { tarea: Math.min(TAREAS().length - 1, num(i.tarea)) } : {}), ...(num(i.prog) ? { prog: num(i.prog) } : {}), ...(i.sum && typeof i.sum === 'object' ? { sum: sanaSum(i.sum) } : {}), xp: ent(i.xp), mov: lista(i.mov).map(x => ({ id: nuevoId(), tipo: ['esc', 'gasto', 'extra'].includes(x.tipo) ? x.tipo : 'previa', esc: m.get(x.esc) || '', n: ent(x.n), txt: txt(x.txt) })).filter(x => x.n), fisico: num(i.fisico), mental: num(i.mental), estado: Math.min(3, num(i.estado)), mazo: txt(i.mazo), historia: txt(i.historia), estadoEsc: m.get(i.estadoEsc) || '', cartas: lista(i.cartas).filter(x => txt(x.nombre)).map(x => ({ id: nuevoId(), tipo: Object.hasOwn(CARTAS, x.tipo) ? x.tipo : 'apoyo', nombre: x.nombre, esc: m.get(x.esc) || '' })) }); });
+  const m = new Map(SECCIONES.flatMap(x => x[1]).flatMap(g => g.l).map(([k]) => [k, k])), secs = lista(c.secs).filter(x => txt(x.t).trim()).map(x => { const id = nuevoId(); m.set(x.id, id); return { id, t: x.t.trim().slice(0, 60) }; }), escenarios = lista(c.escenarios).map(e => { const id = nuevoId(); m.set(e.id, id); return { id, nombre: txt(e.nombre) || L`Escenario`, int: !!e.int, ...(e.fan ? { fan: true } : {}), hecho: !!e.hecho, resultado: txt(e.resultado), xp: num(e.xp), sumada: num(e.sumada), ...sanaMesa(e), ...(e.tach && typeof e.tach === 'object' ? { tach: Object.fromEntries(tachables({ nombre: txt(e.nombre) }).flatMap(x => x[1]).filter(([k]) => e.tach[k]).map(([k]) => [k, true])) } : {}), ...(e.simb && typeof e.simb === 'object' ? { simb: Object.fromEntries(SIMBOLOS.map(([, k]) => [k, { v: Number.isInteger(e.simb[k]?.v) ? Math.max(-30, Math.min(10, e.simb[k].v)) : null, x: !!e.simb[k]?.x, o: !!e.simb[k]?.o }])) } : {}) }; });
+  const investigadores = lista(c.investigadores).map(i => { const id = nuevoId(); m.set(i.id, id); return conMov({ id, nombre: txt(i.nombre), clase: Object.hasOwn(CLASES, i.clase) ? i.clase : '', jugador: txt(i.jugador), ...(num(i.salud) ? { salud: num(i.salud) } : {}), ...(num(i.cordura) ? { cordura: num(i.cordura) } : {}), ...(i.fan ? { fan: true } : {}), ...(num(i.tarea) ? { tarea: Math.min(TAREAS().length - 1, num(i.tarea)) } : {}), ...(num(i.prog) ? { prog: num(i.prog) } : {}), ...(i.sum && typeof i.sum === 'object' ? { sum: sanaSum(i.sum) } : {}), xp: ent(i.xp), mov: lista(i.mov).map(x => ({ id: nuevoId(), tipo: ['esc', 'gasto', 'extra'].includes(x.tipo) ? x.tipo : 'previa', esc: m.get(x.esc) || '', n: ent(x.n), txt: txt(x.txt) })).filter(x => x.n), fisico: num(i.fisico), mental: num(i.mental), estado: Math.min(3, num(i.estado)), mazo: txt(i.mazo), historia: txt(i.historia), estadoEsc: m.get(i.estadoEsc) || '', cartas: lista(i.cartas).filter(x => txt(x.nombre)).map(x => ({ id: nuevoId(), tipo: Object.hasOwn(CARTAS, x.tipo) ? x.tipo : 'apoyo', nombre: x.nombre, esc: m.get(x.esc) || '' })) }); });
   lista(c.escenarios).forEach((e, k) => { if (Array.isArray(e.jug)) escenarios[k].jug = e.jug.map(x => m.get(x)).filter(Boolean); if (+e.t) escenarios[k].t = +e.t; if (e.eq && typeof e.eq === 'object') escenarios[k].eq = Object.fromEntries(Object.entries(e.eq).map(([i, q]) => [m.get(i), q]).filter(x => x[0] && nombreEq(x[1]))); });
-  return nombresAlDia({ id: nuevoId(), nombre: txt(c.nombre) || L`Campaña`, oficial: txt(c.oficial), dificultad: Math.min(3, num(c.dificultad)), tocada: Date.now(), ahora: m.get(c.ahora) || '', escenarios,
+  return nombresAlDia({ id: nuevoId(), nombre: txt(c.nombre) || L`Campaña`, oficial: txt(c.oficial), ...(c.fan ? { fan: true } : {}), dificultad: Math.min(3, num(c.dificultad)), tocada: Date.now(), ahora: m.get(c.ahora) || '', escenarios,
     investigadores, ...(secs.length ? { secs } : {}), ...(c.viaje && typeof c.viaje === 'object' ? { viaje: sanaViaje(c.viaje, m) } : {}), ...(c.valle && typeof c.valle === 'object' ? { valle: sanaValle(c.valle) } : {}), ...(c.mapa && typeof c.mapa === 'object' ? { mapa: sanaMapa(c.mapa) } : {}), ...(c.sig && typeof c.sig === 'object' ? { sig: sanaSignos(c.sig) } : {}), ...(c.art && typeof c.art === 'object' ? { art: Object.fromEntries(ARTEFACTOS.map(([k]) => [k, Math.min(2, num(c.art[k]))]).filter(x => x[1])) } : {}), ...(c.prop && typeof c.prop === 'object' ? { prop: sanaProp(c.prop, m) } : {}), jefe: m.get(c.jefe) || '', ...(c.equipo && typeof c.equipo === 'object' ? { equipo: Object.fromEntries(EQUIPO.filter(([k]) => c.equipo[k]).map(([k]) => [k, { dano: num(c.equipo[k].dano), horror: num(c.equipo[k].horror), fuera: !!c.equipo[k].fuera }])) } : {}), ...(c.cont && typeof c.cont === 'object' ? { cont: Object.fromEntries(CONTADORES.flatMap(x => x[1]).map(([k]) => [k, num(c.cont[k])]).filter(x => x[1])) } : {}),
     notas: lista(c.notas).map(n => ({ id: nuevoId(), texto: txt(n.texto), esc: m.get(n.esc) || '', en: m.get(n.en) || '', tachada: !!n.tachada, t: +n.t || Date.now() })), bolsa: Object.fromEntries(FICHAS.map(([k]) => [k, num(c.bolsa?.[k])]).filter(x => x[1])), nombres: (Array.isArray(c.nombres) ? c.nombres : NOMBRES).filter(x => typeof x === 'string'), nom: Number.isInteger(c.nom) && c.nom >= 0 ? c.nom : undefined });
 }
@@ -536,7 +601,11 @@ async function abre() {
     try { localStorage.setItem(CLAVE + '.iconos', JSON.stringify(ICONOS)); aviso(L`${l.length} iconos de escenario puestos.`); } catch { aviso(L`El archivo de iconos no cabe en este móvil.`); } pinta(); return;
   }
   const l = lista(o?.campanas); if (!l.length) { aviso(L`Ese archivo no es una copia del registro.`); return; }
-  D.campanas.push(...l.map(sana)); guarda(); pinta(); aviso(l.length === 1 ? L`Campaña añadida.` : L`${l.length} campañas añadidas.`);
+  D.campanas.push(...l.map(sana)); for (const f of lista(o.fanmade).map(sanaFan)) if (llano(f.nombre) && !D.fanmade.some(y => mismoFan(y, f))) D.fanmade.push({ id: nuevoId(), ...f });
+  for (const k of ['campFan', 'escFan']) for (const f of lista(o[k])) { // los que ya estén aquí se quedan como están
+    const n = txt(f.nombre).trim().slice(0, 120); if (llano(n) && !D[k].some(y => llano(y.nombre) === llano(n))) D[k].push({ id: nuevoId(), nombre: n, ...(k === 'campFan' ? { escenarios: (Array.isArray(f.escenarios) ? f.escenarios : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 99).map(x => x.slice(0, 120)) } : {}) });
+  }
+  guarda(); pinta(); aviso(l.length === 1 ? L`Campaña añadida.` : L`${l.length} campañas añadidas.`);
 }
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -605,7 +674,7 @@ const HAZ = {
   idioma: d => { if (d.k === IDIOMA) return; D.campanas.forEach(c => { for (const x of [c, ...c.escenarios]) x.nombre = d.k === 'en' ? aIngles(x.nombre) : aEspanol(x.nombre); }); if (!guarda()) return; localStorage.setItem(CLAVE + '.idioma', d.k); location.search ? location.replace(location.pathname) : location.reload(); },
   nueva: nuevaCampana, cierra: () => dlg.close(), abre: () => { if (dlg.open) dlg.close(); abre(); }, mic: dicta, compruebaMicro, anota,
   regresos: () => ventana(`<h2>${L`Regreso a…`}</h2><p class="suave">${L`Las mismas campañas con las cajas «Regreso a».`}</p><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? `<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>` : '').join('')}</div><div class="fila"><button data-a="nueva">${L`Volver`}</button></div>`),
-  crea: d => { if (d.k === 'p') propia(); else if (d.k === 's') ventana(`<h2>${L`Un escenario suelto`}</h2><div class="lista">${SUELTOS.map(n => `<button data-a="suelto" data-k="${esc(n)}">${esc(aIdioma(n))}</button>`).join('')}</div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`); else eligeDificultad(+d.k); },
+  crea: d => { if (d.k === 'p') propia(); else if (d.k === 's') listaSueltos(); else eligeDificultad(+d.k); },
   creaCon: d => { const c = CAMPANAS[d.k]; crea(aIdioma(c.n), c.e.split('|').map(l => l[0] === '~' ? '~' + aIdioma(l.slice(1)) : aIdioma(l)), c.n, +d.d, iniciales(c.n, +d.d)[d.p].fichas); },
   compras: (d, c) => compras(c, c.investigadores.find(x => x.id === d.i), +d.k),
   puntosSum: (d, c) => { const i = c.investigadores.find(x => x.id === d.i), s = i.sum = structuredClone(sumDe(i)); if (puntos(c, i, +d.k) + +d.d >= 0) s.pt[d.k] += +d.d; guarda(); compras(c, i, +d.k); },
@@ -646,7 +715,9 @@ const HAZ = {
   ahora: (d, c) => { const e = c.escenarios.find(x => x.id === d.e); c.ahora = e.id; e.hecho = false; guarda(); location.hash = `#/${c.id}/esc/${e.id}/antes`; },
   empieza: (d, c) => { const e = c.escenarios.find(x => x.id === d.e); c.ahora = e.id; e.hecho = false; V.para = 'camp'; guarda(); location.hash = `#/${c.id}/notas`; },
   sube: (d, c) => { const l = c.escenarios, i = l.findIndex(x => x.id === d.e); l.splice(i + +d.d, 0, ...l.splice(i, 1)); guarda(); pinta(); },
-  masEsc: (d, c) => pide(L`Añadir un escenario`, L`Nombre`, v => { c.escenarios.push(deLinea(v)); guarda(); pinta(); }),
+  masEsc: (d, c) => anadeEsc(c), ponEsc: (d, c) => ponEsc(c, d.k), nuevoEscFan: (d, c) => { const n = c ? $('#pval').value.trim() : ''; if (n && !sugeridosEsc(n).includes('data-f') && !sugeridosEsc(n).includes('ponEsc')) { guardaFan('escFan', { nombre: n.replace(/^[\s~]+/, '') }); ponEsc(c, n.replace(/^[\s~]+/, ''), true); } else escFanmade(c, null, n); },
+  usaFan: (d, c) => { const f = D[d.k].find(f => f.id === d.f); if (d.k === 'escFan') ponEsc(c, f.nombre, true); else crea(f.nombre, f.escenarios, '', 1, {}, { fan: true }); },
+  editaFan: (d, c) => { const f = D[d.k].find(f => f.id === d.f); if (d.k === 'escFan') escFanmade(c, f, c ? $('#pval').value.trim() : ''); else propia(f); },
   borraEsc: (d, c) => { const e = c.escenarios.find(x => x.id === d.e); quita(L`«${nombreCorto(e)}» borrado. Sus notas siguen en «Notas de campaña».`, () => { c.escenarios = c.escenarios.filter(x => x !== e); c.notas.forEach(n => { if (n.esc === e.id) n.esc = ''; }); c.investigadores.forEach(i => i.mov.forEach(m => { if (m.esc === e.id) { m.esc = ''; if (m.tipo === 'esc') { m.tipo = 'extra'; m.txt = nombreCorto(e); } } })); /* la experiencia se queda */ history.replaceState(null, '', `#/${c.id}/esc`); }); },
   xpEsc: (d, c) => { const e = c.escenarios.find(x => x.id === d.i); e.xp = num((e.xp || 0) + +d.d); guarda(); pinta(); },
   reparte: (d, c) => { const e = c.escenarios.find(x => x.id === d.e), k = (e.xp || 0) - (e.sumada || 0); c.investigadores.filter(i => !i.estado).forEach(i => { const m = i.mov.find(x => x.tipo === 'esc' && x.esc === e.id); if (m) m.n += k; else i.mov.push({ id: nuevoId(), tipo: 'esc', esc: e.id, n: k, txt: '' }); i.mov = i.mov.filter(x => x.n); cuadra(i); }); e.sumada = e.xp; guarda(); pinta(); aviso(L`Experiencia repartida.`); },
@@ -662,11 +733,14 @@ const HAZ = {
   clase: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); i.clase = i.clase === d.k ? '' : d.k; guarda(); pinta(); },
   jefe: (d, c) => { c.jefe = c.jefe === d.i ? '' : d.i; guarda(); pinta(); },
   verInv: d => { V.inv = d.i; const x = $('.pests').scrollLeft; pinta(); $('main').scrollTop = 0; $('.pests').scrollLeft = x; $('.pests .on').scrollIntoView({ inline: 'nearest', block: 'nearest' }); },
-  masInv: (d, c) => {
-    ventana(`<form method="dialog" id="fp"><h2>${L`Añadir un investigador`}</h2><label>${L`Nombre`}<input id="ninv" required autocapitalize="words" autocomplete="off"></label><div class="sug"></div><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Añadir`}</button></div></form>`);
-    $('#fp').onsubmit = e => { e.preventDefault(); const v = $('#ninv').value.trim(), l = iguales(v); if (v) nuevoInv(c, l.length ? enSuIdioma(l[0]) : v, l.length === 1 ? l[0][1] : ''); };
+  masInv: (d, c) => anadeInv(c),
+  fanmade: (d, c) => { const i = c.investigadores.find(i => i.id === d.i), f = D.fanmade.find(f => f.id === d.f); fanmade(c, i, f, i ? i.nombre : $('#ninv').value.trim()); },
+  claseFan: d => dlg.querySelectorAll('.clases button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === d.k && b.getAttribute('aria-pressed') !== 'true')),
+  ponInv: (d, c) => {
+    const f = D.fanmade.find(f => f.id === d.f), x = INVESTIGADORES[d.k], i = c.investigadores.find(i => i.id === d.i);
+    if (!i) { if (f) nuevoInv(c, '', '', deFan(f)); else nuevoInv(c, enSuIdioma(x), x[1]); return; }
+    if (f) Object.assign(i, deFan(f)); else { i.nombre = enSuIdioma(x); i.clase = x[1]; delete i.salud; delete i.cordura; delete i.fan; } /* las de su carta */ guarda(); pinta();
   },
-  ponInv: (d, c) => { const x = INVESTIGADORES[d.k], i = c.investigadores.find(i => i.id === d.i); if (!i) { nuevoInv(c, enSuIdioma(x), x[1]); return; } i.nombre = enSuIdioma(x); i.clase = x[1]; delete i.salud; delete i.cordura; /* las de su carta */ guarda(); pinta(); },
   borraInv: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); quita(L`${i.nombre} ya no está.`, () => { c.investigadores = c.investigadores.filter(x => x !== i); if (c.jefe === i.id) c.jefe = ''; }); },
   ficha: (d, c) => { c.bolsa[d.k] = num((c.bolsa[d.k] || 0) + +d.d); if (!c.bolsa[d.k]) delete c.bolsa[d.k]; guarda(); pinta(); },
 };
@@ -678,6 +752,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target, c = actual();
   if (t.id === 'nota') V.borrador = t.value; else if (t.id === 'busca') { V.busca = t.value; $('#hallado').innerHTML = hallado(c); }
+  else if (t.id === 'pval' && $('#fesc')) dlg.querySelector('.sug').innerHTML = sugeridosEsc(t.value);
   else if (t.id === 'ninv') dlg.querySelector('.sug').innerHTML = sugeridos(t.value);
   else if (t.id === 'edita') { const v = t.value.replace(/\s*\n\s*/g, ' ').trim(); if (v) { c.notas.find(n => n.id === t.dataset.n).texto = v; guarda(); } }
   else if (t.dataset.c === 'signo') escribeSigno(c, t.dataset.i, t.value);

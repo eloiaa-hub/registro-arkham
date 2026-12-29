@@ -16,6 +16,7 @@ El registro de tus campañas de *Arkham Horror: El juego de cartas*, en el móvi
 - En español, valenciano e inglés; el dictado sigue el idioma elegido.
 - Hoja A4 para imprimir o guardar en PDF, rellena o en blanco.
 - Se instala en el móvil y funciona sin internet.
+- Investigadores, escenarios y campañas fanmade: se guardan en el móvil para usarlos en otras campañas y viajan en las copias.
 - Botón para guardar o enviar una copia, y una página de ayuda muy breve (`ayuda.html`).
 
 Todo se guarda en tu navegador y no se envía a ningún sitio. Guarda una copia de vez en cuando: la aplicación te lo propone al terminar cada escenario.
