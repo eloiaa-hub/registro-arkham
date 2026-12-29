@@ -164,9 +164,8 @@ function contadores(c) {
   const l = contadoresDe(c); if (!l.length) return '';
   const marca = ([k, t], dentro) => `<div class="persigue"><span role="img" aria-label="${t}">${dentro}</span>${masMenos(k, t, cuenta(c, k), -1)}<output>${cuenta(c, k)}</output>${masMenos(k, t, cuenta(c, k), 1)}</div>`;
   if (l[0][0] !== 'duda') return l.map(x => marca(x, x[1])).join('');
-  const g = gana(c), lado = (k, t, si) => `<div class="lado${si ? ' gana' : ''}"><b>${t}</b><output>${cuenta(c, k)}</output><div>${masMenos(k, t, cuenta(c, k), -1)}${masMenos(k, t, cuenta(c, k), 1)}</div></div>`;
-  return `<section class="duelo">${lado('duda', L`Duda`, g > 0)}${lado('conviccion', L`Convicción`, g < 0)}<p>${g > 0 ? L`Hay más Duda que Convicción` : g < 0 ? L`Hay más Convicción que Duda` : L`Duda y Convicción, empatadas`}</p></section>
-    ${marca(l[2], L`Persiguiendo a ${MASCARA}`)}`;
+  const g = gana(c), lado = (k, t, si, dentro) => `<div class="lado${si ? ' gana' : ''}">${dentro ? `<b role="img" aria-label="${t}">${dentro}</b>` : `<b>${t}</b>`}<div>${masMenos(k, t, cuenta(c, k), -1)}<output>${cuenta(c, k)}</output>${masMenos(k, t, cuenta(c, k), 1)}</div></div>`;
+  return `<section class="duelo">${lado('duda', L`Duda`, g > 0)}${lado('conviccion', L`Convicción`, g < 0)}${lado(...l[2], false, L`Persiguiendo a ${MASCARA}`)}<p>${g > 0 ? L`Hay más Duda que Convicción` : g < 0 ? L`Hay más Convicción que Duda` : L`Duda y Convicción, empatadas`}</p></section>`;
 }
 // ---------- suministros de La era olvidada ----------
 // Se compran dos veces: al empezar la campaña y tras el segundo escenario. En cada investigador, sum = { c: [primera, segunda], aj, pt }:
