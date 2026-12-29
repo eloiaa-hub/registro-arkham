@@ -146,7 +146,7 @@ function inicio() {
 }
 const aSecciones = (c, n) => { const l = seccionesDe(c); return l.length > 1 ? boton('secciones', 'recuerdo', L`Pasar a otra sección`, `data-n="${n.id}"`) : l.length && l[0][0] !== n.esc ? boton('aSeccion', 'recuerdo', L`Pasar a ${esc(l[0][1])}`, `data-n="${n.id}" data-k="${l[0][0]}"`) : ''; };
 const filaNota = n => V.edita === n.id
-  ? `<li><textarea class="edita" id="edita" data-n="${n.id}" rows="1" enterkeyhint="done" aria-label="${L`Corregir la nota`}">${esc(n.texto)}</textarea>${tituloSec(actual(), n.esc) ? boton('mueveNota', 'notas', L`Pasar a notas de campaña`, `data-n="${n.id}"`) : ''}${aSecciones(actual(), n)}${boton('borraNota', 'borra', L`Borrar la nota`, `data-n="${n.id}"`)}${boton('finEdita', 'ok', L`Listo`)}</li>`
+  ? `<li><textarea class="edita${oye?.id === n.id ? ' oye' : ''}" id="edita" data-n="${n.id}" rows="1" enterkeyhint="done" aria-label="${L`Corregir la nota`}">${esc(n.texto)}</textarea>${tituloSec(actual(), n.esc) ? boton('mueveNota', 'notas', L`Pasar a notas de campaña`, `data-n="${n.id}"`) : ''}${aSecciones(actual(), n)}${boton('borraNota', 'borra', L`Borrar la nota`, `data-n="${n.id}"`)}${boton('finEdita', 'ok', L`Listo`)}</li>`
   : `<li class="${n.tachada ? 'tach' : ''}"><button class="txt" data-a="edita" data-n="${n.id}">${esc(n.texto)}${delEsc(actual(), n) ? ` <small class="suave de">· ${esc(delEsc(actual(), n))}</small>` : ''}</button>${boton('tacha', 'tacha', n.tachada ? L`Quitar el tachado` : L`Tachar`, `data-n="${n.id}" aria-pressed="${!!n.tachada}"`)}</li>`;
 const listaNotas = l => `<ul class="notas">${l.map(filaNota).join('')}</ul>`;
 // ---------- contadores propios de algunas campañas ----------
@@ -384,6 +384,7 @@ function bolsa(c) {
 // ---------- ventanas ----------
 const dlg = $('#dlg');
 function ventana(html, alCerrar) { document.body.append($('#aviso')); dlg.innerHTML = html; dlg.onclose = null; if (!dlg.open) dlg.showModal(); if (!dlg.querySelector('form')) document.activeElement?.blur(); /* sin abrir el teclado */ dlg.onclose = alCerrar || null; }
+dlg.addEventListener('close', () => { if (oye?.suelta) oye.corta(); });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 function nuevaCampana() {
   ventana(`<h2>${L`Nueva campaña`}</h2><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? '' : `${c.cap !== CAMPANAS[i - 1]?.cap || !i ? `<h3>${L`Capítulo ${c.cap || 1}`}</h3>` : ''}<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>`).join('')}<h3>${L`Otras`}</h3><button data-a="regresos">${L`Regreso a…`}</button><button data-a="crea" data-k="s">${L`Un escenario suelto`}</button><h3>Fanmade</h3>${filasFan('campFan')}<button data-a="crea" data-k="p" class="prim">${L`Campaña fanmade o propia…`}</button></div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
@@ -533,35 +534,70 @@ async function bienvenidaMicro() {
   ventana(`<h2>${L`¿Quieres dictar las notas?`}</h2><p>${L`Para eso hace falta el micrófono. Ahora el navegador te pedirá permiso: elige «Permitir». Solo escucha cuando tú tocas el botón de dictar.`}</p><div class="fila"><button data-a="cierra">${L`Ahora no`}</button><button class="prim" data-a="compruebaMicro">${L`Permitir el micrófono`}</button></div>`);
 }
 let pidiendo = false;
+// El navegador deja de escuchar en cada pausa, así que se dicta por tramos: al acabar uno empieza otro, hasta que se toca el botón o pasa este silencio (en milisegundos)
+const SILENCIO = { nota: 30000, campo: 8000 };
+// Lo oído en un tramo. Chrome de Android repite a veces como nuevo lo que ya había dado, más largo: solo vale el último
+const uneOido = l => [...l].map(x => x[0].transcript.trim()).filter(Boolean).reduce((o, t) => { if (esAndroid && o.length && t.toLowerCase().startsWith(o.at(-1).toLowerCase())) o.pop(); return [...o, t]; }, []).join(' ');
+const enEdita = () => !!V.edita && !V.aNueva; // hay una nota abierta y lo último que se ha tocado no es el hueco de la nota nueva
+/** Dónde va lo dictado: la nota abierta para corregir (aunque se cierre antes de llegar las últimas palabras), la nota nueva o un campo de una ventana. lee devuelve null si ya no está. */
+function dondeVa(k) {
+  if (k !== 'nota') return { suelta: true, lee: () => $('#' + k)?.value ?? null, pon: t => ponDictado(k, t), foco: () => $('#' + k)?.focus() };
+  if (!enEdita()) return { lee: () => $('#nota')?.value ?? V.borrador, pon: t => { V.borrador = t; const q = $('#nota'); if (q) q.value = t; }, foco: () => $('#nota')?.focus() };
+  const id = V.edita, nota = () => actual()?.notas.find(n => n.id === id), hueco = () => { const q = $('#edita'); return q?.dataset.n === id ? q : null; };
+  return { id, lee: () => hueco()?.value ?? nota()?.texto ?? null, pon: t => { const n = nota(); if (!n) return; n.texto = t; guarda(); const q = hueco(); if (q) q.value = t; else pinta(); }, foco: () => hueco()?.focus() };
+}
 async function dicta({ k = 'nota' } = {}) { // k: dónde va lo dictado
-  const suelta = k !== 'nota';
-  if (oye) { oye.stop(); return; } if (pidiendo) return;
-  const teclado = m => { aviso(m); $('#' + k)?.focus(); }, conTeclado = `${TECLADO}.`;
-  const falla = q => suelta ? teclado(L`No puedo usar el micrófono: ${conTeclado}`) : ayudaMicro(q); // sin cerrar la ventana a medio rellenar
+  if (oye?.acabando) oye.corta(); else if (oye) { oye.stop(); return; } if (pidiendo) return;
+  const d = dondeVa(k), teclado = m => { aviso(m); d.foco(); }, conTeclado = `${TECLADO}.`;
+  const falla = q => d.suelta ? teclado(L`No puedo usar el micrófono: ${conTeclado}`) : ayudaMicro(q); // sin cerrar la ventana a medio rellenar
   if (!Voz) { teclado(L`Este navegador no sabe dictar: ${conTeclado}`); return; }
   if (!navigator.onLine) { teclado(L`Sin conexión: ${conTeclado}`); return; }
   if (permiso !== 'granted') { pidiendo = true; const q = await pideMicro(); pidiendo = false; if (q) { falla(q); return; } }
-  const t = $('#' + k); if (!t) return;
-  const base = t.value.trim(), r = oye = new Voz(); r.lang = VOZ[IDIOMA]; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
-  r.onresult = e => { let s = ''; for (const x of e.results) s += x[0].transcript; s = s.trim(); if (!base) s = s.charAt(0).toUpperCase() + s.slice(1); s = (base ? base + ' ' : '') + s; if (suelta) { ponDictado(k, s); return; } V.borrador = s; const q = $('#nota'); if (q) q.value = s; };
-  r.onerror = async e => {
-    if (e.error === 'not-allowed' || e.error === 'audio-capture') { const q = await pideMicro(); if (q) falla(q); else teclado(L`El micrófono funciona, pero el navegador no deja dictar aquí: ${conTeclado}`); }
-    else if (e.error === 'service-not-allowed') teclado(L`El navegador no deja dictar aquí: ${conTeclado}`);
-    else if (e.error === 'network' || e.error === 'language-not-supported') teclado(L`El dictado no responde: ${conTeclado}`);
-    else if (e.error === 'no-speech') aviso(L`No he oído nada. Prueba otra vez.`);
+  if (d.lee() == null) return;
+  let r = null, vivo = false, fin = false, oido = false, cortos = 0, reloj = 0;
+  const pinta1 = () => { const on = oye === s; $((d.suelta ? '#dlg ' : '') + '.mic[data-a=mic]')?.classList.toggle('on', on); if (d.id) $('#edita')?.classList.toggle('oye', on); };
+  const acaba = () => { clearTimeout(reloj); fin = true; if (oye !== s) return; oye = null; pinta1(); };
+  const calla = () => { clearTimeout(reloj); reloj = setTimeout(() => { if (!oido) aviso(L`No he oído nada. Prueba otra vez.`); s.stop(); }, SILENCIO[d.suelta ? 'campo' : 'nota']); };
+  const s = oye = { id: d.id, suelta: d.suelta, get acabando() { return fin; },
+    stop() { if (fin) return; fin = true; clearTimeout(reloj); if (!vivo) { acaba(); return; } r.stop(); reloj = setTimeout(acaba, 3000); }, // las últimas palabras aún pueden llegar
+    corta() { if (r) r.onresult = null; try { r?.abort(); } catch { /* ya estaba parado */ } acaba(); } };
+  const tramo = () => {
+    const v = r = new Voz(), desde = Date.now(); let base = d.lee().trim(), puesto = null, usado = '', algo = false;
+    v.lang = VOZ[IDIOMA]; v.interimResults = true; v.continuous = !esAndroid && !esIOS; v.maxAlternatives = 1; // seguido, solo en el ordenador: en el móvil repite palabras
+    v.onresult = e => {
+      if (v !== r || oye !== s) return; const ahora = d.lee(); if (ahora == null) { s.corta(); return; }
+      const todo = uneOido(e.results); if (!todo) return; algo = oido = true; if (!fin) calla();
+      if (puesto != null && ahora !== puesto.campo) { base = ahora.trim(); usado = puesto.oido; } // se ha escrito a mano o puesto un nombre mientras tanto: se sigue detrás
+      let t = todo.split(/\s+/).slice(usado ? usado.split(/\s+/).length : 0).join(' ');
+      if (!base || /[.!?…]$/.test(base)) t = t.charAt(0).toUpperCase() + t.slice(1);
+      d.pon([base, t].filter(Boolean).join(' ')); puesto = { campo: d.lee(), oido: todo };
+    };
+    v.onerror = async e => {
+      if (v !== r || e.error === 'no-speech' || e.error === 'aborted') return; // una pausa o un corte: sigue en el tramo siguiente
+      const pedido = fin; fin = true; if (pedido) return;
+      if (e.error === 'not-allowed' || e.error === 'audio-capture') { const q = await pideMicro(); if (q) falla(q); else teclado(L`El micrófono funciona, pero el navegador no deja dictar aquí: ${conTeclado}`); }
+      else if (e.error === 'service-not-allowed') teclado(L`El navegador no deja dictar aquí: ${conTeclado}`);
+      else if (e.error === 'network' || e.error === 'language-not-supported') teclado(L`El dictado no responde: ${conTeclado}`);
+    };
+    v.onend = () => {
+      if (v !== r) return; vivo = false; cortos = !algo && Date.now() - desde < 400 ? cortos + 1 : 0;
+      if (fin || oye !== s || d.lee() == null) { acaba(); return; }
+      if (cortos > 3) { acaba(); teclado(L`El dictado no responde: ${conTeclado}`); return; }
+      setTimeout(() => { if (!fin && oye === s) tramo(); }, cortos ? 300 : 0);
+    };
+    try { v.start(); vivo = true; } catch { acaba(); teclado(L`El dictado no arranca: ${conTeclado}`); }
   };
-  r.onend = () => { oye = null; $('.mic')?.classList.remove('on'); };
-  try { r.start(); $('.mic').classList.add('on'); } catch { oye = null; teclado(L`El dictado no arranca: ${conTeclado}`); }
+  tramo(); if (oye === s) { calla(); pinta1(); }
 }
 function anota() {
   const c = actual(), t = $('#nota'), x = t.value.replace(/\s+/g, ' ').trim(); if (!x) { t.focus(); return; }
-  if (oye) { oye.onresult = null; oye.stop(); }
+  if (oye?.id) oye.stop(); else oye?.corta();
   const a = escActual(c), con = document.activeElement === t; c.notas.push({ id: nuevoId(), texto: x, esc: tituloSec(c, V.para) ? V.para : '', en: a?.id || '', t: Date.now() });
   V.borrador = ''; V.edita = ''; const ds = c.escenarios.find(e => grupoDe(c, e)?.l.some(x => x[0] === V.para)); if (ds) V['ab' + ds.id] = 1; if (!guarda()) return;
   pinta(); if (con) $('#nota').focus(); const u = document.querySelector(`[data-n="${c.notas.at(-1).id}"]`); u?.scrollIntoView({ block: 'nearest' });
 }
 function ponNombre(n) {
-  const t = document.activeElement?.id === 'edita' ? $('#edita') : $('#nota'), a = t.selectionStart, b = t.selectionEnd, antes = t.value.slice(0, a), tras = t.value.slice(b);
+  const t = enEdita() && $('#edita') || $('#nota'), a = t.selectionStart, b = t.selectionEnd, antes = t.value.slice(0, a), tras = t.value.slice(b);
   const s = (antes && !/[\s«(¿¡]$/.test(antes) ? ' ' : '') + n + (tras && !/^[\s.,;:»)?!]/.test(tras) ? ' ' : ''); t.setRangeText(s, a, b, 'end'); t.dispatchEvent(new Event('input', { bubbles: true }));
 }
 // Al tocar un nombre no se pierde la selección ni se cierra el teclado
@@ -708,8 +744,8 @@ const HAZ = {
   instala: async () => { const i = instalar; instalar = null; await i.prompt(); pinta(); },
   busca: () => { V.busca = V.busca == null ? '' : null; pinta(); $('#busca')?.focus(); },
   para: d => { if (dlg.open) { dlg.onclose = null; dlg.close(); } V.para = d.p; const t = $('#nota'), con = document.activeElement === t; pinta(); if (con) $('#nota').focus(); },
-  edita: d => { V.edita = d.n; pinta(); const t = $('#edita'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); },
-  finEdita: () => { V.edita = ''; pinta(); },
+  edita: d => { oye?.stop(); V.edita = d.n; V.aNueva = false; pinta(); const t = $('#edita'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); },
+  finEdita: () => { if (oye?.id) oye.stop(); V.edita = ''; pinta(); },
   tacha: (d, c) => { const n = c.notas.find(x => x.id === d.n); n.tachada = !n.tachada; guarda(); pinta(); },
   borraNota: (d, c) => { V.edita = ''; quita(L`Nota borrada.`, () => c.notas = c.notas.filter(n => n.id !== d.n)); },
   mueveNota: (d, c) => { c.notas.find(x => x.id === d.n).esc = ''; V.edita = ''; guarda(); pinta(); aviso(L`Pasada a notas de campaña.`); },
@@ -780,6 +816,8 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { if (e.target.id === 'nota') { e.preventDefault(); anota(); } else if (e.target.id === 'edita') { e.preventDefault(); HAZ.finEdita(); } } });
 document.addEventListener('change', e => { if (e.target.dataset.c === 'camp.dificultad') { if (!dlg.open) pinta(); return; } if (e.target.dataset.c === 'eq') { const c = actual(), d = e.target.dataset, x = c.escenarios.find(x => x.id === d.e); x.eq = { ...x.eq, [d.i]: e.target.value }; guarda(); equipo(c, d.e); return; } if (e.target.dataset.c === 'inv.tarea' || (e.target.dataset.c === 'prop' && e.target.tagName === 'SELECT')) { pinta(); return; } if (e.target.dataset.c !== 'inv.estado') return; const c = actual(); if (+e.target.value && c.jefe === e.target.dataset.i) { c.jefe = ''; guarda(); aviso(L`Era el investigador jefe: elige a otro.`); } pinta(); });
 document.addEventListener('toggle', e => { if (e.target.dataset?.e) V['ab' + e.target.dataset.e] = e.target.open; }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) oye?.stop(); });
+document.addEventListener('focusin', e => { if (e.target.id === 'nota') V.aNueva = true; else if (e.target.id === 'edita') V.aNueva = false; });
 window.addEventListener('hashchange', () => { if (oye) oye.stop(); if (dlg.open) { dlg.onclose = null; dlg.close(); } V.busca = null; V.edita = ''; V.vecino = ''; pinta(); });
 
 let instalar = null;
