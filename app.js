@@ -123,7 +123,7 @@ function quita(t, f) { const antes = JSON.stringify(D); f(); guarda(); pinta(); 
 const marca = c => { const n = c.fan ? '' : c.oficial || aEspanol(c.nombre); return Object.hasOwn(MARCAS, n) ? MARCAS[n] : ''; };
 const urlMarca = k => `--marca:url(iconos-ffg/siluetas/${k}.webp)`;
 // Papel oscuro y pantalla encendida (vista.js), en los dos menús
-const ajustes = () => `<button class="uno" data-a="vista" data-k="oscuro" aria-pressed="${Vista.oscuro}"><span>${L`Papel oscuro`}</span>${Vista.oscuro ? ico('ok') : ''}</button>${Vista.puede ? `<button class="uno" data-a="vista" data-k="despierta" aria-pressed="${Vista.despierta}"><span>${L`Pantalla siempre encendida`} <small>${L`gasta más batería`}</small></span>${Vista.despierta ? ico('ok') : ''}</button>` : ''}`;
+const ajustes = () => `<button class="uno" data-a="vista" data-k="oscuro" aria-pressed="${Vista.oscuro}"><span>${L`Papel oscuro`}</span>${Vista.oscuro ? ico('ok') : ''}</button>${esAndroid || esIOS ? `<button class="uno" data-a="vista" data-k="teclado" aria-pressed="${Vista.teclado}"><span>${L`Dictar con el teclado, sin pitidos`}</span>${Vista.teclado ? ico('ok') : ''}</button>` : ''}${Vista.puede ? `<button class="uno" data-a="vista" data-k="despierta" aria-pressed="${Vista.despierta}"><span>${L`Pantalla siempre encendida`} <small>${L`gasta más batería`}</small></span>${Vista.despierta ? ico('ok') : ''}</button>` : ''}`;
 function pinta() {
   const [id, tab = 'notas', sub, mas] = ruta(), c = actual(); if (id && !c) { location.replace('#/'); return; }
   const m = $('main'), y = m?.dataset.r === location.hash ? m.scrollTop : 0;
@@ -552,6 +552,7 @@ async function dicta({ k = 'nota' } = {}) { // k: dónde va lo dictado
   if (oye?.acabando) oye.corta(); else if (oye) { oye.stop(); return; } if (pidiendo) return;
   const d = dondeVa(k), teclado = m => { aviso(m); d.foco(); }, conTeclado = `${TECLADO}.`;
   const falla = q => d.suelta ? teclado(L`No puedo usar el micrófono: ${conTeclado}`) : ayudaMicro(q); // sin cerrar la ventana a medio rellenar
+  if (Vista.teclado && (esAndroid || esIOS)) { document.activeElement?.blur(); d.foco(); const q = document.activeElement; if (q?.matches('input, textarea')) q.setSelectionRange(q.value.length, q.value.length); return; } // enfocar de nuevo lo que ya lo estaba no abre el teclado
   if (!Voz) { teclado(L`Este navegador no sabe dictar: ${conTeclado}`); return; }
   if (!navigator.onLine) { teclado(L`Sin conexión: ${conTeclado}`); return; }
   if (permiso !== 'granted') { pidiendo = true; const q = await pideMicro(); pidiendo = false; if (q) { falla(q); return; } }
@@ -594,8 +595,9 @@ async function dicta({ k = 'nota' } = {}) { // k: dónde va lo dictado
 }
 function anota() {
   const c = actual(), t = $('#nota'), x = t.value.replace(/\s+/g, ' ').trim(); if (!x) { t.focus(); return; }
+  const con = document.activeElement === t && !esAndroid && !esIOS; t.blur(); // con teclado de verdad se sigue escribiendo; en el móvil, el de pantalla se cierra
   if (oye?.id) oye.stop(); else oye?.corta();
-  const a = escActual(c), con = document.activeElement === t; c.notas.push({ id: nuevoId(), texto: x, esc: tituloSec(c, V.para) ? V.para : '', en: a?.id || '', t: Date.now() });
+  const a = escActual(c); c.notas.push({ id: nuevoId(), texto: x, esc: tituloSec(c, V.para) ? V.para : '', en: a?.id || '', t: Date.now() });
   V.borrador = ''; V.edita = ''; const ds = c.escenarios.find(e => grupoDe(c, e)?.l.some(x => x[0] === V.para)); if (ds) V['ab' + ds.id] = 1; if (!guarda()) return;
   pinta(); if (con) $('#nota').focus(); const u = document.querySelector(`[data-n="${c.notas.at(-1).id}"]`); u?.scrollIntoView({ block: 'nearest' });
 }
@@ -738,7 +740,7 @@ const HAZ = {
   cont: (d, c) => { c.cont = { ...c.cont, [d.k]: num(cuenta(c, d.k) + +d.d) }; guarda(); pinta(); },
   llenaBolsa: (d, c) => { c.bolsa = iniciales(c.oficial, c.dificultad)[d.k].fichas; guarda(); pinta(); },
   suelto: d => crea(aIdioma(d.k), [aIdioma(d.k)], d.k),
-  vista: async (d, c) => { const va = await Vista.cambia(d.k); pinta(); const y = dlg.scrollTop; c ? menu(c) : HAZ.menuInicio(); dlg.scrollTop = y; if (!va) aviso(L`El móvil no deja mantener la pantalla encendida ahora. Mira si está puesto el ahorro de batería.`); },
+  vista: async (d, c) => { const va = await Vista.cambia(d.k); pinta(); const y = dlg.scrollTop; c ? menu(c) : HAZ.menuInicio(); dlg.scrollTop = y; if (d.k === 'teclado') { if (Vista.teclado) aviso(L`Ahora el botón del micrófono abre el teclado. Toca allí su micrófono para dictar: la aplicación no puede pulsarlo por ti.`); } else if (!va) aviso(L`El móvil no deja mantener la pantalla encendida ahora. Mira si está puesto el ahorro de batería.`); },
   menuInicio: () => ventana(`<h2>${L`Registro de campaña`}</h2><div class="lista"><button data-a="guardar"${D.campanas.length ? '' : ' disabled'}>${L`Guardar una copia de todo`}</button><button data-a="abre">${L`Abrir una copia o los iconos`}</button><button data-a="compruebaMicro">${L`Comprobar el micrófono`}</button>${ajustes()}</div><p class="suave">${L`Todo está solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.`}</p><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`),
   menu: (d, c) => menu(c), nombres: (d, c) => nombres(c),
   guardar: (d, c) => guardar(c), copia: (d, c) => { baja(contenidoCopia(c), `${nombreCopia(c)}.json`); copiada(c); }, envia: (d, c) => envia(c),
@@ -748,7 +750,7 @@ const HAZ = {
   busca: () => { V.busca = V.busca == null ? '' : null; pinta(); $('#busca')?.focus(); },
   para: d => { if (dlg.open) { dlg.onclose = null; dlg.close(); } V.para = d.p; const t = $('#nota'), con = document.activeElement === t; pinta(); if (con) $('#nota').focus(); },
   edita: d => { oye?.stop(); V.edita = d.n; V.aNueva = false; pinta(); const t = $('#edita'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); },
-  finEdita: () => { if (oye?.id) oye.stop(); V.edita = ''; pinta(); },
+  finEdita: () => { if (oye?.id) oye.stop(); $('#edita')?.blur(); V.edita = ''; pinta(); },
   tacha: (d, c) => { const n = c.notas.find(x => x.id === d.n); n.tachada = !n.tachada; guarda(); pinta(); },
   borraNota: (d, c) => { V.edita = ''; quita(L`Nota borrada.`, () => c.notas = c.notas.filter(n => n.id !== d.n)); },
   mueveNota: (d, c) => { c.notas.find(x => x.id === d.n).esc = ''; V.edita = ''; guarda(); pinta(); aviso(L`Pasada a notas de campaña.`); },
