@@ -26,7 +26,7 @@ Todo se guarda en tu navegador y no se envía a ningún sitio. Guarda una copia 
 
 ## Archivos
 
-Es una página sin dependencias ni pasos de construcción: `index.html` (página y estilos), `app.js` (el programa), `ayuda.html` (la ayuda, en los tres idiomas), `bolsa.html` y `bolsa.js` (la bolsa del caos para jugar), `bolsas.js` (sus diseños), `sonidos.js` (sus sonidos), `cuentas.js` (la probabilidad de superar una prueba), `idiomas.js` (textos en inglés y valenciano), `campanas.js` (campañas y escenarios), `valores.js` (valor de los símbolos en cada escenario) y `sw.js` (uso sin conexión). Para probarla en tu ordenador, abre un servidor en la carpeta: `python -m http.server`.
+Es una página sin dependencias ni pasos de construcción: `index.html` (página y estilos), `app.js` (el programa), `ayuda.html` (la ayuda, en los tres idiomas), `bolsa.html` y `bolsa.js` (la bolsa del caos para jugar), `bolsas.js` (sus diseños; los de cuero abiertos son imágenes de un modelo 3D propio, en `bolsas/`), `sonidos.js` (sus sonidos), `cuentas.js` (la probabilidad de superar una prueba), `idiomas.js` (textos en inglés y valenciano), `campanas.js` (campañas y escenarios), `valores.js` (valor de los símbolos en cada escenario) y `sw.js` (uso sin conexión). Para probarla en tu ordenador, abre un servidor en la carpeta: `python -m http.server`.
 
 ## Licencias
 
