@@ -100,6 +100,12 @@ dialog ol{margin:0 0 12px;padding-left:1.3em} dialog li{margin:5px 0}
 .paso{display:flex;align-items:center;gap:4px} .paso b{min-width:2.1em;text-align:center;font-size:1.35rem;font-variant-numeric:lining-nums tabular-nums} .paso button{width:48px;padding:0;font-size:1.4rem;line-height:1}
 .boton{display:grid;place-items:center;min-height:56px;margin:0 0 14px;padding:6px 16px;border:1px solid #8a744a;border-radius:9px;color:inherit;text-decoration:none;text-align:center} .mini+.boton{margin:12px 0 0;min-height:46px;background:#f3ebd5}
 .bolsa{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.pests{scroll-padding-right:46px;display:flex;align-items:flex-end;gap:3px;margin:0 0 -1px;overflow-x:auto;scrollbar-width:none} .pests::-webkit-scrollbar{display:none}
+.pests button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:5px;min-height:46px;max-width:170px;padding:4px 7px;border:1px solid #8a744a;border-bottom:0;border-radius:10px 10px 0 0;background:linear-gradient(#f3ebd5cc,#f3ebd5cc) var(--clase);color:var(--tinta);font-size:18px;line-height:1.1}
+.pests i{font:normal 20px/1 Simbolos;color:var(--clase)} .pests span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pests b{font-size:16px}
+.pests .on{min-height:54px;background:var(--clase);color:#fff6df;font-weight:700} .pests .on i{color:inherit} .pests .fuera span{text-decoration:line-through} .pests .otra{flex:0 0 42px;position:sticky;right:0;background:#e6d9b8;border-style:dashed;font-size:26px;padding:0}
+.pests+.inv{margin-top:0} .banda{border-radius:0}
+.sug:empty{display:none} .sug{margin:-6px 0 14px} .sug button{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 5px;padding:6px 12px;text-align:left;border-left:8px solid var(--clase)} .sug i{font:normal 22px/1 Simbolos} .sug span{flex:1;min-width:0;overflow-wrap:anywhere} .sug small{opacity:.8}
 .ficha{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border:1px solid #8a744a;background:#f3ebd5}
 .ficha.cero{opacity:.62} .disco{width:64px;height:64px;display:block}
 /* aviso */
@@ -188,6 +194,7 @@ html,body{height:auto;background:#fff;color:var(--tinta);color-scheme:light}
 <script src="conjuntos.js"></script>
 <script src="planos.js"></script>
 <script src="mesa.js"></script>
+<script src="investigadores.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

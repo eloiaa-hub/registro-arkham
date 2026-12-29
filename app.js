@@ -288,9 +288,24 @@ function experiencia(c, i) {
     <div class="fila xpb"><button data-a="gasto" data-i="${i.id}">${L`Apuntar un gasto`}</button><button data-a="extra" data-i="${i.id}">${L`Extra o pérdida`}</button></div>
     ${h.length ? `<details class="hist" data-e="h${i.id}"${V['abh' + i.id] ? ' open' : ''}><summary><h3>${L`Historial`}</h3></summary>${h.map(g => `<h4>${esc(nombreCorto(g.e))}</h4><ul>${g.l.map(m => `<li><button data-a="movim" data-i="${i.id}" data-m="${m.id}"><span>${esc(queEs(m))}</span><b>${signo(m.n)}</b></button></li>`).join('')}</ul><p class="suave">${L`Quedan ${saldo(g.queda)}`}</p>`).join('')}</details>` : ''}`;
 }
+// Nombre de pila para la pestaña: sin tratamientos ni comillas; si se repite, con la inicial de lo que sigue
+const TRATOS = /^(dra?|doctora?|padre|father|hermana|sister|sor|sra?|mrs?|miss)\.?$/i;
+function depila(c, i) {
+  const trozos = n => { const l = n.replace(/["“”«»]/g, '').trim().split(/\s+/); return l.length > 1 && TRATOS.test(l[0]) ? l.slice(1) : l; }, [n, ...mas] = trozos(i.nombre);
+  return mas.length && c.investigadores.some(x => x !== i && trozos(x.nombre)[0] === n) ? `${n} ${mas.at(-1)[0]}.` : n;
+}
+const elegido = c => c.investigadores.find(i => i.id === V.inv) || c.investigadores[0];
+const pestanas = c => `<div class="pests" role="group" aria-label="${L`Investigadores`}">${c.investigadores.map(i => { const k = CLASES[i.clase], on = i === elegido(c); return `<button data-a="verInv" data-i="${i.id}" class="${on ? 'on' : ''}${i.estado ? ' fuera' : ''}" style="--clase:${k?.[2] || '#4a3f31'}" aria-pressed="${on}" aria-label="${esc([i.nombre, k?.[0], c.jefe === i.id ? L`Investigador jefe` : '', i.estado ? ESTADOS[i.estado] : ''].filter(Boolean).join(', '))}">${k ? `<i>${k[1]}</i>` : ''}<span>${esc(depila(c, i))}</span>${c.jefe === i.id ? '<b>★</b>' : ''}</button>`; }).join('')}<button class="otra" data-a="masInv" aria-label="${L`Añadir un investigador`}" title="${L`Añadir un investigador`}">+</button></div>`;
+// Sugerencias al escribir el nombre: vale el español o el inglés, el principio de cualquiera de sus palabras y sin tildes
+const llano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), enSuIdioma = ([es, , en]) => IDIOMA === 'en' && en || es;
+const parecidos = t => { const q = llano(t); return q ? INVESTIGADORES.filter(([es, , en]) => [es, en || ''].some(n => ` ${llano(n)}`.includes(` ${q}`))).sort((a, b) => llano(enSuIdioma(b)).startsWith(q) - llano(enSuIdioma(a)).startsWith(q)) : []; }; // primero los que empiezan así
+const iguales = t => INVESTIGADORES.filter(([es, , en]) => [es, en || ''].some(n => n && llano(n) === llano(t)));
+const sugeridos = (t, i) => { const l = parecidos(t); return l.length === 1 && i && enSuIdioma(l[0]) === i.nombre && l[0][1] === i.clase ? '' : l.slice(0, 5).map(x => `<button type="button" data-a="ponInv" data-k="${INVESTIGADORES.indexOf(x)}"${i ? ` data-i="${i.id}"` : ''} style="--clase:${CLASES[x[1]][2]}"><i>${CLASES[x[1]][1]}</i><span>${esc(enSuIdioma(x))}</span><small>${CLASES[x[1]][0]}</small></button>`).join(''); };
+function nuevoInv(c, nombre, clase) { const i = { ...investigador(nombre), clase }; c.investigadores.push(i); V.inv = i.id; dlg.close(); guarda(); pinta(); $('main').scrollTop = 0; $('.pests .on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
 function investigadores(c) {
-  return `${c.investigadores.map(i => `<section class="inv${i.estado ? ' fuera' : ''}"${CLASES[i.clase] ? ` style="--clase:${CLASES[i.clase][2]}"` : ''}>
-    ${CLASES[i.clase] || c.jefe === i.id ? `<div class="banda">${CLASES[i.clase] ? `<i>${CLASES[i.clase][1]}</i>${CLASES[i.clase][0]}` : ''}${c.jefe === i.id ? `<b>★ ${L`Investigador jefe`}</b>` : ''}</div>` : ''}<label>${L`Investigador`}<input data-c="inv.nombre" data-i="${i.id}" value="${esc(i.nombre)}" autocapitalize="words"></label>
+  if (!c.investigadores.length) return `<p>${L`Añade a quien juega: su experiencia, sus traumas y su mazo.`}</p><button class="prim" data-a="masInv" style="width:100%">${L`Añadir un investigador`}</button>`;
+  return `${pestanas(c)}${[elegido(c)].map(i => `<section class="inv${i.estado ? ' fuera' : ''}"${CLASES[i.clase] ? ` style="--clase:${CLASES[i.clase][2]}"` : ''}>
+    <div class="banda">${CLASES[i.clase] ? `<i>${CLASES[i.clase][1]}</i>${CLASES[i.clase][0]}` : L`Sin clase`}${c.jefe === i.id ? `<b>★ ${L`Investigador jefe`}</b>` : ''}</div><label>${L`Investigador`}<input data-c="inv.nombre" data-i="${i.id}" value="${esc(i.nombre)}" autocapitalize="words" autocomplete="off"></label><div class="sug" id="sug"></div>
     <div class="clases" role="group" aria-label="${L`Clase`}">${Object.entries(CLASES).map(([k, [t, g, col]]) => `<button data-a="clase" data-k="${k}" data-i="${i.id}" style="--clase:${col}" aria-pressed="${i.clase === k}" aria-label="${t}" title="${t}"><i>${g}</i></button>`).join('')}</div>
     ${i.estado ? '' : `<button data-a="jefe" data-i="${i.id}" aria-pressed="${c.jefe === i.id}" style="width:100%;margin-bottom:12px">${c.jefe === i.id ? L`Quitar como investigador jefe` : L`Hacer investigador jefe`}</button>`}
     <div class="fila" style="flex-wrap:nowrap"><label style="flex:1">${L`Jugador`}<input data-c="inv.jugador" data-i="${i.id}" value="${esc(i.jugador)}" autocapitalize="words"></label><label style="flex:1">${L`Estado`}<select data-c="inv.estado" data-i="${i.id}">${ESTADOS.map((t, k) => `<option value="${k}"${k === i.estado ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
@@ -299,8 +314,7 @@ function investigadores(c) {
     ${tarea(c, i)}${suministros(c, i)}${cartas(c, i)}
     ${i.historia || V['his' + i.id] ? `<label>${L`Apoyos y debilidades apuntados antes`}<textarea data-c="inv.historia" data-i="${i.id}" rows="1">${esc(i.historia)}</textarea></label>` : ''}
     <label>${L`Mazo`}<textarea data-c="inv.mazo" data-i="${i.id}" rows="1" placeholder="${L`Enlace o cartas mejoradas`}">${esc(i.mazo)}</textarea></label>
-    <button data-a="borraInv" data-i="${i.id}">${L`Borrar`}</button></section>`).join('') || `<p>${L`Añade a quien juega: su experiencia, sus traumas y su mazo.`}</p>`}
-    <button class="prim" data-a="masInv" style="width:100%">${L`Añadir un investigador`}</button>`;
+    <button data-a="borraInv" data-i="${i.id}">${L`Borrar`}</button></section>`).join('')}`;
 }
 const disco = ([t, f]) => `<img class="disco" src="fichas/${f}.webp" alt="${L(t)}">`, conNombre = f => /[a-z]/i.test(f[0]); // las de número no necesitan el nombre debajo
 const sacar = (c, x = 'prim') => `<a class="boton ${x}" href="bolsa.html#${c.id}">${L`Sacar fichas`}</a>`; // bolsa.html, la bolsa para jugar
@@ -630,7 +644,12 @@ const HAZ = {
   borraCarta: (d, c) => { dlg.close(); const i = c.investigadores.find(x => x.id === d.i); quita(L`Carta borrada.`, () => i.cartas = i.cartas.filter(x => x.id !== d.m)); },
   clase: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); i.clase = i.clase === d.k ? '' : d.k; guarda(); pinta(); },
   jefe: (d, c) => { c.jefe = c.jefe === d.i ? '' : d.i; guarda(); pinta(); },
-  masInv: (d, c) => pide(L`Añadir un investigador`, L`Nombre`, v => { c.investigadores.push(investigador(v)); guarda(); pinta(); }),
+  verInv: d => { V.inv = d.i; const x = $('.pests').scrollLeft; pinta(); $('main').scrollTop = 0; $('.pests').scrollLeft = x; $('.pests .on').scrollIntoView({ inline: 'nearest', block: 'nearest' }); },
+  masInv: (d, c) => {
+    ventana(`<form method="dialog" id="fp"><h2>${L`Añadir un investigador`}</h2><label>${L`Nombre`}<input id="ninv" required autocapitalize="words" autocomplete="off"></label><div class="sug"></div><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Añadir`}</button></div></form>`);
+    $('#fp').onsubmit = e => { e.preventDefault(); const v = $('#ninv').value.trim(), l = iguales(v); if (v) nuevoInv(c, l.length ? enSuIdioma(l[0]) : v, l.length === 1 ? l[0][1] : ''); };
+  },
+  ponInv: (d, c) => { const x = INVESTIGADORES[d.k], i = c.investigadores.find(i => i.id === d.i); if (!i) { nuevoInv(c, enSuIdioma(x), x[1]); return; } i.nombre = enSuIdioma(x); i.clase = x[1]; guarda(); pinta(); },
   borraInv: (d, c) => { const i = c.investigadores.find(x => x.id === d.i); quita(L`${i.nombre} ya no está.`, () => { c.investigadores = c.investigadores.filter(x => x !== i); if (c.jefe === i.id) c.jefe = ''; }); },
   ficha: (d, c) => { c.bolsa[d.k] = num((c.bolsa[d.k] || 0) + +d.d); if (!c.bolsa[d.k]) delete c.bolsa[d.k]; guarda(); pinta(); },
 };
@@ -642,10 +661,11 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target, c = actual();
   if (t.id === 'nota') V.borrador = t.value; else if (t.id === 'busca') { V.busca = t.value; $('#hallado').innerHTML = hallado(c); }
+  else if (t.id === 'ninv') dlg.querySelector('.sug').innerHTML = sugeridos(t.value);
   else if (t.id === 'edita') { const v = t.value.replace(/\s*\n\s*/g, ' ').trim(); if (v) { c.notas.find(n => n.id === t.dataset.n).texto = v; guarda(); } }
   else if (t.dataset.c === 'signo') escribeSigno(c, t.dataset.i, t.value);
   else if (t.dataset.c === 'prop') escribeProp(c, t);
-  else if (t.dataset.c && t.dataset.c !== 'eq') { const [q, k] = t.dataset.c.split('.'), o = q === 'camp' ? c : (q === 'esc' ? c.escenarios : c.investigadores).find(x => x.id === t.dataset.i); if (k === 'nombre' && !t.value.trim()) return; if (k === 'dificultad') cambiaDificultad(c, +t.value); else o[k] = t.tagName === 'SELECT' && k !== 'estadoEsc' ? +t.value : t.value; if (k === 'estado') o.estadoEsc = +t.value ? o.estadoEsc || escActual(c)?.id || ultimoJugado(c) : ''; guarda(); }
+  else if (t.dataset.c && t.dataset.c !== 'eq') { const [q, k] = t.dataset.c.split('.'), o = q === 'camp' ? c : (q === 'esc' ? c.escenarios : c.investigadores).find(x => x.id === t.dataset.i); if (k === 'nombre' && !t.value.trim()) return; if (k === 'dificultad') cambiaDificultad(c, +t.value); else o[k] = t.tagName === 'SELECT' && k !== 'estadoEsc' ? +t.value : t.value; if (q === 'inv' && k === 'nombre') { $('#sug').innerHTML = sugeridos(t.value, o); $('.pests').outerHTML = pestanas(c); } if (k === 'estado') o.estadoEsc = +t.value ? o.estadoEsc || escActual(c)?.id || ultimoJugado(c) : ''; guarda(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { if (e.target.id === 'nota') { e.preventDefault(); anota(); } else if (e.target.id === 'edita') { e.preventDefault(); HAZ.finEdita(); } } });
 document.addEventListener('change', e => { if (e.target.dataset.c === 'eq') { const c = actual(), d = e.target.dataset, x = c.escenarios.find(x => x.id === d.e); x.eq = { ...x.eq, [d.i]: e.target.value }; guarda(); equipo(c, d.e); return; } if (e.target.dataset.c === 'inv.tarea' || (e.target.dataset.c === 'prop' && e.target.tagName === 'SELECT')) { pinta(); return; } if (e.target.dataset.c !== 'inv.estado') return; const c = actual(); if (+e.target.value && c.jefe === e.target.dataset.i) { c.jefe = ''; guarda(); aviso(L`Era el investigador jefe: elige a otro.`); } pinta(); });
