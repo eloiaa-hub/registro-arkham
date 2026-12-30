@@ -16,6 +16,8 @@ const CAMPANAS = [
   { cap: 2, n: 'Vástagos de la sangre', e: '~Prólogo|I: Río de sangre|II: New Horizons|~Interludio: Amigos en las bajas esferas|III: Dinero de sangre|~Epílogo' },
 ];
 const SUELTOS = ['La maldición del Rougarou', 'Carnevale de horrores', 'Guardianes del abismo', 'Asesinato en el Hotel Excelsior', 'Los laberintos de la demencia', 'La masa que lo devoraba todo', 'La guerra de los dioses exteriores', 'Barkham Horror: La intromisión de Miaulathotep', 'Maquinaciones por el tiempo', 'Fortuna e insensatez', 'La gala del ecuador del invierno', 'Rodaje letal', 'Rastros a ninguna parte'];
+// Escenarios sueltos del capítulo 2; los demás son del 1
+const SUELTOS2 = ['Rastros a ninguna parte'];
 // Interludio de un escenario suelto, en español y en inglés: se añade detrás de él
 const INTERLUDIOS = { 'Rastros a ninguna parte': ['~Interludio: El Culpable', '~Interlude: The Culprit'] };
 // Cajas «Regreso a…»: la misma campaña, con cada escenario en su versión nueva
