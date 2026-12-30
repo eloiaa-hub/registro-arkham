@@ -17,7 +17,7 @@ if (window.NOMBRES_EN) {
   const pon = (es, en) => { es = es.replace(/^~/, ''); en = en.replace(/^~/, ''); EN.set(es, en); ES.set(en, es); }, regreso = (x, t) => x[0] === '~' ? x : x.replace(/^([^:]+: )?/, `$1${t} `);
   NOMBRES_EN.campanas.forEach((c, i) => { const es = CAMPANAS[i], a = es.e.split('|'), b = c.e.split('|'); pon(es.n, c.n); pon(`Regreso a ${es.n}`, `Return to ${c.n}`); a.forEach((x, k) => { pon(x, b[k]); pon(regreso(x, 'Regreso a'), regreso(b[k], 'Return to')); }); });
   NOMBRES_EN.partes.forEach(([es, en]) => pon(es, en));
-  const b = NOMBRES_EN.sueltos.split('|'); SUELTOS.forEach((x, i) => pon(x, b[i]));
+  const b = NOMBRES_EN.sueltos.split('|'); SUELTOS.forEach((x, i) => pon(x, b[i])); Object.values(INTERLUDIOS).forEach(x => pon(...x));
 }
 const aIngles = n => EN.get(n) || n, aEspanol = n => ES.get(n) || n, aIdioma = n => IDIOMA === 'en' ? aIngles(n) : n;
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -59,6 +59,7 @@ const escActual = c => c.escenarios.find(e => e.id === c.ahora) || c.escenarios.
 const nombreCorto = e => e.nombre.replace(/^((Interlud(?:io|e) )?[IVX\d]+(-[AB])?): /, '');
 const clave = t => nombreCorto({ nombre: t }).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const icono = e => { const k = clave(aEspanol(e.nombre)), u = ICONOS[k] || ICONOS[k.replace(/^regreso a /, '')] || iconoMesa(conjuntoDe(e)); return u ? `<img class="simbolo" src="${esc(u)}" alt="">` : ''; };
+const conInterludio = n => { const x = INTERLUDIOS[aEspanol(n)]; return x ? [n, IDIOMA === 'en' ? x[1] : x[0]] : [n]; }; // un escenario suelto y, si lo tiene, su interludio
 const deLinea = l => ({ id: nuevoId(), nombre: l.replace(/^~\s*/, ''), int: l[0] === '~' });
 const esDe = (c, r) => typeof r === 'function' ? r(c) : r.test(c.oficial || aEspanol(c.nombre));
 // Secciones propias del registro de algunas campañas: notas con la clave de la sección en lugar del escenario. Con esc, van dentro de ese escenario
@@ -403,7 +404,7 @@ function anadeEsc(c, t = '') {
   ventana(`<form method="dialog" id="fesc"><h2>${L`Añadir un escenario`}</h2><label>${L`Nombre`}<input id="pval" required autocapitalize="sentences" autocomplete="off" value="${esc(t)}"></label><div class="sug">${sugeridosEsc(t)}</div><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Añadir`}</button></div></form>`);
   $('#fesc').onsubmit = e => { e.preventDefault(); const v = $('#pval').value.trim(), f = D.escFan.find(f => llano(f.nombre) === llano(v)); if (v) ponEsc(c, f ? f.nombre : v, !!f); };
 }
-function ponEsc(c, nombre, fan) { const e = deLinea(nombre); if (fan) e.fan = true; if (c) { c.escenarios.push(e); dlg.close(); guarda(); pinta(); } else crea(nombre, [nombre], '', 1, {}, { fan: true }); }
+function ponEsc(c, nombre, fan) { const e = deLinea(nombre); if (fan) e.fan = true; if (c) { c.escenarios.push(e, ...(fan ? [] : conInterludio(nombre).slice(1).map(deLinea))); dlg.close(); guarda(); pinta(); } else crea(nombre, [nombre], '', 1, {}, { fan: true }); }
 function escFanmade(c, f, nombre = '') { // sin campaña (c), se crea una con solo ese escenario
   const volver = n => c ? anadeEsc(c, n) : listaSueltos();
   ventana(`<form method="dialog" id="fefan"><h2>${f ? L`Corregir el fanmade` : L`Escenario fanmade`}</h2><label>${L`Nombre`}<input id="enom" required maxlength="120" autocapitalize="sentences" autocomplete="off" value="${esc(f ? f.nombre : nombre)}"></label>
@@ -694,7 +695,7 @@ const HAZ = {
   nueva: nuevaCampana, cierra: () => dlg.close(), abre: () => { if (dlg.open) dlg.close(); abre(); }, mic: dicta, compruebaMicro, anota,
   regresos: () => ventana(`<h2>${L`Regreso a…`}</h2><p class="suave">${L`Las mismas campañas con las cajas «Regreso a».`}</p><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? `<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>` : '').join('')}</div><div class="fila"><button data-a="nueva">${L`Volver`}</button></div>`),
   crea: d => { if (d.k === 'p') propia(); else if (d.k === 's') listaSueltos(); else eligeDificultad(+d.k); },
-  creaCon: d => { const c = CAMPANAS[d.k] || { n: d.k, e: d.k }; crea(aIdioma(c.n), c.e.split('|').map(l => l[0] === '~' ? '~' + aIdioma(l.slice(1)) : aIdioma(l)), c.n, +d.d, iniciales(c.n, +d.d)[d.p].fichas); },
+  creaCon: d => { const c = CAMPANAS[d.k] || { n: d.k, e: [d.k, INTERLUDIOS[d.k]?.[0]].filter(Boolean).join('|') }; crea(aIdioma(c.n), c.e.split('|').map(l => l[0] === '~' ? '~' + aIdioma(l.slice(1)) : aIdioma(l)), c.n, +d.d, iniciales(c.n, +d.d)[d.p].fichas); },
   compras: (d, c) => compras(c, c.investigadores.find(x => x.id === d.i), +d.k),
   puntosSum: (d, c) => { const i = c.investigadores.find(x => x.id === d.i), s = i.sum = structuredClone(sumDe(i)); if (puntos(c, i, +d.k) + +d.d >= 0) s.pt[d.k] += +d.d; guarda(); compras(c, i, +d.k); },
   compraSum: (d, c) => { const i = c.investigadores.find(x => x.id === d.i), s = i.sum = structuredClone(sumDe(i)), v = V.compra; s.c[v][d.k] = num((s.c[v][d.k] || 0) + +d.d); if (!comprado(i, d.k)) delete s.aj[d.k]; guarda(); compras(c, i, v); },
