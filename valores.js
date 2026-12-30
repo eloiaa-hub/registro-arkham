@@ -333,6 +333,9 @@ const VALORES = [
   ['Rodaje letal', 'Film Fatale', [
     { craneo: { x: 1, t: 'X: el número del plan en curso más 1.' }, sectario: { v: -3, x: 1, t: '−3, o −5 si hay un enemigo Monstruo en tu Lugar.' }, tablilla: { v: -3, t: 'Si hay un enemigo Saturniano en tu Lugar, saca otra ficha.' }, primigenio: { v: -3 } },
     { craneo: { x: 1, t: 'X: el número del plan en curso más 2.' }, sectario: { v: -4, x: 1, t: '−4, o −6 si hay un enemigo Monstruo en tu Lugar.' }, tablilla: { v: -4, t: 'Si hay un enemigo Saturniano en tu Lugar, saca otra ficha.' }, primigenio: { v: -4 } }]],
+  ['Rastros a ninguna parte', 'Traces to Nowhere', [
+    { craneo: { v: -2, t: 'Si fallas y hay un enemigo Monstruo en tu Lugar, te ataca.' }, sectario: { v: -1, t: 'Si hay un enemigo Sindicato en tu Lugar, saca otra ficha.' }, tablilla: { v: -2, x: 1, t: '−2, o −4 si estás en un Lugar Sobrenatural.' }, primigenio: { v: -4, t: 'Si fallas, 1 horror a un Apoyo Testigo en juego.' } },
+    { craneo: { v: -3, t: 'Al terminar la prueba, si hay un enemigo Monstruo en tu Lugar, te ataca.' }, sectario: { v: -2, t: 'Si hay un enemigo Sindicato en tu Lugar, saca otra ficha.' }, tablilla: { v: -3, x: 1, t: '−3, o −5 si estás en un Lugar Sobrenatural.' }, primigenio: { v: -5, t: 'Si fallas, algo abduce un Apoyo Aliado o Testigo.' } }]],
   ['Barkham Horror: La intromisión de Miaulathotep', 'Barkham Horror: The Meddling of Meowlathotep', [
     { craneo: { x: 1, t: 'X: la mitad de los Meowsk en juego, en la zona de victoria y vinculados a Miaulathotep, hacia arriba.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -5 } },
     { craneo: { x: 1, t: 'X: Meowsk en juego, en la zona de victoria y vinculados a Miaulathotep.' }, sectario: { v: -2 }, tablilla: { v: -2 }, primigenio: { v: -7 } }]],
