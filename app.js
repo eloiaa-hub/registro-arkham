@@ -292,7 +292,7 @@ function cartas(c, i) {
 }
 // Salud y cordura impresas en su carta: las que se hayan puesto a mano (i.salud, i.cordura) o las de la lista, según el capítulo de la campaña
 const versiones = i => { const l = iguales(i.nombre); return (l.find(x => x[1] === i.clase) || l[0])?.[3] || []; };
-function saludDe(c, i) { const l = versiones(i), v = l.find(x => x[2] === (CAMPANAS.find(x => x.n === c.oficial)?.cap || 1)) || l[0] || []; return { salud: i.salud ?? v[0], cordura: i.cordura ?? v[1] }; }
+function saludDe(c, i) { const l = versiones(i), v = l.find(x => x[2] === capituloDe(c.oficial)) || l[0] || []; return { salud: i.salud ?? v[0], cordura: i.cordura ?? v[1] }; }
 function aguante(c, i) {
   const s = saludDe(c, i);
   return `<div class="aguante">${[['fisico', 'salud', L`Salud`, L`Trauma físico`], ['mental', 'cordura', L`Cordura`, L`Trauma mental`]].map(([k, v, t, tr]) => `<div class="${v}"><button class="org" data-a="salud" data-i="${i.id}" aria-label="${t}: ${s[v] ?? L`sin poner`}" title="${t}"><b>${s[v] ?? '?'}</b></button><span class="flechas"><button data-a="inv" data-k="${k}" data-i="${i.id}" data-d="1" aria-label="${L`Sumar 1 a ${tr}`}">▲</button><button data-a="inv" data-k="${k}" data-i="${i.id}" data-d="-1" aria-label="${L`Quitar 1 de ${tr}`}"${i[k] ? '' : ' disabled'}>▼</button></span><p class="calaveras" role="img" aria-label="${tr}: ${i[k]}">${'<i>n</i>'.repeat(Math.min(i[k], 20)) || `<small>${L`Sin traumas`}</small>`}</p></div>`).join('')}</div>`;
@@ -394,11 +394,12 @@ function nuevaCampana() {
 const filasFan = (k, l = D[k]) => l.map(f => `<div class="mio"><button type="button" data-a="usaFan" data-k="${k}" data-f="${f.id}">${esc(f.nombre)}<small>Fanmade</small></button>${boton('editaFan', 'lapiz', L`Corregir a ${esc(f.nombre)}`, `type="button" data-k="${k}" data-f="${f.id}"`)}</div>`).join('');
 const guardaFan = (k, o, f) => { const y = f && D[k].find(y => y.id === f.id) || D[k].find(y => (llano(y.nombre) || y.nombre) === (llano(o.nombre) || o.nombre)); if (y) Object.assign(y, o); else D[k].push({ id: nuevoId(), ...o }); };
 const borraFan = (k, f) => { dlg.close(); quita(L`${f.nombre} ya no sale en las sugerencias.`, () => { D[k] = D[k].filter(y => y.id !== f.id); }); };
-const listaSueltos = () => ventana(`<h2>${L`Un escenario suelto`}</h2><div class="lista">${SUELTOS.map(n => `<button data-a="suelto" data-k="${esc(n)}">${esc(aIdioma(n))}</button>`).join('')}<h3>Fanmade</h3>${filasFan('escFan')}<button data-a="nuevoEscFan" class="prim">${L`Escenario fanmade…`}</button></div><div class="fila"><button data-a="nueva">${L`Volver`}</button></div>`);
+const capituloDe = n => SUELTOS2.includes(n) ? 2 : CAMPANAS.find(x => x.n === n)?.cap || 1, etiquetaCap = n => `<small class="cap">${L`Cap. ${capituloDe(n)}`}</small>`;
+const listaSueltos = () => ventana(`<h2>${L`Un escenario suelto`}</h2><div class="lista">${SUELTOS.map(n => `<button data-a="suelto" data-k="${esc(n)}" class="concap"><span>${esc(aIdioma(n))}</span>${etiquetaCap(n)}</button>`).join('')}<h3>Fanmade</h3>${filasFan('escFan')}<button data-a="nuevoEscFan" class="prim">${L`Escenario fanmade…`}</button></div><div class="fila"><button data-a="nueva">${L`Volver`}</button></div>`);
 // Añadir un escenario a una campaña: se sugieren los guardados y los independientes
 function sugeridosEsc(t) {
   const q = llano(t), va = n => !q || ` ${llano(n)}`.includes(` ${q}`), f = D.escFan.filter(f => va(f.nombre)).slice(0, 5), o = q ? SUELTOS.filter(n => va(aIdioma(n))).slice(0, 5 - f.length) : [];
-  return `${filasFan('escFan', f)}${o.map(n => `<div><button type="button" data-a="ponEsc" data-k="${esc(aIdioma(n))}"><span>${esc(aIdioma(n))}</span></button></div>`).join('')}<div><button type="button" class="fan" data-a="nuevoEscFan"><span>${q && !f.length && !o.length ? L`Crear «${esc(t.trim())}» como fanmade` : L`Escenario fanmade…`}</span></button></div>`;
+  return `${filasFan('escFan', f)}${o.map(n => `<div><button type="button" data-a="ponEsc" data-k="${esc(aIdioma(n))}"><span>${esc(aIdioma(n))}</span>${etiquetaCap(n)}</button></div>`).join('')}<div><button type="button" class="fan" data-a="nuevoEscFan"><span>${q && !f.length && !o.length ? L`Crear «${esc(t.trim())}» como fanmade` : L`Escenario fanmade…`}</span></button></div>`;
 }
 function anadeEsc(c, t = '') {
   ventana(`<form method="dialog" id="fesc"><h2>${L`Añadir un escenario`}</h2><label>${L`Nombre`}<input id="pval" required autocapitalize="sentences" autocomplete="off" value="${esc(t)}"></label><div class="sug">${sugeridosEsc(t)}</div><div class="fila"><button type="button" data-a="cierra">${L`Cancelar`}</button><button class="prim">${L`Añadir`}</button></div></form>`);
