@@ -1,6 +1,5 @@
 // «¿De qué escenario es?»: se enfoca el icono de una carta y dice a qué escenario y campaña pertenece.
 // La cámara (o una foto) se dibuja en un lienzo con un círculo; lo de dentro se compara en reconoce.js con los iconos de iconos-ffg/. Nada sale del móvil y funciona sin conexión.
-// Copia de prueba, aparte del registro de verdad: tiene su propio almacén (arkham.prueba)
 const CIRCULO = .56, MIRA = .78; // del ancho del lienzo: el círculo y lo que se compara, un poco más ancho
 let ojo = null; // la ventana abierta: { fuente, zoom, x, y, hilo… }
 
@@ -8,11 +7,17 @@ const PASOS_CAMARA = () => esAndroid ? [L`Abre Chrome, toca ⋮ y «Configuraci�
   : esIOS ? [L`Abre los Ajustes del iPhone y busca Safari.`, L`Entra en «Cámara» y elige «Permitir».`] : [L`Pulsa el icono que hay a la izquierda de la dirección, arriba.`, L`Activa «Cámara».`, L`Recarga la página.`];
 
 // ---------- los dibujos ----------
+// Los iconos blancos del pie de la carta dicen de qué caja sale: la campaña (MARCAS), una expansión o un mazo de investigador (siluetas/p-*.webp) o un paquete de los antiguos, que lleva el icono de su escenario
+const PAQUETES = { confines: ['Los confines de la tierra', 'Edge of the Earth'], llaves: ['Las llaves escarlata', 'The Scarlet Keys'], cicuta: ['La fiesta del valle de la cicuta', 'The Feast of Hemlock Vale'], sumergida: ['La ciudad sumergida', 'The Drowned City'], nathaniel: 'Nathaniel Cho', harvey: 'Harvey Walters', jacqueline: 'Jacqueline Fine', winifred: 'Winifred Habbamock', stella: 'Stella Clark', tommy: 'Tommy Muldoon', carolyn: 'Carolyn Fern', andre: 'André Patel', marie: 'Marie Lambeau', miguel: 'Miguel de la Cruz' };
+const ANTIGUOS = 'the_miskatonic_museum essex_county_express blood_on_the_altar undimensioned_and_unseen where_doom_awaits lost_in_time_and_space echoes_of_the_past the_unspeakable_oath a_phantom_of_truth the_pallid_mask black_stars_rise dim_carcosa threads_of_fate the_boundary_beyond heart_of_the_elders the_city_of_archives the_depths_of_yoth shattered_aeons the_secret_name the_wages_of_sin for_the_greater_good union_and_disillusion in_the_clutches_of_chaos before_the_black_throne the_search_for_kadath a_thousand_shapes_of_horror dark_side_of_the_moon point_of_no_return where_the_gods_dwell weaver_of_the_cosmos in_too_deep devil_reef horror_in_high_gear a_light_in_the_fog the_lair_of_dagon into_the_maelstrom'.split(' ');
 async function dibujosCamara() {
   await iconosListos; const w = 128, v = document.createElement('canvas'); v.width = v.height = w; const g = v.getContext('2d', { willReadFrequently: true });
   const saca = async (k, u, inv) => { const i = new Image; i.src = u; try { await i.decode(); } catch { return null; } const e = w / Math.max(i.width, i.height), a = i.width * e, b = i.height * e; g.clearRect(0, 0, w, w); g.drawImage(i, (w - a) / 2, (w - b) / 2, a, b); const d = g.getImageData(0, 0, w, w).data, tinta = new Uint8Array(w * w); for (let n = 0; n < tinta.length; n++) tinta[n] = d[4 * n + 3]; return { k, tinta, inv }; };
   const out = []; for (const k in ICONOS_MESA) out.push(await saca(k, iconoMesa(k)));
-  if (out.length) for (const n of new Set(Object.values(MARCAS))) out.push(await saca('campana:' + n, `iconos-ffg/siluetas/${n}.webp`, true)); // el de la campaña va en blanco, junto al número de la carta
+  if (out.length) {
+    for (const n of [...new Set(Object.values(MARCAS)), ...Object.keys(PAQUETES).map(x => 'p-' + x)]) out.push(await saca('campana:' + n, `iconos-ffg/siluetas/${n}.webp`, true)); // en blanco, junto al número de la carta
+    for (const k of ANTIGUOS) out.push({ ...out.find(x => x?.k === k), k: 'paquete:' + k, inv: true });
+  }
   return { dibujos: out.filter(Boolean), w };
 }
 
@@ -98,18 +103,31 @@ function saleEn(k) {
   for (const n of SUELTOS) if (quedan.delete(n)) out.push([n, [L`Escenario suelto`]]);
   const caja = CAJAS[CONJUNTOS[k][2]], suya = n => suyas({ nombre: n, oficial: n })[0] === caja || suyas({ nombre: n, oficial: n }).slice(2).includes(caja); return out.sort((a, b) => suya(b[0]) - suya(a[0]));
 }
-const nombreIcono = k => k.startsWith('campana:') ? aIdioma(Object.keys(MARCAS).find(n => MARCAS[n] === k.slice(8))) : CONJUNTOS[k][IDIOMA === 'en' ? 1 : 0];
-const dibujoIcono = k => k.startsWith('campana:') ? `iconos-ffg/siluetas/${k.slice(8)}.webp` : iconoMesa(k);
-function fichaIcono(k) {
-  const cab = t => `<div class="hallazgo"><img src="${dibujoIcono(k)}" alt=""><div><h3>${esc(nombreIcono(k))}</h3><p class="suave">${t}</p></div></div>`;
-  if (k.startsWith('campana:')) { const n = Object.keys(MARCAS).find(x => MARCAS[x] === k.slice(8)); return cab(SUELTOS.includes(n) ? L`Escenario suelto` : L`Icono de la campaña. Para saber el escenario, enfoca el icono grande de la carta.`); }
-  const l = saleEn(k), propio = Object.keys(MESA).some(n => clave(n) === clave(CONJUNTOS[k][0]));
-  return cab(`${propio ? L`Icono de un escenario` : L`Conjunto de encuentros`} · ${esc(tituloMesa(CAJAS[CONJUNTOS[k][2]]))}`) + (l.length ? `<h4 class="saleen">${L`Se usa en`}</h4><ul class="saleen">${l.map(([c, e]) => `<li><b>${esc(aIdioma(c))}</b>${e.map(x => `<span>${esc(x)}</span>`).join('')}</li>`).join('')}</ul>` : '');
+const [TIPO, CUAL] = [k => k.split(':')[0], k => k.split(':').pop()], dePaquete = k => { const x = PAQUETES[CUAL(k).slice(2)]; return typeof x === 'string' ? [x, L`Mazo de investigador`] : [x[IDIOMA === 'en' ? 1 : 0], L`Expansión de investigadores`]; };
+const deCampana = k => Object.keys(MARCAS).find(n => MARCAS[n] === CUAL(k)), esMazo = k => TIPO(k) === 'campana' && CUAL(k).startsWith('p-');
+const nombreIcono = k => esMazo(k) ? dePaquete(k)[0] : TIPO(k) === 'campana' ? aIdioma(deCampana(k)) : CONJUNTOS[CUAL(k)][IDIOMA === 'en' ? 1 : 0];
+const dibujoIcono = k => TIPO(k) === 'campana' ? `iconos-ffg/siluetas/${CUAL(k)}.webp` : iconoMesa(CUAL(k));
+const cajaDe = k => esc(tituloMesa(CAJAS[CONJUNTOS[CUAL(k)][2]]));
+/** Lo primero que hay que saber de un conjunto: su escenario si es de uno solo, o su caja si se usa en varios. Las cajas «Regreso a…» no cuentan como otro escenario. */
+function pertenece(k, l) {
+  const b = t => `<b>${t}</b>`, vale = l.filter(([c]) => !/^Regreso a /.test(c)), n = (vale.length ? vale : l).flatMap(([c, e]) => e.map(x => [c, x])), mio = clave(CONJUNTOS[k][IDIOMA === 'en' ? 1 : 0]), propio = n.find(([c, e]) => clave(e) === mio || SUELTOS.includes(c) && clave(c) === clave(CONJUNTOS[k][0]));
+  const [c, e] = propio || n[0] || []; if (!c || !propio && n.length > 1) return n.length ? L`Pertenece a ${b(cajaDe(k))} y se usa en ${n.length} escenarios.` : L`Pertenece a ${b(cajaDe(k))}.`;
+  if (SUELTOS.includes(c)) return propio ? L`Es un escenario suelto.` : L`Pertenece a ${b(esc(aIdioma(c)))}.`;
+  return propio ? L`Es el escenario ${b(esc(e))}, de ${b(esc(aIdioma(c)))}.` : L`Pertenece al escenario ${b(esc(e))}, de ${b(esc(aIdioma(c)))}.`;
 }
+function fichaIcono(k) {
+  const cab = (t, p) => `<div class="hallazgo"><img src="${dibujoIcono(k)}" alt=""><div><h3>${esc(nombreIcono(k))}</h3><p class="suave">${t}</p></div></div>${p ? `<p class="pertenece">${p}</p>` : ''}`, pie = `<p class="suave">${L`Es el icono blanco del pie, que dice de qué caja sale la carta. Para saber el escenario, enfoca el icono grande.`}</p>`;
+  if (esMazo(k)) return cab(dePaquete(k)[1]) + pie;
+  if (TIPO(k) === 'campana') return SUELTOS.includes(deCampana(k)) ? cab(L`Escenario suelto`) : cab(L`Campaña`) + pie;
+  if (TIPO(k) === 'paquete') return cab(L`Paquete de cartas`, L`Pertenece a ${`<b>${cajaDe(k)}</b>`}.`) + pie;
+  const l = saleEn(k), propio = Object.keys(MESA).some(n => clave(n) === clave(CONJUNTOS[k][0]));
+  return cab(`${propio ? L`Icono de un escenario` : L`Conjunto de encuentros`} · ${cajaDe(k)}`, pertenece(k, l)) + (l.flatMap(x => x[1]).length > 1 ? `<h4 class="saleen">${L`Se usa en`}</h4><ul class="saleen">${l.map(([c, e]) => `<li><b>${esc(aIdioma(c))}</b>${e.map(x => `<span>${esc(x)}</span>`).join('')}</li>`).join('')}</ul>` : '');
+}
+const bajoIcono = k => esMazo(k) ? dePaquete(k)[1] : TIPO(k) === 'campana' ? '' : cajaDe(k);
 function resultado(l, seguro, foto) {
   dlg.onclose = null; cierraOjo(); navigator.vibrate?.(40);
-  const vale = l.filter(x => x.p > .45), iguales = vale.filter(x => x.igual).map(x => x.k), otros = vale.filter(x => !x.igual).slice(0, 6).map(x => x.k), sale = seguro || vale[0]?.p >= .7;
-  const reja = ks => `<div class="parecidos">${ks.map(k => `<button data-a="verIcono" data-k="${esc(k)}"><img src="${dibujoIcono(k)}" alt=""><span>${esc(nombreIcono(k))}</span></button>`).join('')}</div>`;
+  const vale = l.filter(x => x.p > .45), iguales = vale.filter(x => x.igual).map(x => x.k), otros = vale.filter(x => !x.igual).slice(0, 6).map(x => x.k), sale = seguro || vale[0]?.p >= .78;
+  const reja = ks => `<div class="parecidos">${ks.map(k => `<button data-a="verIcono" data-k="${esc(k)}"><img src="${dibujoIcono(k)}" alt=""><span>${esc(nombreIcono(k))}</span>${bajoIcono(k) && bajoIcono(k) !== esc(nombreIcono(k)) ? `<small>${bajoIcono(k)}</small>` : ''}</button>`).join('')}</div>`;
   ventana(`<h2>${!vale.length ? L`No veo ningún icono` : seguro ? L`Lo he encontrado` : sale ? L`Creo que es este` : L`No estoy seguro`}</h2>
     ${!vale.length ? `<p>${L`Prueba con más luz y con el icono dentro del círculo.`}</p>` : sale ? `<div id="hallado1">${iguales.map(fichaIcono).join('')}</div>${otros.length ? `<details${seguro ? '' : ' open'}><summary><h3>${L`¿No es este?`}</h3></summary>${reja(otros)}</details>` : ''}` : `<p>${L`Toca el que lleva la carta, si está, o prueba otra vez.`}</p>${reja([...iguales, ...otros])}<div id="hallado1"></div>`}
     <div class="fila"><button class="prim" data-a="camara">${foto ? L`Usar la cámara` : L`Otra carta`}</button>${foto ? `<button data-a="fotoCarta">${L`Otra foto`}</button>` : ''}<button data-a="cierra">${L`Cerrar`}</button></div>`);

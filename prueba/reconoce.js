@@ -31,7 +31,7 @@ function lee(img, w, P, cx, cy, lado, giro, v, d) {
 
 /** dibujos: [{ k, tinta: opacidad de cada punto (w × w), inv }]. Se centran y se llevan todos al mismo tamaño. */
 function prepara(dibujos, w) {
-  const out = { l: [] }; for (const n of [LADO, FINO]) out[n] = new Float32Array(dibujos.length * PUNTOS[n].length / 2);
+  const out = { l: [], claro: dibujos.map(d => !!d.inv) }; for (const n of [LADO, FINO]) out[n] = new Float32Array(dibujos.length * PUNTOS[n].length / 2);
   dibujos.forEach(({ k, tinta, inv }, t) => {
     let x0 = w, x1 = 0, y0 = w, y1 = 0; for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) if (tinta[y * w + x] > 100) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
     const lado = Math.max(x1 - x0, y1 - y0) * 1.04, o = Float32Array.from(tinta, z => inv ? z : -z); // la tinta es oscura
@@ -39,6 +39,12 @@ function prepara(dibujos, w) {
     out.l.push(k);
   });
   return out;
+}
+
+/** El icono de la caja o del paquete va siempre en blanco sobre oscuro, y el del conjunto, en negro sobre claro. Mide cuál de los dos se ve: de -1 (negro) a 1 (blanco), comparando lo que destaca con el fondo del borde. */
+function blancura(gris, w) {
+  const f = [], c = []; for (let y = 0; y < w; y += 2) for (let x = 0; x < w; x += 2) { const d = Math.hypot(x - w / 2, y - w / 2) / w; if (d < .35) { c.push(gris[y * w + x]); if (d > .19) f.push(gris[y * w + x]); } }
+  c.sort((a, b) => a - b); f.sort((a, b) => a - b); const m = f[f.length >> 1], hi = c[c.length * .97 | 0] - m, lo = m - c[c.length * .03 | 0]; return (hi - lo) / (hi + lo + 1);
 }
 
 const TAMANOS = [.31, .36, .42, .49, .57, .66, .77], GIROS = [-.17, 0, .17];
@@ -52,17 +58,18 @@ function reconoce(gris, w, T, giro = 0, cuantos = 8) {
       for (let t = 0, d = 0; t < N; t++, d += m) { let s = 0, s1 = 0, s2 = 0, s3 = 0, q = 0; for (; q + 3 < m; q += 4) { const e = d + q; s += v[q] * D[e]; s1 += v[q + 1] * D[e + 1]; s2 += v[q + 2] * D[e + 2]; s3 += v[q + 3] * D[e + 3]; } for (; q < m; q++) s += v[q] * D[d + q]; s += s1 + s2 + s3; if (s > mejor[t]) { mejor[t] = s; donde[t] = [cx, cy, lado, giro + g]; } }
     }
   }
+  const blanco = blancura(gris, w) > .4, resta = t => blanco && !T.claro[t] ? .06 : 0; for (let t = 0; t < N; t++) mejor[t] -= resta(t); // se ve blanco: los de conjunto, un poco menos creíbles
   const Q = PUNTOS[FINO], M = Q.length / 2, F = T[FINO], u = new Float32Array(M), suaves = new Map();
   const suave = lado => { const k = Math.max(0, Math.round(lado / FINO * .55)); if (!suaves.has(k)) suaves.set(k, suaviza(gris, w, k)); return suaves.get(k); };
   return [...mejor.keys()].filter(t => donde[t]).sort((a, b) => mejor[b] - mejor[a]).slice(0, 40).map(t => {
     const nota = z => { lee(suave(z[2]), w, Q, ...z, u, 0); iguala(u, 0, M, Q); let s = 0; const d = t * M; for (let q = 0; q < M; q++) s += u[q] * F[d + q]; return s; };
     let z = donde[t], p = nota(z), e = 1;
     for (let vuelta = 0; vuelta < 12 && e > .1; vuelta++) { let sube = false; const l = z[2]; for (const [a, b, c, g] of [[1, 0, 0, 0], [-1, 0, 0, 0], [0, 1, 0, 0], [0, -1, 0, 0], [0, 0, 1, 0], [0, 0, -1, 0], [0, 0, 0, 1], [0, 0, 0, -1]]) { const y = [z[0] + a * e * l * .045, z[1] + b * e * l * .045, z[2] * (1 + c * e * .07), z[3] + g * e * .09], s = nota(y); if (s > p) { p = s; z = y; sube = true; } } if (!sube) e /= 2; }
-    return { k: T.l[t], p, t };
-  }).sort((a, b) => b.p - a.p).slice(0, cuantos).map(({ k, p, t }, i, l) => { let g = 0; const a = l[0].t * M, b = t * M; for (let q = 0; q < M; q++) g += F[a + q] * F[b + q]; return { k, p, igual: g > .97 }; }); // igual: el mismo dibujo que el primero (hay conjuntos que lo comparten)
+    return { k: T.l[t], p: p - resta(t), t };
+  }).sort((a, b) => b.p - a.p).slice(0, cuantos).map(({ k, p, t }, i, l) => { let g = 0; const a = l[0].t * M, b = t * M; for (let q = 0; q < M; q++) g += F[a + q] * F[b + q]; return { k, p, igual: g > .97, claro: T.claro[t] }; }); // igual: el mismo dibujo que el primero (hay conjuntos que lo comparten)
 }
 /** Si se puede dar por bueno sin preguntar: se parece mucho y bastante más que cualquier otro dibujo. */
-const seguro = l => l.length > 0 && l[0].p >= .84 && l[0].p - (l.find(x => !x.igual)?.p ?? 0) >= .05;
+const seguro = l => l.length > 0 && l[0].p >= .84 && l[0].p - (l.find(x => !x.igual)?.p ?? 0) >= (l[0].claro ? .03 : .05);
 
 if (typeof module === 'object') module.exports = { prepara, reconoce, seguro };
 else { let T; self.onmessage = ({ data: d }) => { if (d.dibujos) T = prepara(d.dibujos, d.w); else { const l = reconoce(Float32Array.from(d.gris), d.w, T, d.giro); self.postMessage({ l, seguro: seguro(l), n: d.n }); } }; }
