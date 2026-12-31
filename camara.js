@@ -1,0 +1,117 @@
+// «¿De qué escenario es?»: se enfoca el icono de una carta y dice a qué escenario y campaña pertenece.
+// La cámara (o una foto) se dibuja en un lienzo con un círculo; lo de dentro se compara en reconoce.js con los iconos de iconos-ffg/. Nada sale del móvil y funciona sin conexión.
+const CIRCULO = .56, MIRA = .78; // del ancho del lienzo: el círculo y lo que se compara, un poco más ancho
+let ojo = null; // la ventana abierta: { fuente, zoom, x, y, hilo… }
+
+const PASOS_CAMARA = () => esAndroid ? [L`Abre Chrome, toca ⋮ y «Configuración».`, L`Toca «Configuración de sitios» y «Cámara».`, L`Busca ${`<b>${esc(location.hostname)}</b>`} en los bloqueados, tócalo y elige «Permitir».`]
+  : esIOS ? [L`Abre los Ajustes del iPhone y busca Safari.`, L`Entra en «Cámara» y elige «Permitir».`] : [L`Pulsa el icono que hay a la izquierda de la dirección, arriba.`, L`Activa «Cámara».`, L`Recarga la página.`];
+
+// ---------- los dibujos ----------
+async function dibujosCamara() {
+  await iconosListos; const w = 128, v = document.createElement('canvas'); v.width = v.height = w; const g = v.getContext('2d', { willReadFrequently: true });
+  const saca = async (k, u, inv) => { const i = new Image; i.src = u; try { await i.decode(); } catch { return null; } const e = w / Math.max(i.width, i.height), a = i.width * e, b = i.height * e; g.clearRect(0, 0, w, w); g.drawImage(i, (w - a) / 2, (w - b) / 2, a, b); const d = g.getImageData(0, 0, w, w).data, tinta = new Uint8Array(w * w); for (let n = 0; n < tinta.length; n++) tinta[n] = d[4 * n + 3]; return { k, tinta, inv }; };
+  const out = []; for (const k in ICONOS_MESA) out.push(await saca(k, iconoMesa(k)));
+  if (out.length) for (const n of new Set(Object.values(MARCAS))) out.push(await saca('campana:' + n, `iconos-ffg/siluetas/${n}.webp`, true)); // el de la campaña va en blanco, junto al número de la carta
+  return { dibujos: out.filter(Boolean), w };
+}
+
+// ---------- la ventana ----------
+function cierraOjo() { if (!ojo) return; const o = ojo; ojo = null; cancelAnimationFrame(o.pinta); o.hilo?.terminate(); o.pista?.stop(); if (o.url) URL.revokeObjectURL(o.url); }
+function abreCamara(foto) {
+  cierraOjo(); const o = ojo = { zoom: foto ? 1 : 4, x: 0, y: 0, n: 0, giro: 0, foto };
+  ventana(`<h2>${L`¿De qué escenario es?`}</h2><div class="visor"><canvas id="visor" role="img" aria-label="${L`Lo que ve la cámara`}"></canvas><p id="visorTxt">${L`Preparando…`}</p></div>
+    <label class="acerca"><span>${L`Acercar`}</span><input type="range" id="acerca" min="1" max="${foto ? 16 : 10}" step=".1" value="${o.zoom}"></label>
+    <p class="suave" id="ojoTxt" role="status">${foto ? L`Arrastra la foto y acércala hasta que el icono llene el círculo.` : L`Pon el icono de la carta dentro del círculo, derecho y sin reflejos. Si se ve borroso, separa un poco el móvil y usa «Acercar».`}</p>
+    <div class="fila"><button class="prim" data-a="captura" disabled>${foto ? L`Identificar` : L`Capturar`}</button><button data-a="luz" hidden aria-pressed="false">${L`Luz`}</button><button data-a="fotoCarta">${foto ? L`Otra foto` : L`Usar una foto`}</button><button data-a="cierra">${L`Cerrar`}</button></div>`, cierraOjo);
+  const c = $('#visor'), z = $('#acerca'); c.width = c.height = Math.min(1000, Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)));
+  z.oninput = () => { o.zoom = +z.value; };
+  // Arrastrar mueve la foto; con dos dedos se acerca, también la cámara
+  const dedos = new Map; let lejos = 0;
+  c.onpointerdown = e => { dedos.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId); lejos = 0; };
+  c.onpointerup = c.onpointercancel = e => { dedos.delete(e.pointerId); lejos = 0; };
+  c.onpointermove = e => {
+    const a = dedos.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; dedos.set(e.pointerId, [e.clientX, e.clientY]);
+    if (dedos.size === 2) { const [p, q] = [...dedos.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (lejos) { o.zoom = Math.min(+z.max, Math.max(1, o.zoom * d / lejos)); z.value = o.zoom; } lejos = d; }
+    else if (o.foto) { const l = ladoVisto(o) / c.clientWidth; o.x -= dx * l; o.y -= dy * l; }
+  };
+  arranca(o, foto).catch(() => { if (ojo === o) fallaCamara('ocupado'); });
+}
+const tamano = o => [o.fuente.videoWidth || o.fuente.naturalWidth || 0, o.fuente.videoHeight || o.fuente.naturalHeight || 0];
+const ladoVisto = o => o.fuente ? Math.min(...tamano(o)) / o.zoom : 1;
+/** El cuadrado de la imagen que se ve, sin salirse: con la foto, el centro del círculo puede llegar hasta el borde. */
+function encuadre(o, parte = 1) { const [a, b] = tamano(o), l = ladoVisto(o); o.x = Math.max(-a / 2, Math.min(a / 2, o.x)); o.y = Math.max(-b / 2, Math.min(b / 2, o.y)); return [a / 2 + o.x - l * parte / 2, b / 2 + o.y - l * parte / 2, l * parte]; }
+function pintaVisor(o) {
+  if (ojo !== o) return; o.pinta = requestAnimationFrame(() => pintaVisor(o)); const c = $('#visor'); if (!c || !tamano(o)[0]) return;
+  const g = c.getContext('2d'), w = c.width, [x, y, l] = encuadre(o); g.fillStyle = '#000'; g.fillRect(0, 0, w, w); g.drawImage(o.fuente, x, y, l, l, 0, 0, w, w);
+  g.fillStyle = '#0c1210a0'; g.beginPath(); g.rect(0, 0, w, w); g.moveTo(w / 2 + w * CIRCULO / 2, w / 2); g.arc(w / 2, w / 2, w * CIRCULO / 2, 0, 2 * Math.PI); g.fill('evenodd'); g.lineWidth = w * .008; g.strokeStyle = '#e8c66a'; g.beginPath(); g.arc(w / 2, w / 2, w * CIRCULO / 2, 0, 7); g.stroke();
+}
+async function arranca(o, foto) {
+  const dibujos = dibujosCamara(); dibujos.catch(() => {});
+  if (foto) { const i = new Image; o.url = i.src = URL.createObjectURL(foto); try { await i.decode(); } catch { if (ojo === o) { dlg.close(); aviso(L`No se ha podido abrir esa imagen.`); } return; } o.fuente = i; }
+  else {
+    if (!navigator.mediaDevices?.getUserMedia) { fallaCamara('no hay'); return; }
+    let f; try { f = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1440 } } }); }
+    catch (e) { if (ojo === o) fallaCamara(e.name === 'NotAllowedError' ? 'permiso' : e.name === 'NotFoundError' ? 'no hay' : 'ocupado'); return; }
+    const p = f.getVideoTracks()[0]; if (ojo !== o) { p.stop(); return; } // se ha cerrado mientras preguntaba
+    o.pista = p; p.onended = () => { if (ojo === o) fallaCamara('ocupado'); };
+    const v = document.createElement('video'); v.muted = v.playsInline = true; v.srcObject = f; await v.play(); if (ojo !== o) return; o.fuente = v;
+    const k = p.getCapabilities?.() || {}; if (k.focusMode?.includes('continuous')) p.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); if (k.torch) dlg.querySelector('[data-a=luz]').hidden = false;
+  }
+  pintaVisor(o); const d = await dibujos; if (ojo !== o) return; if (!d.dibujos.length) { dlg.close(); aviso(L`Faltan los iconos. Abre el registro una vez con conexión.`); return; }
+  $('#visorTxt').remove(); o.hilo = new Worker('reconoce.js'); o.hilo.onerror = () => { if (ojo === o) { dlg.close(); aviso(L`Este navegador no puede identificar iconos.`); } }; o.hilo.onmessage = e => llega(o, e.data); o.hilo.postMessage(d);
+  dlg.querySelector('[data-a=captura]').disabled = false; if (!foto) mira(o);
+}
+/** Manda al hilo lo que hay en el círculo. */
+function mira(o, giro = 0) {
+  if (o.pide) { if (o.gris) o.hilo.postMessage({ gris: o.gris, w: 160, giro, n: o.n }); return; }
+  if (!tamano(o)[0]) { setTimeout(() => ojo === o && !o.pide && mira(o), 200); return; }
+  o.hilo.postMessage({ gris: gris(o), w: 160, giro, n: o.n });
+}
+function gris(o) {
+  const w = 160, v = document.createElement('canvas'); v.width = v.height = w; const g = v.getContext('2d', { willReadFrequently: true }), [x, y, l] = encuadre(o, MIRA); g.fillStyle = '#888'; g.fillRect(0, 0, w, w); g.imageSmoothingQuality = 'high'; g.drawImage(o.fuente, x, y, l, l, 0, 0, w, w);
+  const d = g.getImageData(0, 0, w, w).data, out = new Uint8Array(w * w); for (let i = 0; i < out.length; i++) out[i] = d[4 * i] * .3 + d[4 * i + 1] * .59 + d[4 * i + 2] * .11; return out;
+}
+/** Sin pulsar nada, la cámara enseña el resultado cuando está segura dos veces seguidas. Al pulsar «Capturar» se prueba esa imagen en las cuatro posiciones (la carta puede estar tumbada) y se enseña lo más parecido. */
+function llega(o, { l, seguro, n }) {
+  if (ojo !== o || n !== o.n) return;
+  if (o.pide) {
+    if (l.length && !(o.mejor?.l[0].p >= l[0].p)) o.mejor = { l, seguro }; o.giro += Math.PI / 2;
+    if (!o.mejor?.seguro && o.giro < 6) mira(o, o.giro); else resultado(o.mejor?.l || [], !!o.mejor?.seguro, o.foto); return;
+  }
+  if (seguro && o.antes === l[0].k) { resultado(l, true); return; }
+  o.antes = seguro ? l[0].k : ''; setTimeout(() => { if (ojo === o && !o.pide) mira(o); }, 60);
+}
+function captura() { const o = ojo; if (!o?.hilo || o.pide || !tamano(o)[0]) return; o.n++; o.gris = gris(o); o.pide = true; o.giro = 0; $('#ojoTxt').textContent = L`Buscando…`; dlg.querySelector('[data-a=captura]').disabled = true; mira(o); }
+function fallaCamara(que) {
+  const lista = l => `<ol>${l.map(x => `<li>${x}</li>`).join('')}</ol>`; dlg.onclose = null; cierraOjo();
+  const [t, h] = { permiso: [L`La cámara está bloqueada`, `<p>${L`Pulsa «Probar otra vez» y elige «Permitir». Si el navegador ya no lo pregunta:`}</p>${lista(PASOS_CAMARA())}`], 'no hay': [L`No encuentro ninguna cámara`, ''], ocupado: [L`La cámara no responde`, `<p>${L`Puede que la esté usando otra aplicación. Ciérrala y prueba otra vez.`}</p>`] }[que];
+  ventana(`<h2>${t}</h2>${h}<p>${L`También puedes usar una foto de la carta.`}</p><div class="fila"><button class="prim" data-a="fotoCarta">${L`Usar una foto`}</button><button data-a="camara">${L`Probar otra vez`}</button><button data-a="cierra">${L`Cerrar`}</button></div>`);
+}
+const fotoCarta = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => { if (i.files[0]) abreCamara(i.files[0]); }; i.click(); };
+
+// ---------- el resultado ----------
+/** Dónde sale un conjunto: [[campaña o caja, [escenarios]]], con la caja de la que es primero. */
+function saleEn(k) {
+  const en = Object.keys(MESA).filter(n => MESA[n].some(g => g[1].split(' ').some(x => x.split(':')[0] === k))), quedan = new Set(en), out = [];
+  for (const c of CAMPANAS) { const l = c.e.split('|').filter(x => x[0] !== '~' && en.includes(nombreCorto({ nombre: x }).replace(/^Prologo: |^Prólogo: /, ''))); if (l.length) out.push([c.n, l.map(aIdioma)]); l.forEach(x => quedan.delete(nombreCorto({ nombre: x }).replace(/^Prólogo: /, ''))); }
+  for (const n of SUELTOS) if (quedan.delete(n)) out.push([n, [L`Escenario suelto`]]);
+  const caja = CAJAS[CONJUNTOS[k][2]], suya = n => suyas({ nombre: n, oficial: n })[0] === caja || suyas({ nombre: n, oficial: n }).slice(2).includes(caja); return out.sort((a, b) => suya(b[0]) - suya(a[0]));
+}
+const nombreIcono = k => k.startsWith('campana:') ? aIdioma(Object.keys(MARCAS).find(n => MARCAS[n] === k.slice(8))) : CONJUNTOS[k][IDIOMA === 'en' ? 1 : 0];
+const dibujoIcono = k => k.startsWith('campana:') ? `iconos-ffg/siluetas/${k.slice(8)}.webp` : iconoMesa(k);
+function fichaIcono(k) {
+  const cab = t => `<div class="hallazgo"><img src="${dibujoIcono(k)}" alt=""><div><h3>${esc(nombreIcono(k))}</h3><p class="suave">${t}</p></div></div>`;
+  if (k.startsWith('campana:')) { const n = Object.keys(MARCAS).find(x => MARCAS[x] === k.slice(8)); return cab(SUELTOS.includes(n) ? L`Escenario suelto` : L`Icono de la campaña. Para saber el escenario, enfoca el icono grande de la carta.`); }
+  const l = saleEn(k), propio = Object.keys(MESA).some(n => clave(n) === clave(CONJUNTOS[k][0]));
+  return cab(`${propio ? L`Icono de un escenario` : L`Conjunto de encuentros`} · ${esc(tituloMesa(CAJAS[CONJUNTOS[k][2]]))}`) + (l.length ? `<h4 class="saleen">${L`Se usa en`}</h4><ul class="saleen">${l.map(([c, e]) => `<li><b>${esc(aIdioma(c))}</b>${e.map(x => `<span>${esc(x)}</span>`).join('')}</li>`).join('')}</ul>` : '');
+}
+function resultado(l, seguro, foto) {
+  dlg.onclose = null; cierraOjo(); navigator.vibrate?.(40);
+  const vale = l.filter(x => x.p > .45), iguales = vale.filter(x => x.igual).map(x => x.k), otros = vale.filter(x => !x.igual).slice(0, 6).map(x => x.k), sale = seguro || vale[0]?.p >= .7;
+  const reja = ks => `<div class="parecidos">${ks.map(k => `<button data-a="verIcono" data-k="${esc(k)}"><img src="${dibujoIcono(k)}" alt=""><span>${esc(nombreIcono(k))}</span></button>`).join('')}</div>`;
+  ventana(`<h2>${!vale.length ? L`No veo ningún icono` : seguro ? L`Lo he encontrado` : sale ? L`Creo que es este` : L`No estoy seguro`}</h2>
+    ${!vale.length ? `<p>${L`Prueba con más luz y con el icono dentro del círculo.`}</p>` : sale ? `<div id="hallado1">${iguales.map(fichaIcono).join('')}</div>${otros.length ? `<details${seguro ? '' : ' open'}><summary><h3>${L`¿No es este?`}</h3></summary>${reja(otros)}</details>` : ''}` : `<p>${L`Toca el que lleva la carta, si está, o prueba otra vez.`}</p>${reja([...iguales, ...otros])}<div id="hallado1"></div>`}
+    <div class="fila"><button class="prim" data-a="camara">${foto ? L`Usar la cámara` : L`Otra carta`}</button>${foto ? `<button data-a="fotoCarta">${L`Otra foto`}</button>` : ''}<button data-a="cierra">${L`Cerrar`}</button></div>`);
+}
+const HAZ_CAMARA = { camara: () => abreCamara(), captura, fotoCarta, verIcono: d => { const h = $('#hallado1'); h.innerHTML = fichaIcono(d.k); h.scrollIntoView({ block: 'nearest' }); }, luz: async d => { const b = dlg.querySelector('[data-a=luz]'), va = b.getAttribute('aria-pressed') !== 'true'; try { await ojo.pista.applyConstraints({ advanced: [{ torch: va }] }); b.setAttribute('aria-pressed', va); } catch { b.hidden = true; } } };
+document.addEventListener('visibilitychange', () => { if (document.hidden && ojo?.pista) { cierraOjo(); dlg.close(); } }); // al salir de la aplicación, la cámara se apaga
