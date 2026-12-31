@@ -126,7 +126,7 @@ function fichaIcono(k) {
 const bajoIcono = k => esMazo(k) ? dePaquete(k)[1] : TIPO(k) === 'campana' ? '' : cajaDe(k);
 function resultado(l, seguro, foto) {
   dlg.onclose = null; cierraOjo(); navigator.vibrate?.(40);
-  const vale = l.filter(x => x.p > .45), iguales = vale.filter(x => x.igual).map(x => x.k), otros = vale.filter(x => !x.igual).slice(0, 6).map(x => x.k), sale = seguro || vale[0]?.p >= .7;
+  const vale = l.filter(x => x.p > .45), iguales = vale.filter(x => x.igual).map(x => x.k), otros = vale.filter(x => !x.igual).slice(0, 6).map(x => x.k), sale = seguro || vale[0]?.p >= .78;
   const reja = ks => `<div class="parecidos">${ks.map(k => `<button data-a="verIcono" data-k="${esc(k)}"><img src="${dibujoIcono(k)}" alt=""><span>${esc(nombreIcono(k))}</span>${bajoIcono(k) && bajoIcono(k) !== esc(nombreIcono(k)) ? `<small>${bajoIcono(k)}</small>` : ''}</button>`).join('')}</div>`;
   ventana(`<h2>${!vale.length ? L`No veo ningún icono` : seguro ? L`Lo he encontrado` : sale ? L`Creo que es este` : L`No estoy seguro`}</h2>
     ${!vale.length ? `<p>${L`Prueba con más luz y con el icono dentro del círculo.`}</p>` : sale ? `<div id="hallado1">${iguales.map(fichaIcono).join('')}</div>${otros.length ? `<details${seguro ? '' : ' open'}><summary><h3>${L`¿No es este?`}</h3></summary>${reja(otros)}</details>` : ''}` : `<p>${L`Toca el que lleva la carta, si está, o prueba otra vez.`}</p>${reja([...iguales, ...otros])}<div id="hallado1"></div>`}
