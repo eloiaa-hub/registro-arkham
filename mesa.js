@@ -39,7 +39,28 @@ function preparaMesa(c, e) {
     ${g.length > 1 ? `<div class="para version" role="group" aria-label="${L`Qué preparación jugáis`}">${g.map(([t], n) => `<button data-a="versionMesa" data-e="${e.id}" data-k="${n}" class="${n === v ? 'on' : ''}" aria-pressed="${n === v}">${esc(tituloMesa(t))}</button>`).join('')}</div>` : ''}
     ${cajas.map(([t, x]) => { const suya = propias.includes(t) || cajas.length === 1; return `<div class="caja${suya ? '' : ' otra'}"><h4 class="rec">${esc(tituloMesa(t))}${suya ? '' : ` <small>${L`otra caja`}</small>`}</h4><div class="tachar${x.some(([k]) => ICONOS_MESA[k]) ? ' dibujos' : ''}">${x.map(([k, f]) => `<button data-a="sacado" data-e="${e.id}" data-k="${esc(k)}" aria-pressed="${!!e.mesa?.[k]}">${ICONOS_MESA[k] ? `<img src="${iconoMesa(k)}" alt="">` : ''}<span>${esc(CONJUNTOS[k][IDIOMA === 'en' ? 1 : 0])}</span>${[...f || ''].map(y => `<small>${avisos[y]}</small>`).join('')}</button>`).join('')}</div></div>`; }).join('')}
     ${hechos ? `<button data-a="mesaCero" data-e="${e.id}">${L`Desmarcar todos`}</button>` : ''}
+    ${apartadas(c, e, g, v, l)}
     ${p ? lugares(e, p, g, v) : ''}`;
+}
+// Lo que se deja aparte o se retira. Plegado, porque nombra cartas que aún no se han visto. En el escenario, ap = { tipo y texto: true si ya está hecho }.
+const abiertas = new Set(), sinConjunto = /^(los )?conjuntos? /;
+const GRUPOS_APARTE = () => [['a', L`Dejar aparte`], ['m', L`Mazos y montones aparte`], ['p', L`Cartas pequeñas aparte`], ['f', L`Fuera de la partida`]];
+function deAparte(c, e, g, v, l) {
+  let x = deMesa(APARTE, e) || []; if (x.some(([t]) => t === '=')) x = [...deMesa(APARTE, { nombre: original(e) }) || [], ...x.slice(1)];
+  const fuera = t => t === 'Fácil y Normal' ? c.dificultad > 1 : t === 'Difícil y Experto' ? c.dificultad < 2 : g.some(y => y[0] === t) && g[v][0] !== t;
+  // los conjuntos que ya salen arriba con el aviso «Aparte» no se repiten
+  const arriba = l.filter(([, f]) => f?.includes('a')).map(([k]) => CONJUNTOS[k][0]).sort((a, b) => b.length - a.length), yaSale = n => sinConjunto.test(n) && !/[A-ZÁÉÍÓÚ¡]/.test(arriba.reduce((a, k) => a.replace(k, ''), n));
+  return x.flatMap(([t, si, q, k]) => { const s = si ? si.split(', ') : []; return s.some(fuera) ? [] : q.flatMap((n, i) => t === 'a' && yaSale(n[0]) ? [] : [[t, n[0], s.filter(y => !g.some(z => z[0] === y) && !/^(Fácil|Difícil) y/.test(y)).map(y => IDIOMA === 'es' ? y : CUANDO[y]?.[IDIOMA === 'en' ? 0 : 1] || y).join(', '), k[i] ? k[i].split(' ') : [], IDIOMA === 'en' ? n[1] : IDIOMA === 'ca' && n[2] || n[0]]]); });
+}
+// el icono del conjunto de cada carta, pegado a la última palabra para que no salte solo de línea
+function conIconos(t, k) {
+  k = k.filter(y => ICONOS_MESA[y]); if (!k.length) return esc(t);
+  const i = t.lastIndexOf(' ') + 1;
+  return `${esc(t.slice(0, i))}<span class="deq">${esc(t.slice(i))} ${k.map(y => { const n = esc(CONJUNTOS[y][IDIOMA === 'en' ? 1 : 0]); return `<img src="${iconoMesa(y)}" alt="${n}" title="${n}">`; }).join('')}</span>`;
+}
+function apartadas(c, e, g, v, l) {
+  const x = deAparte(c, e, g, v, l), si = abiertas.has(e.id); if (!x.length) return '';
+  return `<button class="aparta" data-a="abreAparte" data-e="${e.id}" aria-expanded="${si}"><span>${L`Aparte y fuera de la partida`}<small>${si ? L`${x.filter(y => e.ap?.[y[0] + y[1]]).length} de ${x.length} hechas` : L`${x.length} cosas. Nombra cartas del escenario.`}</small></span><b aria-hidden="true">${si ? '−' : '+'}</b></button>${si ? GRUPOS_APARTE().map(([t, h]) => { const q = x.filter(y => y[0] === t); return q.length ? `<h4 class="rec">${h}</h4><ul class="apartes">${q.map(([, n, s, k, x]) => `<li><button data-a="apartado" data-e="${e.id}" data-k="${esc(t + n)}" aria-pressed="${!!e.ap?.[t + n]}"><span>${conIconos(x[0].toUpperCase() + x.slice(1), k)}${s ? `<small>${esc(s[0].toUpperCase() + s.slice(1))}</small>` : ''}</span></button></li>`).join('')}</ul>` : ''; }).join('') : ''}`;
 }
 const original = e => nombreCorto({ nombre: aEspanol(e.nombre) }).replace(/^Regreso a /, ''); // los «Regreso a…» sin colocación propia usan la del escenario original
 const FALTA_UNO = ['Sangre en el altar', 'Regreso a Sangre en el altar', 'Sombras sanguinas']; // uno de los lugares, al azar, no estará
@@ -68,8 +89,10 @@ function plano(l, u) {
 const escMesa = (c, d) => c.escenarios.find(x => x.id === d.e);
 const ORDENES_MESA = {
   sacado: (d, c) => { const e = escMesa(c, d); e.mesa = { ...e.mesa }; if (e.mesa[d.k]) delete e.mesa[d.k]; else e.mesa[d.k] = true; guarda(); pinta(); },
+  abreAparte: d => { if (!abiertas.delete(d.e)) abiertas.add(d.e); pinta(); },
+  apartado: (d, c) => { const e = escMesa(c, d); e.ap = { ...e.ap }; if (e.ap[d.k]) delete e.ap[d.k]; else e.ap[d.k] = true; guarda(); pinta(); },
   versionMesa: (d, c) => { escMesa(c, d).mv = +d.k; guarda(); pinta(); },
   versionPlano: (d, c) => { escMesa(c, d).mp = +d.k; guarda(); pinta(); },
   mesaCero: (d, c) => { delete escMesa(c, d).mesa; guarda(); pinta(); },
 };
-const sanaMesa = e => ({ ...(e.mesa && typeof e.mesa === 'object' ? { mesa: Object.fromEntries(Object.keys(CONJUNTOS).filter(k => e.mesa[k] === true).map(k => [k, true])) } : {}), ...(Number.isInteger(e.mv) && e.mv >= 0 && e.mv < 9 ? { mv: e.mv } : {}), ...(Number.isInteger(e.mp) && e.mp >= 0 && e.mp < 9 ? { mp: e.mp } : {}) });
+const sanaMesa = e => ({ ...(e.ap && typeof e.ap === 'object' ? { ap: Object.fromEntries(Object.keys(e.ap).filter(k => k.length < 300 && e.ap[k] === true).slice(0, 80).map(k => [k, true])) } : {}), ...(e.mesa && typeof e.mesa === 'object' ? { mesa: Object.fromEntries(Object.keys(CONJUNTOS).filter(k => e.mesa[k] === true).map(k => [k, true])) } : {}), ...(Number.isInteger(e.mv) && e.mv >= 0 && e.mv < 9 ? { mv: e.mv } : {}), ...(Number.isInteger(e.mp) && e.mp >= 0 && e.mp < 9 ? { mp: e.mp } : {}) });

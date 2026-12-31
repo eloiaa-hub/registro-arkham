@@ -167,6 +167,8 @@ main h3.rec{margin-top:18px}
 .artes{margin:0 0 18px} .artes .tach .lleva{text-decoration:line-through;opacity:.6} .artes .ico{border:0;background:none;color:var(--suave)}
 .version button{color:var(--tinta)} .version .on{background:var(--tinta);color:var(--papel)}
 .caja .tachar button{display:flex;flex-direction:column;justify-content:center;align-items:center} .caja .tachar small{font-size:14px;line-height:1.1;color:var(--suave)} .caja .dibujos{grid-template-columns:repeat(3,1fr)} .caja .dibujos button{justify-content:flex-start;padding:8px 4px;font-size:15px;line-height:1.1;min-width:0;overflow-wrap:anywhere} .dibujos img{width:56px;height:56px;margin-bottom:4px} .caja.otra{border-left:4px solid var(--titulo);padding-left:10px;margin-left:-14px} .caja.otra h4 small{color:var(--titulo);font-weight:700}
+.aparta{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:4px 0 12px;text-align:left} .aparta span{font:400 1.2rem/1.15 Teutonic,serif;color:var(--titulo)} .aparta small{display:block;font:16px/1.2 Crimson,serif;color:var(--suave)} .aparta b{font-size:1.3rem;color:var(--titulo)}
+.apartes{list-style:none;margin:0 0 12px;padding:0} .apartes button{display:flex;gap:10px;align-items:center;width:100%;min-height:44px;padding:6px 2px;border:0;border-bottom:1px solid var(--raya);border-radius:0;background:none;text-align:left;line-height:1.2} .apartes button::before{content:"";flex:none;width:18px;height:18px;border:2px solid var(--suave);border-radius:4px} .apartes span{overflow-wrap:anywhere;min-width:0} .deq{white-space:nowrap} .deq img{width:24px;height:24px;margin-left:3px;vertical-align:-6px} .apartes small{display:block;font-size:15px;color:var(--suave)} .apartes [aria-pressed=true]::before{content:"✓";display:grid;place-items:center;font:700 15px/1 sans-serif;background:var(--tinta);color:var(--papel);border-color:var(--tinta)} .apartes [aria-pressed=true]>span{text-decoration:line-through;opacity:.55}
 .corre{overflow-x:auto;margin:8px 0} .plano{display:block;width:100%;margin:0 auto} .plano rect{fill:#f7f0dd;stroke:#8a744a;stroke-width:1.5} .plano text{font:16px Crimson,serif;text-anchor:middle;fill:#1f1812} .plano path{fill:#f1e7cf} .plano line{stroke:var(--titulo);stroke-width:3} .plano .punta{fill:var(--titulo)} .plano .arco{fill:none;stroke:var(--titulo);stroke-width:3}
 .propio .pasos>span:first-child{flex:1;min-width:0} .propio .paso,.propio .paso button{flex:none} .propio .eq .pasos{border:0;padding:0;margin-top:6px} .propio .eq label{margin:0} .propio .eq>[aria-pressed]{margin-top:8px} .propio .eq>[aria-pressed=true]{background:var(--tinta);color:var(--papel);font-weight:700}
 .signos{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px} .signos label{display:flex;align-items:center;gap:8px;margin:0} .signos b{flex:none;width:1.5em;text-align:right;font:400 1.35rem/1 Teutonic,serif;color:var(--titulo)} .signos input{flex:1;min-width:0;margin:0;width:auto} @media(max-width:350px){.signos{gap:6px 8px}}
@@ -180,7 +182,7 @@ dialog .quien [aria-pressed=true]{background:var(--claro);color:var(--tinta)} na
 @media(max-width:370px){.grupo button{grid-template-columns:18px 1fr 54px 54px 48px;gap:3px;padding:3px 7px;font-size:17px} .grupo .v{gap:2px} .grupo .v b{width:28px;height:28px} .grupo .v i{font-size:14px} .grupo small{font-size:12px}}
 /* dibujos y colores pensados para el papel claro */
 .osc main :is(.org,.grupo .v b){filter:brightness(1.55)}
-.osc main.papel{--ahora:#4a3c28;--velo:#2d241ab8;--tenue:.1} .osc main .salud{--filo:#8f2a24;--tinte:#ef8a7c} .osc main .cordura{--filo:#2a4a78;--tinte:#9cbbe8} .osc main :is(.simbolo,.dibujos img){filter:invert(.88)}
+.osc main.papel{--ahora:#4a3c28;--velo:#2d241ab8;--tenue:.1} .osc main .salud{--filo:#8f2a24;--tinte:#ef8a7c} .osc main .cordura{--filo:#2a4a78;--tinte:#9cbbe8} .osc main :is(.simbolo,.dibujos img,.deq img){filter:invert(.88)}
 .osc main :is(.clases button:not([aria-pressed=true]),.pests button:not(.on) i,.grupo button>i,.inv2 i){color:color-mix(in srgb,var(--clase) 45%,#fff3d6)}
 @media print{
 @page{size:A4;margin:0}
@@ -226,6 +228,7 @@ html,body{height:auto;background:#fff;color:var(--tinta);color-scheme:light}
 <script src="ciudad.js"></script>
 <script src="sueltos.js"></script>
 <script src="conjuntos.js"></script>
+<script src="aparte.js"></script>
 <script src="planos.js"></script>
 <script src="mesa.js"></script>
 <script src="investigadores.js"></script>
