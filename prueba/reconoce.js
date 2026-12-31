@@ -49,13 +49,14 @@ function blancura(gris, w) {
 
 const TAMANOS = [.31, .36, .42, .49, .57, .66, .77], GIROS = [-.17, 0, .17];
 /** gris: imagen cuadrada de w × w con el icono hacia el centro. Devuelve los más parecidos: [{ k, p }], p de 0 a 1. */
-function reconoce(gris, w, T, giro = 0, cuantos = 8) {
-  const N = T.l.length, P = PUNTOS[LADO], m = P.length / 2, D = T[LADO], v = new Float32Array(m), mejor = new Float32Array(N).fill(-1), donde = new Array(N);
-  for (const f of TAMANOS) {
-    const lado = f * w, img = suaviza(gris, w, lado / LADO * .55), paso = lado / LADO * 1.7, r = Math.ceil(.15 * w / paso);
+// cerca: la imagen es solo el centro ampliado, para el icono pequeño del pie. Busca nada más que los blancos, y en más sitio, porque a ese tamaño cuesta apuntar.
+function reconoce(gris, w, T, giro = 0, cerca = false, cuantos = 8) {
+  const N = T.l.length, P = PUNTOS[LADO], m = P.length / 2, D = T[LADO], v = new Float32Array(m), mejor = new Float32Array(N).fill(-1), donde = new Array(N), van = [...Array(N).keys()].filter(t => !cerca || T.claro[t]);
+  for (const f of cerca ? [...TAMANOS, .9] : TAMANOS) {
+    const lado = f * w, img = suaviza(gris, w, lado / LADO * .55), paso = lado / LADO * 1.7, r = Math.ceil((cerca ? .3 : .15) * w / paso);
     for (const g of GIROS) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
       const cx = w / 2 + i * paso, cy = w / 2 + j * paso; lee(img, w, P, cx, cy, lado, giro + g, v, 0); if (iguala(v, 0, m, P) < 3) continue; // liso: no hay nada
-      for (let t = 0, d = 0; t < N; t++, d += m) { let s = 0, s1 = 0, s2 = 0, s3 = 0, q = 0; for (; q + 3 < m; q += 4) { const e = d + q; s += v[q] * D[e]; s1 += v[q + 1] * D[e + 1]; s2 += v[q + 2] * D[e + 2]; s3 += v[q + 3] * D[e + 3]; } for (; q < m; q++) s += v[q] * D[d + q]; s += s1 + s2 + s3; if (s > mejor[t]) { mejor[t] = s; donde[t] = [cx, cy, lado, giro + g]; } }
+      for (const t of van) { const d = t * m; let s = 0, s1 = 0, s2 = 0, s3 = 0, q = 0; for (; q + 3 < m; q += 4) { const e = d + q; s += v[q] * D[e]; s1 += v[q + 1] * D[e + 1]; s2 += v[q + 2] * D[e + 2]; s3 += v[q + 3] * D[e + 3]; } for (; q < m; q++) s += v[q] * D[d + q]; s += s1 + s2 + s3; if (s > mejor[t]) { mejor[t] = s; donde[t] = [cx, cy, lado, giro + g]; } }
     }
   }
   const blanco = blancura(gris, w) > .4, resta = t => blanco && !T.claro[t] ? .06 : 0; for (let t = 0; t < N; t++) mejor[t] -= resta(t); // se ve blanco: los de conjunto, un poco menos creíbles
@@ -72,4 +73,4 @@ function reconoce(gris, w, T, giro = 0, cuantos = 8) {
 const seguro = l => l.length > 0 && l[0].p >= .84 && l[0].p - (l.find(x => !x.igual)?.p ?? 0) >= (l[0].claro ? .03 : .05);
 
 if (typeof module === 'object') module.exports = { prepara, reconoce, seguro };
-else { let T; self.onmessage = ({ data: d }) => { if (d.dibujos) T = prepara(d.dibujos, d.w); else { const l = reconoce(Float32Array.from(d.gris), d.w, T, d.giro); self.postMessage({ l, seguro: seguro(l), n: d.n }); } }; }
+else { let T; self.onmessage = ({ data: d }) => { if (d.dibujos) T = prepara(d.dibujos, d.w); else { const l = reconoce(Float32Array.from(d.gris), d.w, T, d.giro, d.cerca); self.postMessage({ l, seguro: seguro(l), n: d.n, cerca: d.cerca }); } }; }
