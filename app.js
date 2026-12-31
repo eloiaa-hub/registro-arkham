@@ -389,15 +389,23 @@ function bolsa(c) {
 const dlg = $('#dlg');
 function ventana(html, alCerrar) { document.body.append($('#aviso')); dlg.innerHTML = html; dlg.onclose = null; if (!dlg.open) dlg.showModal(); if (!dlg.querySelector('form')) document.activeElement?.blur(); /* sin abrir el teclado */ dlg.onclose = alCerrar || null; }
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-function nuevaCampana() {
-  ventana(`<h2>${L`Nueva campaña`}</h2><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? '' : `${c.cap !== CAMPANAS[i - 1]?.cap || !i ? `<h3>${L`Capítulo ${c.cap || 1}`}</h3>` : ''}<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>`).join('')}<h3>${L`Otras`}</h3><button data-a="regresos">${L`Regreso a…`}</button><button data-a="crea" data-k="s">${L`Un escenario suelto`}</button><h3>Fanmade</h3>${filasFan('campFan')}<button data-a="crea" data-k="p" class="prim">${L`Campaña fanmade o propia…`}</button></div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
+// Tres pestañas, para que cada lista quepa casi entera en el móvil: campañas del juego, escenarios sueltos y lo propio o fanmade
+const PARTIDAS = () => [['camp', L`Campaña`], ['esc', L`Escenario`], ['crear', L`Crear`]];
+const fichaJuego = (n, a) => `<button ${a} class="juego">${MARCAS[n.replace(/^Regreso a /, '')] ? `<i style="${urlMarca(MARCAS[n.replace(/^Regreso a /, '')])}"></i>` : ''}<span>${esc(aIdioma(n))}</span></button>`;
+const porCapitulo = l => [1, 2].map(k => { const q = l.filter(x => x[0] === k); return q.length ? `<h3>${L`Capítulo ${k}`}</h3><div class="juegos">${q.map(x => x[1]).join('')}</div>` : ''; }).join('');
+function nuevaCampana(t = V.nueva || 'camp') {
+  V.nueva = t;
+  const que = { camp: () => porCapitulo(CAMPANAS.flatMap((c, i) => c.regreso ? [] : [[c.cap || 1, fichaJuego(c.n, `data-a="crea" data-k="${i}"`)]])) + `<button data-a="regresos" class="ancho">${L`Regreso a…`}</button>`,
+    esc: () => porCapitulo(SUELTOS.map(n => [capituloDe(n), fichaJuego(n, `data-a="suelto" data-k="${esc(n)}"`)])),
+    crear: () => `<p class="suave">${L`Para jugar algo que no está en las listas: lo tuyo o lo hecho por aficionados.`}</p><button data-a="crea" data-k="p" class="prim">${L`Campaña fanmade o propia…`}</button><button data-a="nuevoEscFan" class="prim">${L`Escenario fanmade…`}</button>${D.campFan.length || D.escFan.length ? `<h3>${L`Ya guardados`}</h3>${filasFan('campFan')}${filasFan('escFan')}` : ''}` }[t]();
+  ventana(`<h2>${L`Nueva campaña`}</h2><div class="para nueva" role="group" aria-label="${L`Nueva campaña`}">${PARTIDAS().map(([k, n]) => `<button data-a="pestanaNueva" data-k="${k}" class="${k === t ? 'on' : ''}" aria-pressed="${k === t}">${n}</button>`).join('')}</div><div class="lista">${que}</div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
+  dlg.scrollTop = 0;
 }
 // Campañas y escenarios fanmade: D.campFan = [{ id, nombre, escenarios: ['Escenario I', '~Interludio'] }] y D.escFan = [{ id, nombre }]. Como los investigadores: lo que ya está en una campaña no cambia con ellos
 const filasFan = (k, l = D[k]) => l.map(f => `<div class="mio"><button type="button" data-a="usaFan" data-k="${k}" data-f="${f.id}">${esc(f.nombre)}<small>Fanmade</small></button>${boton('editaFan', 'lapiz', L`Corregir a ${esc(f.nombre)}`, `type="button" data-k="${k}" data-f="${f.id}"`)}</div>`).join('');
 const guardaFan = (k, o, f) => { const y = f && D[k].find(y => y.id === f.id) || D[k].find(y => (llano(y.nombre) || y.nombre) === (llano(o.nombre) || o.nombre)); if (y) Object.assign(y, o); else D[k].push({ id: nuevoId(), ...o }); };
 const borraFan = (k, f) => { dlg.close(); quita(L`${f.nombre} ya no sale en las sugerencias.`, () => { D[k] = D[k].filter(y => y.id !== f.id); }); };
 const capituloDe = n => SUELTOS2.includes(n) ? 2 : CAMPANAS.find(x => x.n === n)?.cap || 1, etiquetaCap = n => `<small class="cap">${L`Cap. ${capituloDe(n)}`}</small>`;
-const listaSueltos = () => ventana(`<h2>${L`Un escenario suelto`}</h2><div class="lista">${SUELTOS.map(n => `<button data-a="suelto" data-k="${esc(n)}" class="concap"><span>${esc(aIdioma(n))}</span>${etiquetaCap(n)}</button>`).join('')}<h3>Fanmade</h3>${filasFan('escFan')}<button data-a="nuevoEscFan" class="prim">${L`Escenario fanmade…`}</button></div><div class="fila"><button data-a="nueva">${L`Volver`}</button></div>`);
 // Añadir un escenario a una campaña: se sugieren los guardados y los independientes
 function sugeridosEsc(t) {
   const q = llano(t), va = n => !q || ` ${llano(n)}`.includes(` ${q}`), f = D.escFan.filter(f => va(f.nombre)).slice(0, 5), o = q ? SUELTOS.filter(n => va(aIdioma(n))).slice(0, 5 - f.length) : [];
@@ -409,7 +417,7 @@ function anadeEsc(c, t = '') {
 }
 function ponEsc(c, nombre, fan) { const e = deLinea(nombre); if (fan) e.fan = true; if (c) { c.escenarios.push(e, ...(fan ? [] : conInterludio(nombre).slice(1).map(deLinea))); dlg.close(); guarda(); pinta(); } else crea(nombre, [nombre], '', 1, {}, { fan: true }); }
 function escFanmade(c, f, nombre = '') { // sin campaña (c), se crea una con solo ese escenario
-  const volver = n => c ? anadeEsc(c, n) : listaSueltos();
+  const volver = n => c ? anadeEsc(c, n) : nuevaCampana('crear');
   ventana(`<form method="dialog" id="fefan"><h2>${f ? L`Corregir el fanmade` : L`Escenario fanmade`}</h2><label>${L`Nombre`}<input id="enom" required maxlength="120" autocapitalize="sentences" autocomplete="off" value="${esc(f ? f.nombre : nombre)}"></label>
     <p class="suave">${f ? L`Lo que ya está en una campaña no cambia.` : L`Se queda guardado en este móvil para usarlo otra vez.`}</p><div class="fila"><button type="button" id="fvol">${L`Volver`}</button>${f ? `<button type="button" id="fbor">${L`Borrar`}</button>` : ''}<button class="prim">${L`Guardar`}</button></div></form>`);
   $('#fvol').onclick = () => volver(nombre); if (f) $('#fbor').onclick = () => borraFan('escFan', f);
@@ -440,7 +448,7 @@ function cambiaDificultad(c, dif) {
 }
 function eligeDificultad(k) { // k: posición en CAMPANAS, o el nombre de un escenario suelto con bolsa propia
   const c = CAMPANAS[k] || { n: k, suelto: 1 };
-  ventana(`<h2>${esc(aIdioma(c.n))}</h2><p class="suave">${L`Elige la dificultad. La bolsa del caos se llena con las fichas de su guía, y luego puedes cambiarla.`}</p>${iniciales(c.n, 0).map((x, p) => `${x.parte ? `<h3>${esc(nombreParte(x.parte))}</h3>` : ''}<div class="dif">${DIFICULTAD.map((t, d) => hayDificultad(c.n, d) ? `<button data-a="creaCon" data-k="${esc(k)}" data-p="${p}" data-d="${d}">${t}</button>` : '').join('')}</div>`).join('')}<div class="fila"><button data-a="${c.suelto ? 'crea' : c.regreso ? 'regresos' : 'nueva'}" data-k="s">${L`Volver`}</button></div>`);
+  ventana(`<h2>${esc(aIdioma(c.n))}</h2><p class="suave">${L`Elige la dificultad. La bolsa del caos se llena con las fichas de su guía, y luego puedes cambiarla.`}</p>${iniciales(c.n, 0).map((x, p) => `${x.parte ? `<h3>${esc(nombreParte(x.parte))}</h3>` : ''}<div class="dif">${DIFICULTAD.map((t, d) => hayDificultad(c.n, d) ? `<button data-a="creaCon" data-k="${esc(k)}" data-p="${p}" data-d="${d}">${t}</button>` : '').join('')}</div>`).join('')}<div class="fila"><button data-a="${c.regreso ? 'regresos' : 'nueva'}">${L`Volver`}</button></div>`);
 }
 function crea(nombre, lineas, oficial = '', dificultad = 1, bolsa = {}, mas = {}) {
   const c = { id: nuevoId(), nombre, oficial, dificultad, tocada: Date.now(), ahora: '', jefe: '', escenarios: lineas.map(deLinea), investigadores: [], notas: [], bolsa, nombres: [...NOMBRES], nom: NOMBRES.length, ...mas };
@@ -706,9 +714,9 @@ function cronica(c) {
 // ---------- órdenes ----------
 const HAZ = {
   idioma: d => { if (d.k === IDIOMA) return; D.campanas.forEach(c => { for (const x of [c, ...c.escenarios]) x.nombre = d.k === 'en' ? aIngles(x.nombre) : aEspanol(x.nombre); }); if (!guarda()) return; localStorage.setItem(CLAVE + '.idioma', d.k); location.search ? location.replace(location.pathname) : location.reload(); },
-  ...HAZ_CAMARA, nueva: nuevaCampana, cierra: () => dlg.close(), abre: () => { if (dlg.open) dlg.close(); abre(); }, mic: dicta, compruebaMicro, anota,
+  ...HAZ_CAMARA, nueva: () => nuevaCampana(dlg.open ? undefined : 'camp'), pestanaNueva: d => { nuevaCampana(d.k); $('#dlg .nueva .on').focus({ preventScroll: true }); }, cierra: () => dlg.close(), abre: () => { if (dlg.open) dlg.close(); abre(); }, mic: dicta, compruebaMicro, anota,
   regresos: () => ventana(`<h2>${L`Regreso a…`}</h2><p class="suave">${L`Las mismas campañas con las cajas «Regreso a».`}</p><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? `<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>` : '').join('')}</div><div class="fila"><button data-a="nueva">${L`Volver`}</button></div>`),
-  crea: d => { if (d.k === 'p') propia(); else if (d.k === 's') listaSueltos(); else eligeDificultad(+d.k); },
+  crea: d => { if (d.k === 'p') propia(); else eligeDificultad(+d.k); },
   creaCon: d => { const c = CAMPANAS[d.k] || { n: d.k, e: [d.k, INTERLUDIOS[d.k]?.[0]].filter(Boolean).join('|') }; crea(aIdioma(c.n), c.e.split('|').map(l => l[0] === '~' ? '~' + aIdioma(l.slice(1)) : aIdioma(l)), c.n, +d.d, iniciales(c.n, +d.d)[d.p].fichas); },
   compras: (d, c) => compras(c, c.investigadores.find(x => x.id === d.i), +d.k),
   puntosSum: (d, c) => { const i = c.investigadores.find(x => x.id === d.i), s = i.sum = structuredClone(sumDe(i)); if (puntos(c, i, +d.k) + +d.d >= 0) s.pt[d.k] += +d.d; guarda(); compras(c, i, +d.k); },
