@@ -44,6 +44,7 @@ const TRAZO = {
   valle: '<path d="M12 3.500v2M4.500 7l1.500 1.500M19.500 7L18 8.500M7.500 14a4.500 4.500 0 0 1 9 0M2.500 14h19M6 17.500h12M9 21h6"/>',
   ciudad: '<path d="M3 20.500h18M5 20.500l2.500-9 3 2.500 2-10.500 3 8 1.500-2 2.500 11M10.500 20.500v-3.500h3v3.500"/>',
   viaje: '<circle cx="12" cy="12" r="8.500"/><path d="M15.800 8.200l-2.300 5.300-5.300 2.300 2.300-5.300z"/>',
+  camara: '<path d="M3 7.500h4.500l1.500-2.500h6l1.500 2.500H21V19H3z"/><circle cx="12" cy="13" r="3.600"/>',
   borra: '<path d="M5 7h14M9.5 7V4.500h5V7M7 7l1 13h8l1-13"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${TRAZO[n]}</svg>`;
@@ -140,6 +141,7 @@ function inicio() {
   return `<img class="sello" src="icono-192.png" alt="">${l.map(c => { const e = escActual(c), n = c.escenarios.filter(x => !x.int); const h = n.filter(x => x.hecho).length, k = marca(c); return `<a class="camp" href="#/${c.id}">${k ? `<i class="emblema" style="${urlMarca(k)}"></i>` : `<i class="emblema sin">${ico('esc')}</i>`}<div><h2>${esc(c.nombre)}</h2><i class="avance"><i style="width:${n.length ? Math.round(h / n.length * 100) : 0}%"></i></i><span>${c.fan ? 'Fanmade · ' : ''}${L`${h} de ${n.length} escenarios`}${e ? ` · ${L`ahora: ${esc(nombreCorto(e))}`}` : ''}${c.sinCopia ? `<br>${L`Falta guardar una copia`}` : ''}</span></div></a>`; }).join('') || `<h2 style="font-size:2.2rem;margin:12px 0 10px;color:#f3e8cb">${L`Lo que pasó, dicho en voz alta`}</h2><p>${L`Elige tu campaña y dicta las notas durante la partida. Se guardan en este móvil y también funciona sin internet.`}</p>`}
     <button class="prim" data-a="nueva" style="width:100%;min-height:56px;margin-top:6px">${L`Nueva campaña`}</button>
     <a class="suelta" href="bolsa.html"><img src="${/^data:image\/(webp|png);base64,[\w+/=]+$/.test(leeMini()) ? leeMini() : `bolsas/${/^[a-z]+$/.test(lee(CLAVE + '.bolsa', {}).diseno || '') ? lee(CLAVE + '.bolsa', {}).diseno : 'ojales'}.webp`}" onerror="this.onerror = null; this.src = 'bolsas/ojales.webp'" alt="" width="84" height="84"><span><b>${L`Bolsa del caos`}</b>${L`Para sacar fichas sin campaña, si la mesa se ha olvidado la suya.`}</span></a>
+    <button class="suelta lee" data-a="camara">${ico('camara')}<span><b>${L`¿De qué escenario es?`}</b>${L`Enfoca con la cámara el icono de una carta y te dice su escenario y su campaña. Funciona sin conexión.`}</span></button>
     <a class="suelta fuera" href="https://arkhammanager.com/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.500" r="3"/><path d="M6.500 19.500c0-3.500 2.400-5.500 5.500-5.500s5.500 2 5.500 5.500"/><circle cx="4.800" cy="10" r="2.200"/><circle cx="19.200" cy="10" r="2.200"/><path d="M1.500 18c0-2.300 1.200-3.700 3.300-3.900M22.500 18c0-2.300-1.200-3.700-3.300-3.900"/></svg><span><b>${L`Gestor de eventos multijugador`}</b>${L`Arkham Manager, de Los Archivos de Arkham. Se abre aparte y necesita conexión.`}</span></a>
     <div class="fila pie">${instalar ? `<button data-a="instala">${L`Instalar en el móvil`}</button>` : ''}<button data-a="abre">${L`Abrir una copia`}</button><a class="bot" href="ayuda.html">${L`Cómo funciona`}</a></div>
     <div class="autor"><img src="castello-tenebros.webp" alt="" width="480" height="518"><div><p>${L`Lleva el <b>registro</b> de la partida con la voz y agita ${`<span class="agita" role="img" aria-label="${L`el móvil`}">${ico('movil')}</span>`} para sacar las fichas del <b>caos</b>.`}</p><p>${L`Un programa de ${'<b>Castelló Tenebrós</b>'} para la comunidad.`}</p></div></div>
@@ -490,7 +492,7 @@ function ponDictado(id, t) { // «Tres puntos en Machete» rellena los puntos y 
 }
 function menu(c) {
   ventana(`<h2>${esc(c.nombre)}</h2><label>${L`Nombre`}<input data-c="camp.nombre" value="${esc(c.nombre)}"></label>${selDificultad(c)}
-    <div class="lista"><button class="prim" data-a="pdf">${L`PDF o imprimir en A4`}</button><button data-a="cronica">${L`Crónica de la campaña en PDF`}</button><button data-a="pdfBlanco">${L`Hoja en blanco para escribir a mano`}</button>${botonesCopia(c)}<button data-a="borraCamp">${L`Borrar la campaña`}</button>${ajustes()}</div><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`, pinta);
+    <div class="lista"><button data-a="camara">${L`¿De qué escenario es una carta?`}</button><button class="prim" data-a="pdf">${L`PDF o imprimir en A4`}</button><button data-a="cronica">${L`Crónica de la campaña en PDF`}</button><button data-a="pdfBlanco">${L`Hoja en blanco para escribir a mano`}</button>${botonesCopia(c)}<button data-a="borraCamp">${L`Borrar la campaña`}</button>${ajustes()}</div><div class="fila"><button data-a="cierra">${L`Cerrar`}</button></div>`, pinta);
 }
 function nombres(c) {
   ventana(`<h2>${L`Nombres con un toque`}</h2><p class="suave">${L`Uno en cada línea. Los investigadores salen solos.`}</p><textarea id="lnom" rows="8" style="min-height:10em" aria-label="${L`Nombres`}" autocapitalize="words">${esc(alfabeto(c.nombres).join('\n'))}</textarea><div class="fila"><button class="prim" data-a="cierra">${L`Listo`}</button></div>`, () => { c.nombres = [...new Set($('#lnom').value.split('\n').map(x => x.trim()).filter(Boolean))]; guarda(); pinta(); });
@@ -693,7 +695,7 @@ function cronica(c) {
 // ---------- órdenes ----------
 const HAZ = {
   idioma: d => { if (d.k === IDIOMA) return; D.campanas.forEach(c => { for (const x of [c, ...c.escenarios]) x.nombre = d.k === 'en' ? aIngles(x.nombre) : aEspanol(x.nombre); }); if (!guarda()) return; localStorage.setItem(CLAVE + '.idioma', d.k); location.search ? location.replace(location.pathname) : location.reload(); },
-  nueva: nuevaCampana, cierra: () => dlg.close(), abre: () => { if (dlg.open) dlg.close(); abre(); }, mic: dicta, compruebaMicro, anota,
+  ...HAZ_CAMARA, nueva: nuevaCampana, cierra: () => dlg.close(), abre: () => { if (dlg.open) dlg.close(); abre(); }, mic: dicta, compruebaMicro, anota,
   regresos: () => ventana(`<h2>${L`Regreso a…`}</h2><p class="suave">${L`Las mismas campañas con las cajas «Regreso a».`}</p><div class="lista">${CAMPANAS.map((c, i) => c.regreso ? `<button data-a="crea" data-k="${i}">${esc(aIdioma(c.n))}</button>` : '').join('')}</div><div class="fila"><button data-a="nueva">${L`Volver`}</button></div>`),
   crea: d => { if (d.k === 'p') propia(); else if (d.k === 's') listaSueltos(); else eligeDificultad(+d.k); },
   creaCon: d => { const c = CAMPANAS[d.k] || { n: d.k, e: [d.k, INTERLUDIOS[d.k]?.[0]].filter(Boolean).join('|') }; crea(aIdioma(c.n), c.e.split('|').map(l => l[0] === '~' ? '~' + aIdioma(l.slice(1)) : aIdioma(l)), c.n, +d.d, iniciales(c.n, +d.d)[d.p].fichas); },
@@ -792,4 +794,4 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 pinta();
 bienvenidaMicro();
-cargaIconos();
+const iconosListos = cargaIconos();
