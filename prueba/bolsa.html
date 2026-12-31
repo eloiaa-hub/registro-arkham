@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title data-t>Bolsa del caos</title>
+<link rel="icon" type="image/png" href="icono-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1210">
+<script src="vista.js"></script>
+<style>
+@font-face{font-family:Crimson;src:url(fuentes/CrimsonPro-Regular.ttf)}
+@font-face{font-family:Crimson;font-weight:700;src:url(fuentes/CrimsonPro-Bold.ttf)}
+@font-face{font-family:Teutonic;src:url(fuentes/Teutonic.ttf)}
+:root{--noche:#0c1210;--panel:#1b2421;--claro:#eadfc3;--claro2:#c9bd9f;--oro:#c9a961;--sangre:#7a1f18;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--noche);color:var(--claro);font:18px/1.35 Crimson,Georgia,serif;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#app{height:100%;display:flex;flex-direction:column;overflow-y:auto} #app>*{flex-shrink:0}
+h1,h2{font-family:Teutonic,serif;font-weight:400;line-height:1.1;margin:0;color:#f3e8cb}
+h1{flex:1;font-size:1.55rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0}
+a{color:inherit}
+h2{flex:1;font-size:1.5rem}
+button{font:inherit;color:inherit;min-height:44px;padding:4px 14px;border:1px solid #6b5a35;border-radius:9px;background:var(--panel);cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:is(button,canvas):focus-visible{outline:3px solid var(--oro);outline-offset:-3px}
+header,footer,#modos,#dicho{width:100%;max-width:620px;margin:0 auto;padding:0 12px}
+header{display:flex;align-items:center;gap:8px;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
+.ico[hidden]{display:none!important}
+.ico{width:44px;height:44px;flex:none;padding:0;display:grid;place-items:center}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#modos{display:flex}
+#modos button{flex:1;border-radius:0;color:var(--claro2);background:none}
+#modos button:first-child{border-radius:9px 0 0 9px;border-right:0}
+#modos button:last-child{border-radius:0 9px 9px 0}
+#modos [aria-pressed=true]{background:var(--sangre);color:#fff6df;font-weight:700;border-color:var(--oro)}
+#dicho{height:78px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+#sale{font:1.6rem/1.1 Teutonic,serif;color:#f3e8cb}
+#sale:empty{display:none}
+#pista{color:var(--claro2);font-size:17px;line-height:1.2;text-wrap:balance}
+#mesa{flex:1 0 190px;position:relative} /* con el móvil tumbado no cabe todo: se desliza */
+#vestir{position:absolute;right:max(6px,calc(50% - 306px));bottom:6px;border-radius:50%;background:#0c1210cc}
+.telas{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.telas button{display:flex;flex-direction:column;align-items:center;padding:8px 6px 10px;font-size:17px;line-height:1.15}
+#telas h3{margin:14px 0 8px;font-size:18px} #telas h3:first-child{margin-top:0}
+#tintes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px} #tintes button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 1px;font-size:14px;line-height:1.1;overflow:hidden}
+#tintes i{width:26px;height:26px;border-radius:50%;border:1.500px solid #eadfc3a0;background:conic-gradient(#6d211b 0 25%,#76552f 0 50%,#2c2259 0 75%,#1d5a55 0)}
+#telas #tintes button[aria-pressed=true]{font-weight:400} @media (max-width:350px){#tintes{gap:4px} #tintes button{font-size:12.500px}}
+#telas [aria-pressed=true]{border-color:var(--oro);box-shadow:inset 0 0 0 2px var(--oro);color:#fff6df;font-weight:700}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+footer{display:flex;align-items:center;gap:8px;padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#cuenta{flex:1;color:var(--claro2);font-size:17px}
+#devolver{background:var(--sangre);border-color:var(--oro);color:#fff6df;font-weight:700}
+dialog{width:min(620px,100%);max-width:none;max-height:92dvh;margin:auto auto 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;color:var(--claro);background:#121a17;border:1px solid var(--oro);border-bottom:0;border-radius:16px 16px 0 0}
+dialog::backdrop{background:#000a}
+.fila{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+dialog p{margin:0 0 6px;color:var(--claro2);font-size:17px}
+#niveles{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px} #niveles[hidden]{display:none} #niveles button{flex:1 1 28%}
+#fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:6px 12px}
+.f{display:flex;align-items:center}
+.f img{width:40px;height:40px;margin-right:4px}
+.f b{flex:1;text-align:center;font-size:20px}
+.f button{width:44px;padding:0;font-size:22px;line-height:1}
+#bajo{display:flex;align-items:center;gap:8px;width:100%;max-width:620px;margin:0 auto;padding:8px 12px 0}
+#tira{flex:1;display:flex;align-items:center;gap:8px;height:44px}
+#tira img{width:32px;height:32px;flex:none}
+#tira>button.crece{display:flex;justify-content:space-around;align-items:center;padding:0 4px;background:none}
+#tira button span{display:flex;align-items:center;gap:5px;font-size:19px;font-weight:700}
+.crece{flex:1}
+#mini{overflow:hidden} #mini img{width:100%;height:100%;object-fit:cover;display:block} [hidden]{display:none!important}
+select{font:inherit;color:inherit;width:100%;min-height:44px;padding:4px 10px;border:1px solid #6b5a35;border-radius:9px;background:var(--panel)}
+.s{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid #6b5a3566}
+.s img{width:44px;height:44px} :is(#tira,.s) .paso{display:flex;align-items:center}
+.s p{grid-column:1/-1;margin:0}
+.ops{grid-column:1/-1;display:flex;gap:8px} .ops button{flex:1;font-size:17px;padding:4px 6px}
+.ops [aria-pressed=true]{background:var(--sangre);border-color:var(--oro);color:#fff6df;font-weight:700}
+.dos{display:flex;flex-wrap:wrap;gap:8px} .dos button{flex:1 1 40%}
+#ve{display:block;width:100%;padding:4px;margin-bottom:8px;background:none} #ve img{display:block;max-width:100%;max-height:200px;margin:auto}
+#carta{max-height:98dvh} #grande{overflow:auto;max-height:82dvh;cursor:zoom-in} #grande img{display:block;max-width:100%;max-height:82dvh;margin:auto} #grande.cerca{cursor:zoom-out} #grande.cerca img{max-width:none;max-height:none;width:200%}
+#mas{display:flex;align-items:center;gap:8px;width:100%;max-width:620px;margin:0 auto;padding:8px 12px 0}
+#mas>span{color:var(--claro2);font-size:17px}
+#mas .paso{display:flex;align-items:center;margin-right:auto}
+.paso button{width:44px;padding:0;font-size:22px;line-height:1}
+.paso b{width:34px;text-align:center;font-size:20px}
+#selladas{display:flex;align-items:center;width:100%;max-width:620px;margin:0 auto;padding:4px 12px;border:0;background:none;overflow:hidden}
+#selladas[hidden]{display:none}
+#selladas span{color:var(--claro2);font-size:17px;margin-right:8px}
+#selladas img{width:34px;height:34px;flex:0 1 auto;border-radius:50%;box-shadow:0 0 0 2px var(--sangre)}
+#selladas img+img{margin-left:5px}
+h3{font:400 1.2rem/1.1 Teutonic,serif;margin:14px 0 6px;color:#f3e8cb}
+.elige{display:flex;flex-wrap:wrap;gap:8px}
+.elige button{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;min-height:56px}
+.elige img{width:44px;height:44px}
+.f.cero img{opacity:.35}.f.cero b{color:#8f8668}
+#historia{position:absolute;left:max(6px,calc(50% - 306px));bottom:6px;border-radius:50%;background:#0c1210cc}
+#prob.ico{width:40px;font-weight:700;font-size:18px}
+.s.q{grid-template-columns:1fr auto;border:0;padding:4px 0;font-size:20px}
+#resultado{font:3.200rem/1.1 Teutonic,serif;color:#f3e8cb;text-align:center;margin:8px 0 2px} #conque{text-align:center;text-wrap:balance}
+#mejora{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:10px 0 14px;font-size:19px} #mejora>span:first-child{flex-basis:100%;text-align:center;color:var(--claro2);font-size:17px} #mejora b{color:var(--oro)}
+#marcador{display:flex;gap:8px;margin:4px 0 10px} #marcador div{flex:1;text-align:center;padding:8px 4px;border:1px solid #6b5a35;border-radius:9px;font-size:16px;line-height:1.15} #marcador b{display:block;font:2rem/1.1 Teutonic,serif;color:#f3e8cb}
+#gracia{text-align:center;color:var(--oro)}
+#salidas{list-style:none;margin:0 0 12px;padding:0} #salidas li{display:flex;align-items:center;gap:12px;padding:6px 0;border-top:1px solid #6b5a3566} #salidas time{flex:none;min-width:52px;color:var(--claro2);font-size:17px} #salidas span{display:flex;flex-wrap:wrap;gap:5px} #salidas img{width:38px;height:38px;display:block} #salidas .mal time{color:#ff8b7a;font-weight:700}
+/* controles de debajo de la mesa: pequeños a la vista, con la zona de toque algo mayor que el dibujo */
+#tira{height:36px} #tira img{width:28px;height:28px}
+:is(#bajo,#mas,footer) button{min-height:34px;height:34px;padding:0 12px;font-size:16px;line-height:1;position:relative} :is(#bajo,#mas,footer) button::after{content:'';position:absolute;inset:-5px -3px}
+:is(#bajo,#mas) .paso button,#mini.ico{width:38px;padding:0;font-size:19px} #tira>button.crece{height:36px} #tira button span{font-size:18px}
+#bajo,#mas{padding-top:7px} footer{padding-top:7px;padding-bottom:calc(8px + env(safe-area-inset-bottom))} #mas>span,#cuenta{font-size:16px}
+@media(max-width:385px){h1{font-size:1.2rem}}
+@media(max-height:520px){#dicho{height:52px}#sale{font-size:1.25rem}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a id="volver" class="ico" href="./" data-l="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1 data-t>Bolsa del caos</h1>
+    <button id="movil" class="ico" hidden data-l="Usar el movimiento del móvil" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="1.500"/><path d="M4.500 8v8M1.800 10v4M19.500 8v8M22.200 10v4"/></svg></button>
+    <button id="sonido" class="ico" data-l="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="si" d="M15.500 9a4.500 4.500 0 010 6M18 6.500a8 8 0 010 11"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+    <button id="editar" data-t>Fichas</button>
+  </header>
+  <div id="modos"><button data-m="mano" aria-pressed="true" data-t>Meter la mano</button><button data-m="agitar" aria-pressed="false" data-t>Agitar la bolsa</button></div>
+  <div id="dicho"><div id="sale" aria-live="polite"></div><div id="pista"></div></div>
+  <div id="mesa"><canvas id="c" tabindex="0" role="button" data-l="Bolsa del caos. Con el teclado, Intro saca una ficha."></canvas>
+    <button id="historia" class="ico" data-l="Historial de fichas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.300l3.500 2"/></svg></button>
+    <button id="vestir" class="ico" data-l="Elegir la bolsa"><svg viewBox="0 0 24 24"><path d="M8.500 8C4 12 4 20.500 8 20.500h8c4 0 4-8.500-.5-12.500zM8.500 8h7M9 8L7 3.500h10L15 8M12 12v5M9.500 14.500h5"/></svg></button></div>
+  <div id="bajo"><div id="tira"></div><button id="mini" class="ico" hidden data-l="Ver la foto de la carta"><img alt=""></button></div>
+  <button id="selladas" hidden></button>
+  <div id="mas"><span id="tg" data-t>Sacar de golpe</span><div class="paso" role="group" aria-labelledby="tg"><button id="menos" data-l="Una menos">−</button><b id="cuantas" aria-live="polite">1</b><button id="una" data-l="Una más">+</button></div><button id="sellar" data-t>Sellar</button></div>
+  <footer><span id="cuenta"></span><button id="prob" class="ico" data-l="Probabilidad de superar la prueba">%</button><button id="devolver">Devolver</button></footer>
+</div>
+<dialog id="panel" aria-labelledby="tp">
+  <div class="fila"><h2 id="tp" data-t>Fichas de la bolsa</h2><button id="cerrar" data-t>Listo</button></div>
+  <p id="dequien" data-t>Es la bolsa de la campaña: lo que cambies aquí cambia también en el registro.</p>
+  <div id="niveles" hidden></div>
+  <div id="fichas"></div>
+</dialog>
+<dialog id="ropero" aria-labelledby="tr">
+  <div class="fila"><h2 id="tr" data-t>Elegir la bolsa</h2><button id="colgar" data-t>Listo</button></div>
+  <div id="telas"></div>
+</dialog>
+<dialog id="valores" aria-labelledby="tv">
+  <div class="fila"><h2 id="tv" data-t>Valor de los símbolos</h2><button id="hecho" data-t>Listo</button></div>
+  <label id="donde"><span data-t>Escenario</span><select id="cual"></select></label>
+  <p id="queescribo" style="margin-top:8px"></p>
+  <div id="cuatro"></div>
+  <button id="limpia" data-t>Borrar los valores</button>
+  <h3 data-t>Foto de la carta</h3>
+  <button id="ve" hidden data-l="Ver la foto de la carta"><img alt=""></button>
+  <div class="dos"><button id="camara" data-t>Hacer una foto</button><button id="galeria" data-t>Elegir una imagen</button><button id="quita" hidden data-t>Borrar la foto</button></div>
+  <p id="avisofoto" role="status"></p>
+  <p data-t>Para tenerla a la vista al jugar. Se queda en este móvil y no va en las copias.</p>
+  <input id="archivo" type="file" accept="image/*" hidden>
+</dialog>
+<dialog id="carta" aria-labelledby="tf">
+  <div class="fila"><h2 id="tf" data-t>Carta de escenario</h2><button id="guardada" data-t>Listo</button></div>
+  <div id="grande" hidden><img alt=""></div>
+</dialog>
+<dialog id="dado" aria-labelledby="td">
+  <div class="fila"><h2 id="td" data-t>Probabilidad de superar la prueba</h2><button id="sabido" data-t>Listo</button></div>
+  <div id="prueba"></div>
+  <div id="resultado" role="status"></div>
+  <p id="conque"></p>
+  <div id="mejora"></div>
+  <div id="segun"></div>
+</dialog>
+<dialog id="diario" aria-labelledby="ti">
+  <div class="fila"><h2 id="ti" data-t>Historial de fichas</h2><button id="leido" data-t>Listo</button></div>
+  <p id="dequepartida"></p>
+  <div id="marcador"></div>
+  <p id="gracia"></p>
+  <ol id="salidas"></ol>
+  <button id="olvida"></button>
+</dialog>
+<dialog id="cera" aria-labelledby="tc">
+  <div class="fila"><h2 id="tc" data-t>Sellar fichas</h2><button id="cierra" data-t>Listo</button></div>
+  <p data-t>Una ficha sellada queda fuera de la bolsa hasta que la liberes.</p>
+  <div id="listas"></div>
+</dialog>
+<script src="idiomas.js"></script>
+<script src="bolsas.js"></script>
+<script src="sonidos.js"></script>
+<script src="valores.js"></script>
+<script src="cuentas.js"></script>
+<script src="bolsa.js"></script>
+</body>
+</html>
