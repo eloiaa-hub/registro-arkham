@@ -392,13 +392,13 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 // Tres pestañas, para que cada lista quepa casi entera en el móvil: campañas del juego, escenarios sueltos y lo propio o fanmade
 const PARTIDAS = () => [['camp', L`Campaña`], ['esc', L`Escenario`], ['crear', L`Crear`]];
 const fichaJuego = (n, a) => `<button ${a} class="juego">${MARCAS[n.replace(/^Regreso a /, '')] ? `<i style="${urlMarca(MARCAS[n.replace(/^Regreso a /, '')])}"></i>` : ''}<span>${esc(aIdioma(n))}</span></button>`;
-const porCapitulo = l => [1, 2].map(k => { const q = l.filter(x => x[0] === k); return q.length ? `<h3>${L`Capítulo ${k}`}</h3><div class="juegos">${q.map(x => x[1]).join('')}</div>` : ''; }).join('');
+const porCapitulo = (l, tras1 = '') => [1, 2].map(k => { const q = l.filter(x => x[0] === k); return q.length ? `<h3>${L`Capítulo ${k}`}</h3><div class="juegos">${q.map(x => x[1]).join('')}</div>${k === 1 ? tras1 : ''}` : ''; }).join('');
 function nuevaCampana(t = V.nueva || 'camp') {
   V.nueva = t;
-  const que = { camp: () => porCapitulo(CAMPANAS.flatMap((c, i) => c.regreso ? [] : [[c.cap || 1, fichaJuego(c.n, `data-a="crea" data-k="${i}"`)]])) + `<button data-a="regresos" class="ancho">${L`Regreso a…`}</button>`,
+  const que = { camp: () => porCapitulo(CAMPANAS.flatMap((c, i) => c.regreso ? [] : [[c.cap || 1, fichaJuego(c.n, `data-a="crea" data-k="${i}"`)]]), `<button data-a="regresos" class="ancho">${L`Regreso a…`}</button>`),
     esc: () => porCapitulo(SUELTOS.map(n => [capituloDe(n), fichaJuego(n, `data-a="suelto" data-k="${esc(n)}"`)])),
     crear: () => `<p class="suave">${L`Para jugar algo que no está en las listas: lo tuyo o lo hecho por aficionados.`}</p><button data-a="crea" data-k="p" class="prim">${L`Campaña fanmade o propia…`}</button><button data-a="nuevoEscFan" class="prim">${L`Escenario fanmade…`}</button>${D.campFan.length || D.escFan.length ? `<h3>${L`Ya guardados`}</h3>${filasFan('campFan')}${filasFan('escFan')}` : ''}` }[t]();
-  ventana(`<h2>${L`Nueva campaña`}</h2><div class="para nueva" role="group" aria-label="${L`Nueva campaña`}">${PARTIDAS().map(([k, n]) => `<button data-a="pestanaNueva" data-k="${k}" class="${k === t ? 'on' : ''}" aria-pressed="${k === t}">${n}</button>`).join('')}</div><div class="lista">${que}</div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
+  ventana(`<div class="para nueva" role="group" aria-label="${L`Nueva campaña`}">${PARTIDAS().map(([k, n]) => `<button data-a="pestanaNueva" data-k="${k}" class="${k === t ? 'on' : ''}" aria-pressed="${k === t}">${n}</button>`).join('')}</div><div class="lista">${que}</div><div class="fila"><button data-a="cierra">${L`Cancelar`}</button></div>`);
   dlg.scrollTop = 0;
 }
 // Campañas y escenarios fanmade: D.campFan = [{ id, nombre, escenarios: ['Escenario I', '~Interludio'] }] y D.escFan = [{ id, nombre }]. Como los investigadores: lo que ya está en una campaña no cambia con ellos
