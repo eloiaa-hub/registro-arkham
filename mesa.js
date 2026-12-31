@@ -50,7 +50,7 @@ function deAparte(c, e, g, v, l) {
   const fuera = t => t === 'Fácil y Normal' ? c.dificultad > 1 : t === 'Difícil y Experto' ? c.dificultad < 2 : g.some(y => y[0] === t) && g[v][0] !== t;
   // los conjuntos que ya salen arriba con el aviso «Aparte» no se repiten
   const arriba = l.filter(([, f]) => f?.includes('a')).map(([k]) => CONJUNTOS[k][0]).sort((a, b) => b.length - a.length), yaSale = n => sinConjunto.test(n) && !/[A-ZÁÉÍÓÚ¡]/.test(arriba.reduce((a, k) => a.replace(k, ''), n));
-  return x.flatMap(([t, si, q, k]) => { const s = si ? si.split(', ') : []; return s.some(fuera) ? [] : q.flatMap((n, i) => t === 'a' && yaSale(n) ? [] : [[t, n, s.filter(y => !g.some(z => z[0] === y) && !/^(Fácil|Difícil) y/.test(y)).join(', '), k[i] ? k[i].split(' ') : []]]); });
+  return x.flatMap(([t, si, q, k]) => { const s = si ? si.split(', ') : []; return s.some(fuera) ? [] : q.flatMap((n, i) => t === 'a' && yaSale(n[0]) ? [] : [[t, n[0], s.filter(y => !g.some(z => z[0] === y) && !/^(Fácil|Difícil) y/.test(y)).map(y => IDIOMA === 'es' ? y : CUANDO[y]?.[IDIOMA === 'en' ? 0 : 1] || y).join(', '), k[i] ? k[i].split(' ') : [], IDIOMA === 'en' ? n[1] : IDIOMA === 'ca' && n[2] || n[0]]]); });
 }
 // el icono del conjunto de cada carta, pegado a la última palabra para que no salte solo de línea
 function conIconos(t, k) {
@@ -60,7 +60,7 @@ function conIconos(t, k) {
 }
 function apartadas(c, e, g, v, l) {
   const x = deAparte(c, e, g, v, l), si = abiertas.has(e.id); if (!x.length) return '';
-  return `<button class="aparta" data-a="abreAparte" data-e="${e.id}" aria-expanded="${si}"><span>${L`Aparte y fuera de la partida`}<small>${si ? L`${x.filter(y => e.ap?.[y[0] + y[1]]).length} de ${x.length} hechas` : L`${x.length} cosas. Nombra cartas del escenario.`}</small></span><b aria-hidden="true">${si ? '−' : '+'}</b></button>${si ? GRUPOS_APARTE().map(([t, h]) => { const q = x.filter(y => y[0] === t); return q.length ? `<h4 class="rec">${h}</h4><ul class="apartes">${q.map(([, n, s, k]) => `<li><button data-a="apartado" data-e="${e.id}" data-k="${esc(t + n)}" aria-pressed="${!!e.ap?.[t + n]}"><span>${conIconos(n[0].toUpperCase() + n.slice(1), k)}${s ? `<small>${esc(s[0].toUpperCase() + s.slice(1))}</small>` : ''}</span></button></li>`).join('')}</ul>` : ''; }).join('') : ''}`;
+  return `<button class="aparta" data-a="abreAparte" data-e="${e.id}" aria-expanded="${si}"><span>${L`Aparte y fuera de la partida`}<small>${si ? L`${x.filter(y => e.ap?.[y[0] + y[1]]).length} de ${x.length} hechas` : L`${x.length} cosas. Nombra cartas del escenario.`}</small></span><b aria-hidden="true">${si ? '−' : '+'}</b></button>${si ? GRUPOS_APARTE().map(([t, h]) => { const q = x.filter(y => y[0] === t); return q.length ? `<h4 class="rec">${h}</h4><ul class="apartes">${q.map(([, n, s, k, x]) => `<li><button data-a="apartado" data-e="${e.id}" data-k="${esc(t + n)}" aria-pressed="${!!e.ap?.[t + n]}"><span>${conIconos(x[0].toUpperCase() + x.slice(1), k)}${s ? `<small>${esc(s[0].toUpperCase() + s.slice(1))}</small>` : ''}</span></button></li>`).join('')}</ul>` : ''; }).join('') : ''}`;
 }
 const original = e => nombreCorto({ nombre: aEspanol(e.nombre) }).replace(/^Regreso a /, ''); // los «Regreso a…» sin colocación propia usan la del escenario original
 const FALTA_UNO = ['Sangre en el altar', 'Regreso a Sangre en el altar', 'Sombras sanguinas']; // uno de los lugares, al azar, no estará
