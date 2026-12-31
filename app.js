@@ -150,7 +150,7 @@ function inicio() {
 }
 const aSecciones = (c, n) => { const l = seccionesDe(c); return l.length > 1 ? boton('secciones', 'recuerdo', L`Pasar a otra sección`, `data-n="${n.id}"`) : l.length && l[0][0] !== n.esc ? boton('aSeccion', 'recuerdo', L`Pasar a ${esc(l[0][1])}`, `data-n="${n.id}" data-k="${l[0][0]}"`) : ''; };
 const filaNota = n => V.edita === n.id
-  ? `<li><textarea class="edita" id="edita" data-n="${n.id}" rows="1" enterkeyhint="done" aria-label="${L`Corregir la nota`}">${esc(n.texto)}</textarea>${tituloSec(actual(), n.esc) ? boton('mueveNota', 'notas', L`Pasar a notas de campaña`, `data-n="${n.id}"`) : ''}${aSecciones(actual(), n)}${boton('borraNota', 'borra', L`Borrar la nota`, `data-n="${n.id}"`)}${boton('finEdita', 'ok', L`Listo`)}</li>`
+  ? `<li><textarea class="edita${oye?.nota === n.id ? ' oye' : ''}" id="edita" data-n="${n.id}" rows="1" enterkeyhint="done" aria-label="${L`Corregir la nota`}">${esc(n.texto)}</textarea>${tituloSec(actual(), n.esc) ? boton('mueveNota', 'notas', L`Pasar a notas de campaña`, `data-n="${n.id}"`) : ''}${aSecciones(actual(), n)}${boton('borraNota', 'borra', L`Borrar la nota`, `data-n="${n.id}"`)}${boton('finEdita', 'ok', L`Listo`)}</li>`
   : `<li class="${n.tachada ? 'tach' : ''}"><button class="txt" data-a="edita" data-n="${n.id}">${esc(n.texto)}${delEsc(actual(), n) ? ` <small class="suave de">· ${esc(delEsc(actual(), n))}</small>` : ''}</button>${boton('tacha', 'tacha', n.tachada ? L`Quitar el tachado` : L`Tachar`, `data-n="${n.id}" aria-pressed="${!!n.tachada}"`)}</li>`;
 const listaNotas = l => `<ul class="notas">${l.map(filaNota).join('')}</ul>`;
 // ---------- contadores propios de algunas campañas ----------
@@ -543,29 +543,37 @@ async function bienvenidaMicro() {
   ventana(`<h2>${L`¿Quieres dictar las notas?`}</h2><p>${L`Para eso hace falta el micrófono. Ahora el navegador te pedirá permiso: elige «Permitir». Solo escucha cuando tú tocas el botón de dictar.`}</p><div class="fila"><button data-a="cierra">${L`Ahora no`}</button><button class="prim" data-a="compruebaMicro">${L`Permitir el micrófono`}</button></div>`);
 }
 let pidiendo = false;
+/** Si hay una nota abierta y lo último que se ha tocado no es el hueco de la nueva, lo dictado va a ella, aunque se cierre antes de llegar las últimas palabras. */
+function notaAbierta() {
+  const c = actual(), n = V.edita && !V.aNueva && c?.notas.find(x => x.id === V.edita); if (!n) return null;
+  const hueco = () => { const q = $('#edita'); return q?.dataset.n === n.id ? q : null; };
+  let puesto = null; return { id: n.id, value: n.texto, pon: t => {
+    const x = c.notas.find(x => x.id === n.id), q = hueco(); if (!x || puesto != null && x.texto !== puesto) return; // borrada, o corregida a mano mientras tanto: manda lo escrito
+    x.texto = puesto = t; guarda(); if (q) q.value = t; else { const b = document.querySelector(`.txt[data-n="${n.id}"]`); if (b?.firstChild) b.firstChild.data = t; } } };
+}
 async function dicta({ k = 'nota' } = {}) { // k: dónde va lo dictado
   const suelta = k !== 'nota';
   if (oye) { oye.stop(); return; } if (pidiendo) return;
-  const teclado = m => { aviso(m); $('#' + k)?.focus(); }, conTeclado = `${TECLADO}.`;
+  const teclado = m => { aviso(m); (!suelta && V.edita && !V.aNueva && $('#edita') || $('#' + k))?.focus(); }, conTeclado = `${TECLADO}.`;
   const falla = q => suelta ? teclado(L`No puedo usar el micrófono: ${conTeclado}`) : ayudaMicro(q); // sin cerrar la ventana a medio rellenar
   if (!Voz) { teclado(L`Este navegador no sabe dictar: ${conTeclado}`); return; }
   if (!navigator.onLine) { teclado(L`Sin conexión: ${conTeclado}`); return; }
   if (permiso !== 'granted') { pidiendo = true; const q = await pideMicro(); pidiendo = false; if (q) { falla(q); return; } }
-  const t = $('#' + k); if (!t) return;
-  const base = t.value.trim(), r = oye = new Voz(); r.lang = VOZ[IDIOMA]; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
-  r.onresult = e => { let s = ''; for (const x of e.results) s += x[0].transcript; s = s.trim(); if (!base) s = s.charAt(0).toUpperCase() + s.slice(1); s = (base ? base + ' ' : '') + s; if (suelta) { ponDictado(k, s); return; } V.borrador = s; const q = $('#nota'); if (q) q.value = s; };
+  const abierta = suelta ? null : notaAbierta(), t = abierta || $('#' + k); if (!t) return;
+  const base = t.value.trim(), r = oye = new Voz(); r.nota = abierta?.id; r.lang = VOZ[IDIOMA]; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  r.onresult = e => { let s = ''; for (const x of e.results) s += x[0].transcript; s = s.trim(); if (!base) s = s.charAt(0).toUpperCase() + s.slice(1); s = (base ? base + ' ' : '') + s; if (suelta) { ponDictado(k, s); return; } if (abierta) { abierta.pon(s); return; } V.borrador = s; const q = $('#nota'); if (q) q.value = s; };
   r.onerror = async e => {
     if (e.error === 'not-allowed' || e.error === 'audio-capture') { const q = await pideMicro(); if (q) falla(q); else teclado(L`El micrófono funciona, pero el navegador no deja dictar aquí: ${conTeclado}`); }
     else if (e.error === 'service-not-allowed') teclado(L`El navegador no deja dictar aquí: ${conTeclado}`);
     else if (e.error === 'network' || e.error === 'language-not-supported') teclado(L`El dictado no responde: ${conTeclado}`);
     else if (e.error === 'no-speech') aviso(L`No he oído nada. Prueba otra vez.`);
   };
-  r.onend = () => { oye = null; $('.mic')?.classList.remove('on'); };
-  try { r.start(); $('.mic').classList.add('on'); } catch { oye = null; teclado(L`El dictado no arranca: ${conTeclado}`); }
+  r.onend = () => { oye = null; $('.mic')?.classList.remove('on'); $('#edita')?.classList.remove('oye'); };
+  try { r.start(); $('.mic').classList.add('on'); if (abierta) $('#edita')?.classList.add('oye'); } catch { oye = null; teclado(L`El dictado no arranca: ${conTeclado}`); }
 }
 function anota() {
   const c = actual(), t = $('#nota'), x = t.value.replace(/\s+/g, ' ').trim(); if (!x) { t.focus(); return; }
-  if (oye) { oye.onresult = null; oye.stop(); }
+  if (oye) { if (!oye.nota) oye.onresult = null; oye.stop(); }
   const a = escActual(c), con = document.activeElement === t; c.notas.push({ id: nuevoId(), texto: x, esc: tituloSec(c, V.para) ? V.para : '', en: a?.id || '', t: Date.now() });
   V.borrador = ''; V.edita = ''; const ds = c.escenarios.find(e => grupoDe(c, e)?.l.some(x => x[0] === V.para)); if (ds) V['ab' + ds.id] = 1; if (!guarda()) return;
   pinta(); if (con) $('#nota').focus(); const u = document.querySelector(`[data-n="${c.notas.at(-1).id}"]`); u?.scrollIntoView({ block: 'nearest' });
@@ -718,8 +726,8 @@ const HAZ = {
   instala: async () => { const i = instalar; instalar = null; await i.prompt(); pinta(); },
   busca: () => { V.busca = V.busca == null ? '' : null; pinta(); $('#busca')?.focus(); },
   para: d => { if (dlg.open) { dlg.onclose = null; dlg.close(); } V.para = d.p; const t = $('#nota'), con = document.activeElement === t; pinta(); if (con) $('#nota').focus(); },
-  edita: d => { V.edita = d.n; pinta(); const t = $('#edita'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); },
-  finEdita: () => { V.edita = ''; pinta(); },
+  edita: d => { oye?.stop(); V.edita = d.n; V.aNueva = false; pinta(); const t = $('#edita'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); },
+  finEdita: () => { if (oye?.nota) oye.stop(); V.edita = ''; pinta(); },
   tacha: (d, c) => { const n = c.notas.find(x => x.id === d.n); n.tachada = !n.tachada; guarda(); pinta(); },
   borraNota: (d, c) => { V.edita = ''; quita(L`Nota borrada.`, () => c.notas = c.notas.filter(n => n.id !== d.n)); },
   mueveNota: (d, c) => { c.notas.find(x => x.id === d.n).esc = ''; V.edita = ''; guarda(); pinta(); aviso(L`Pasada a notas de campaña.`); },
@@ -790,6 +798,7 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { if (e.target.id === 'nota') { e.preventDefault(); anota(); } else if (e.target.id === 'edita') { e.preventDefault(); HAZ.finEdita(); } } });
 document.addEventListener('change', e => { if (e.target.dataset.c === 'camp.dificultad') { if (!dlg.open) pinta(); return; } if (e.target.dataset.c === 'eq') { const c = actual(), d = e.target.dataset, x = c.escenarios.find(x => x.id === d.e); x.eq = { ...x.eq, [d.i]: e.target.value }; guarda(); equipo(c, d.e); return; } if (e.target.dataset.c === 'inv.tarea' || (e.target.dataset.c === 'prop' && e.target.tagName === 'SELECT')) { pinta(); return; } if (e.target.dataset.c !== 'inv.estado') return; const c = actual(); if (+e.target.value && c.jefe === e.target.dataset.i) { c.jefe = ''; guarda(); aviso(L`Era el investigador jefe: elige a otro.`); } pinta(); });
 document.addEventListener('toggle', e => { if (e.target.dataset?.e) V['ab' + e.target.dataset.e] = e.target.open; }, true);
+document.addEventListener('focusin', e => { if (e.target.id === 'nota') V.aNueva = true; else if (e.target.id === 'edita') V.aNueva = false; });
 window.addEventListener('hashchange', () => { if (oye) oye.stop(); if (dlg.open) { dlg.onclose = null; dlg.close(); } V.busca = null; V.edita = ''; V.vecino = ''; pinta(); });
 
 let instalar = null;
