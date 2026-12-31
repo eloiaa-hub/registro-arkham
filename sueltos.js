@@ -26,8 +26,8 @@ function ponProp(c, k, i, v) { // el rol, la alarma y «experimentado», por inv
 function escribeProp(c, t) { // al escribir la puntuación no se repinta: se perdería el sitio del teclado
   ponProp(c, t.dataset.k, t.dataset.i, num(t.value)); if (t.tagName !== 'SELECT') t.closest('.propio').querySelector('.extra').textContent = avisoGala(prop(c, 'puntos'));
 }
-// Un escenario suelto con bolsa propia (en BOLSAS), metido en otra campaña: se juega con la suya y al terminar vuelve la de la campaña, que espera en c.otra = { e: su id, bolsa }
-const suBolsa = (c, e) => { const n = SUELTOS.find(n => BOLSAS[n] && llamado(e, [n])); return n && n !== c.oficial ? n : ''; };
+// Un escenario suelto que se juega siempre con su bolsa (SU_BOLSA), metido en otra campaña: se juega con la suya y al terminar vuelve la de la campaña, que espera en c.otra = { e: su id, bolsa }
+const suBolsa = (c, e) => { const n = SU_BOLSA.find(n => llamado(e, [n])); return n && n !== c.oficial ? n : ''; };
 function ponSuBolsa(c, e) { devuelveBolsa(c); c.otra = { e: e.id, bolsa: c.bolsa }; c.bolsa = iniciales(suBolsa(c, e), c.dificultad)[0].fichas; }
 function devuelveBolsa(c) { if (c.otra) { c.bolsa = c.otra.bolsa; delete c.otra; } }
 const avisoBolsa = (c, e) => c.otra ? `<div class="propio"><p>${L`Está puesta la bolsa de ${esc(nombreEsc(c, c.otra.e))}. La de la campaña está guardada y vuelve al marcarlo como terminado.`}</p><button data-a="devuelveBolsa" style="width:100%;margin-bottom:12px">${L`Volver ya a la de la campaña`}</button></div>`

@@ -379,10 +379,10 @@ function investigadores(c) {
 }
 const disco = ([t, f]) => `<img class="disco" src="fichas/${f}.webp" alt="${L(t)}">`, conNombre = f => /[a-z]/i.test(f[0]); // las de número no necesitan el nombre debajo
 const sacar = (c, x = 'prim') => `<a class="boton ${x}" href="bolsa.html#${c.id}">${L`Sacar fichas`}</a>`; // bolsa.html, la bolsa para jugar
-const selDificultad = c => `<label>${L`Dificultad`}<select data-c="camp.dificultad">${DIFICULTAD.map((t, k) => `<option value="${k}"${k === c.dificultad ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+const selDificultad = c => `<label>${L`Dificultad`}<select data-c="camp.dificultad">${DIFICULTAD.map((t, k) => k === c.dificultad || hayDificultad(c.oficial, k) ? `<option value="${k}"${k === c.dificultad ? ' selected' : ''}>${t}</option>` : '').join('')}</select></label>`;
 function bolsa(c) {
   const n = Object.values(c.bolsa).reduce((a, b) => a + b, 0);
-  return `<div class="difi">${selDificultad(c)}</div>${avisoBolsa(c)}<p>${n ? (n === 1 ? L`La bolsa tiene 1 ficha.` : L`La bolsa tiene ${n} fichas.`) : L`Pon las fichas con las que empieza la campaña según su guía.`}</p>${n ? sacar(c) : iniciales(c.oficial, c.dificultad).map((x, k) => `<button class="prim llena" data-a="llenaBolsa" data-k="${k}">${x.parte ? `${esc(aIdioma(x.parte))}: ` : ''}${L`Poner las fichas de ${DIFICULTAD[c.dificultad]}`}</button>`).join('')}<div class="bolsa">${FICHAS.map(f => `<div class="ficha${c.bolsa[f[0]] ? '' : ' cero'}">${disco(f)}${conNombre(f) ? `<span class="suave">${L(f[0])}</span>` : ''}<span class="paso"><button data-a="ficha" data-k="${f[0]}" data-d="-1" aria-label="${L`Quitar una ficha ${L(f[0])}`}">−</button><b>${c.bolsa[f[0]] || 0}</b><button data-a="ficha" data-k="${f[0]}" data-d="1" aria-label="${L`Añadir una ficha ${L(f[0])}`}">+</button></span></div>`).join('')}</div>`;
+  return `<div class="difi">${selDificultad(c)}</div>${avisoBolsa(c)}<p>${n ? (n === 1 ? L`La bolsa tiene 1 ficha.` : L`La bolsa tiene ${n} fichas.`) : L`Pon las fichas con las que empieza la campaña según su guía.`}</p>${n ? sacar(c) : iniciales(c.oficial, c.dificultad).map((x, k) => `<button class="prim llena" data-a="llenaBolsa" data-k="${k}">${x.parte ? `${esc(nombreParte(x.parte))}: ` : ''}${L`Poner las fichas de ${DIFICULTAD[c.dificultad]}`}</button>`).join('')}<div class="bolsa">${FICHAS.map(f => `<div class="ficha${c.bolsa[f[0]] ? '' : ' cero'}">${disco(f)}${conNombre(f) ? `<span class="suave">${L(f[0])}</span>` : ''}<span class="paso"><button data-a="ficha" data-k="${f[0]}" data-d="-1" aria-label="${L`Quitar una ficha ${L(f[0])}`}">−</button><b>${c.bolsa[f[0]] || 0}</b><button data-a="ficha" data-k="${f[0]}" data-d="1" aria-label="${L`Añadir una ficha ${L(f[0])}`}">+</button></span></div>`).join('')}</div>`;
 }
 
 // ---------- ventanas ----------
@@ -418,9 +418,12 @@ function escFanmade(c, f, nombre = '') { // sin campaña (c), se crea una con so
 // Bolsas iniciales de una campaña oficial: [{ parte, fichas }], una por mitad si va partida y ninguna si no se conoce
 const SIMBOLO = { c: 'Cráneo', s: 'Sectario', t: 'Tablilla', p: 'Primigenio', f: 'Fallo automático', a: 'Símbolo arcano', e: 'Escarcha', g: 'Sangre' };
 function iniciales(oficial, dif) {
-  const b = BOLSAS[oficial.replace(/^Regreso a /, '')], fichas = l => l[dif].split(' ').reduce((o, x) => { const k = SIMBOLO[x] || x.replace('-', '−'); o[k] = (o[k] || 0) + 1; return o; }, {});
+  const b = BOLSAS[oficial.replace(/^Regreso a /, '')], fichas = l => (l[dif] || l[dif ^ 1]).split(' ').reduce((o, x) => { const k = SIMBOLO[x] || x.replace('-', '−'); o[k] = (o[k] || 0) + 1; return o; }, {});
   return !b ? [] : b.partes ? Object.entries(b.partes).map(([parte, l]) => ({ parte, fichas: fichas(l) })) : [{ parte: '', fichas: fichas(b) }];
 }
+// Las dificultades que trae la guía: algunos escenarios sueltos solo tienen Normal y Difícil
+const hayDificultad = (oficial, d) => { const b = BOLSAS[oficial]; return !b || (b.partes ? Object.values(b.partes)[0] : b)[d] !== null; };
+const nombreParte = t => /^Grupo /.test(t) ? L(t) : aIdioma(t);
 // La bolsa pasa a las fichas de inicio de la nueva dificultad y conserva lo añadido o quitado durante la campaña. En las partidas en dos, se compara con la mitad que más se le parezca
 function cambiaDificultad(c, dif) {
   if (dif === c.dificultad) return;
@@ -437,7 +440,7 @@ function cambiaDificultad(c, dif) {
 }
 function eligeDificultad(k) { // k: posición en CAMPANAS, o el nombre de un escenario suelto con bolsa propia
   const c = CAMPANAS[k] || { n: k, suelto: 1 };
-  ventana(`<h2>${esc(aIdioma(c.n))}</h2><p class="suave">${L`Elige la dificultad. La bolsa del caos se llena con las fichas de su guía, y luego puedes cambiarla.`}</p>${iniciales(c.n, 0).map((x, p) => `${x.parte ? `<h3>${esc(aIdioma(x.parte))}</h3>` : ''}<div class="dif">${DIFICULTAD.map((t, d) => `<button data-a="creaCon" data-k="${esc(k)}" data-p="${p}" data-d="${d}">${t}</button>`).join('')}</div>`).join('')}<div class="fila"><button data-a="${c.suelto ? 'crea' : c.regreso ? 'regresos' : 'nueva'}" data-k="s">${L`Volver`}</button></div>`);
+  ventana(`<h2>${esc(aIdioma(c.n))}</h2><p class="suave">${L`Elige la dificultad. La bolsa del caos se llena con las fichas de su guía, y luego puedes cambiarla.`}</p>${iniciales(c.n, 0).map((x, p) => `${x.parte ? `<h3>${esc(nombreParte(x.parte))}</h3>` : ''}<div class="dif">${DIFICULTAD.map((t, d) => hayDificultad(c.n, d) ? `<button data-a="creaCon" data-k="${esc(k)}" data-p="${p}" data-d="${d}">${t}</button>` : '').join('')}</div>`).join('')}<div class="fila"><button data-a="${c.suelto ? 'crea' : c.regreso ? 'regresos' : 'nueva'}" data-k="s">${L`Volver`}</button></div>`);
 }
 function crea(nombre, lineas, oficial = '', dificultad = 1, bolsa = {}, mas = {}) {
   const c = { id: nuevoId(), nombre, oficial, dificultad, tocada: Date.now(), ahora: '', jefe: '', escenarios: lineas.map(deLinea), investigadores: [], notas: [], bolsa, nombres: [...NOMBRES], nom: NOMBRES.length, ...mas };
